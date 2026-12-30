@@ -1,5 +1,25 @@
 # AspirantsForYou · Owner Apply
 
+## 0.6.33 · Per-job Apply, local candidate
+
+December 30, 2026. All applicant details, employer pages, file contents, receipts and identity provider callbacks used in these checks were simulated. No live application, owner login, deployment or change to a scheduled run occurred. The table covers targeted browser workflows for this patch.
+
+| ID | Setup and steps | Expected and observed | Evidence |
+| --- | --- | --- | --- |
+| 33-01 | Type check, run the Node suite and build both the default site and the optional owner sign-in UI | Pass. 550 tests passed, zero failed. The standard build verified the extension checksum and static asset budgets. | `npm run typecheck`, `npm test`, `npm run build`, separate Vite output with `VITE_OWNER_SIGN_IN=true` |
+| 33-02 | Start on a direct job with a saved resume. Compare a title-only role, a description, contact consent, changes to documents, job expiry and progress in Tracker | Pass. Local drafts disclose the next step. No score for a title-only draft. Editing invalidates approval. The board destination stays distinct. | `direct-smoke`, `review-smoke`, `tailoring-modes.test`, `candidate-missing.test` in scripts |
+| 33-03 | Enable the sign-in UI, open a synthetic Greenhouse listing as a visitor, choose Apply and resize the review | Pass at 320, 390 and 1280 CSS pixels. No horizontal overflow in the dialog or unexpected requests. No GitHub prompt on the applicant action. | Local Playwright width checks and screenshots, guest checks in `one-tap-smoke` |
+| 33-04 | Install the test extension, select a job, answer a fact once, check documents, test manual fields and compare matching and unrelated receipts | Pass across seven scripts. 94/94 supported fixture mappings and 30/30 manual controls behaved as expected. A mismatched receipt remained unverified. The preparation script passed on isolated rerun after a timeout. | `extension`, `prepare`, `portal`, `verification`, `ats-adapters`, `real-layouts` and `applicant-extension` smoke scripts |
+| 33-05 | Use the optional owner build with a simulated OAuth provider, reject an incorrect identity, forged return, expiry and disabled configuration. Exercise a valid test account | Pass. The valid case reached a matching synthetic Greenhouse confirmation in Tracker. | `owner-login-smoke.mjs` |
+| 33-06 | Review files for simulated Greenhouse and Ashby forms. Change the upload or destination, omit the cover field or require verification after the click | Pass. Both file and text routes exercised. Unsafe changes stop the attempt. A challenge after a click cannot confirm a send. | `owner-documents-smoke.mjs`, `owner-documents.test.mjs`, `application-status.test.mjs` |
+| 33-07 | Use the guest and owner paths, exercise question recovery, a changed approved profile, duplicates and a matching confirmation | Pass after waiting for the static build and updating an obsolete assertion for Sent · Employer confirmed. | `one-tap-smoke.mjs` |
+| 33-08 | Install the built ZIP, transfer a reviewed application, fill test fields, inspect DOCX contents, complete each simulated form and transfer the receipt | Pass for Lever, Greenhouse and Ashby. Tracker retained the reviewed documents and matching receipt. No external requests. | `connected-smoke.mjs` |
+| 33-09 | Tap through mobile navigation, job detail and application review across narrow viewports | Pass. 2,338 targets checked, zero issues reported by this check. | `touch-smoke.mjs` |
+| 33-10 | Run the existing owner browser runner on two fixture providers, varying the form destination, declaration, response, verification stage and receipt | Pass on isolated rerun after a timeout under contention. Eight scenarios, including a wrong receipt, late check, CAPTCHA, code and validation failure. | `cloud-form-smoke.mjs` |
+| 33-11 | Filter QA roles, simulate a rate limit, import public questions by choice, edit a prefilled answer and reopen the job | Pass. Drafts survived HTTP 429, eligibility stayed manual, the edit revoked approval and the reviewed description was reused. | `round-five-smoke.mjs` |
+
+These results do not validate a real employer, HCLTech integration, live GitHub authentication, or the owner's phone. For ordinary applicants, final submission remains on the employer's form. GitHub sign-in and the private browser quota remain restricted to the designated owner.
+
 ## 0.6.32 · One-time sign-in and single Profile save
 
 Local checks on December 30, 2026. The OAuth provider, job feed, employer form and candidate details were synthetic. The optional verification build used a separate output directory. No live credentials, owner browser or employer submission were used.

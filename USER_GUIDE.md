@@ -1,12 +1,24 @@
 # AspirantsForYou user guide
 
-## Apply from Jobs in 0.6.32
+## Apply from Jobs in 0.6.33
 
-**Set up once in [Profile](https://job-agent.madhukambampatiqat.workers.dev/profile/). Then tap Apply on a supported job.** You can leave the site once you see confirmation that the service has accepted the job. Tracker updates when the employer responds. You can skip the document editor, the extension and saving a reviewed pack.
+### For applicants
+
+1. Save your default resume and contact details in Profile. Add reusable factual answers if you have them. You can use Jobs without GitHub.
+2. Choose **Apply** on a direct job. You’ll see a local draft and its destination. **Off** keeps your resume wording. **Honest** emphasizes existing evidence for this job. **Aggressive** can also bring two relevant work examples into the summary. All three produce a cover letter. Review the text and its sources. If only a title is available, check the actual description before relying on the draft.
+3. Select **Check details and answers** or **Answer missing questions**. Fill missing facts yourself. Correct the draft, decide what answers to include and confirm accuracy. These actions alone send nothing.
+4. Download your files and finish on the employer site. With a paired desktop extension, choose **Use Chrome autofill** where offered. Review and include the answers you wish to share. Choose **Continue with AspirantsForYou**. Open the extension on the form, answer any missing factual prompts and approve the selected fields. Check the attachments and submit on the employer form. Complete verification codes or personal declarations directly with the employer.
+5. Check the receipt. Reopen the toolbar and share an observed result with Tracker, or record what you saw in the review window. If receipt is unclear, choose **Submission unverified**. Check the employer portal or email before attempting anything else.
+
+**Review queue** prepares local drafts only. **Open form** skips the drafting step. If all you see is a board listing, follow the original posting to find the employer. The site has no verified form for that listing.
+
+### For the site owner
+
+The private service can submit eligible Greenhouse and Ashby applications. GitHub verifies the designated owner to protect private records, approved application information and the daily browser allowance. Ordinary applicants do not need to do this.
 
 ### Set up a trusted owner browser
 
-1. If you see **Apply is on**, go straight to Jobs. On a new browser, choose **Sign in with GitHub** in Profile if the site has [owner verification](OWNER_SIGN_IN.md) configured. Only the designated owner can enable direct submission. If you started editing first, keep the original tab open and finish sign-in in the new tab. Your edits and selected file stay in the original tab.
+1. If you see **Apply is on**, go straight to Jobs. On a new browser, expand **Site owner settings** and choose **Sign in with GitHub** in Profile if the site has [owner verification](OWNER_SIGN_IN.md) configured. Only the designated owner can enable direct submission. If you started editing first, keep the original tab open and finish sign-in in the new tab. Your edits and selected file stay in the original tab.
 2. Choose your original PDF or DOCX up to 1 MB under **Default resume**. A saved text copy alone cannot be attached. Check your first name, last name, email and phone under **Contact details**. Review salary, notice and job preferences. Leave uncertain declarations unanswered.
 3. Under **Apply from Jobs**, review the file and permission. If you agree, tick the box and choose **Save profile & enable Apply**. This saves the file and your answers in this browser. It sends no application and leaves scheduled Auto-apply unchanged. Keep Auto-apply off during your first real test.
 
@@ -17,6 +29,7 @@ Open [Jobs](https://job-agent.madhukambampatiqat.workers.dev/jobs/). On a connec
 | Button | What happens |
 | --- | --- |
 | **Apply** | Authorizes one real submission. The owner’s Cloudflare service receives the approved original and answers for that job. Wait until the site says you can close it. The service can then finish with your devices off. |
+| **Review before sending** | Check the selected resume, choose a tailoring mode, optionally include a cover letter and review your answers. Off sends the original file. The other modes send the generated DOCX. Choose **Approve and send** to authorize this job. Use the same tab for any follow-up questions within one hour. |
 | **Complete profile** | Finish setup first. If you selected a job, the site checks that posting again for up to 30 minutes. Tap **Apply** on the verified job when ready. |
 | **Open form** | Complete the application on the employer’s site, including Lever and Workday. On supported desktop forms the extension can help fill fields. Review and submit yourself. |
 | **View on Himalayas** or another board | Opens the source listing. Follow its instructions to reach the employer. |
@@ -56,7 +69,7 @@ The feed contains supported sources only. **Check for updates** checks the lates
 
 The document preview lets you zoom in on a resume or letter without changing the exported file. Select an evidence link to check the source line. **Use original resume** restores the text you provided and **Restore tailored resume** returns to the generated version. Switching the text clears approval. Check your edits before exporting or continuing to an employer.
 
-1. Choose **Prepare documents** in job details to work locally. For a manual form, **Open form** opens the employer and the desktop extension can help with supported fields. Use the three-dot menu for **Prepare documents** when available. If the full description is missing, open the original listing and check its requirements before relying on drafts.
+1. Choose **Apply** on a public direct job or **Prepare documents** on a board listing to work locally. For a manual form, **Open form** opens the employer and the desktop extension can help with supported fields. Use the three-dot menu for **Prepare documents** when available. If the full description is missing, open the original listing and check its requirements before relying on drafts.
 2. If you see **Load from Greenhouse & prepare**, choose it to load the selected public description and prepare both drafts with your resume. To see the employer’s questions too, select **Include public application questions** before loading. AspirantsForYou fills matching answers locally and shows questions that need personal attention. This gives Greenhouse the job ID, board, site origin, IP address and browser information. Your resume and answers stay here. If the listing lacks this option or the lookup fails, use the desktop shortcut below or paste the employer’s requirements. Select a resume and choose **Prepare both documents** if drafts do not appear automatically.
 3. Open **Why this match?** and compare the job's requirements with your own evidence. A missing term means the tool could not verify it in the text. The estimate cannot predict the employer's decision. Inspect the changes, review the resume and letter, correct the wording and **Recalculate match** after resume edits.
 4. Choose **Preview** in the four-step bar. Open the document previews and check **Review answers**. Remove any field you want to withhold. Suggested contacts and reusable answers stay out of the transfer unless you choose **Include reviewed answers**. The documents themselves may contain personal information.

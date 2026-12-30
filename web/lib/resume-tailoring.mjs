@@ -416,7 +416,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
     const relevance = Number(roleHit)*3 + matches.reduce((sum,skill) => sum + 2 * priority.get(skill),0)
       + Math.min(overlap.length,3) + Math.min(specialty,2) * 6;
     const outcome = /\d/.test(body) && /\b(?:reduc\w*|improv\w*|cut|increas\w*|sav\w*|grew|by|from)\b/i.test(body);
-    return { marker, body, line, index, recent, inProjects, refs:refs[index], term:matches[0] ?? overlap[0], matches,
+    return { marker, body, line, index, recent, inProjects, inWork, refs:refs[index], term:matches[0] ?? overlap[0], matches,
       // With no JD, retain complete examples for the letter even if the
       // title is generic. Their rank stays zero so they won't move up.
       usable:roleOnly || relevance>0, rank:relevance && relevance + Number(outcome) * 2 };
@@ -480,20 +480,18 @@ const gerunds = {
   established:'establishing', identified:'identifying', negotiated:'negotiating', resolved:'resolving', trained:'training',
   monitored:'monitoring', prepared:'preparing', visualized:'visualizing', visualised:'visualising', shipped:'shipping', integrated:'integrating', used:'using',
 };
-function highlight(proof) {
+function highlightPhrase(proof) {
   const [,verb,rest] = proof.match(/^(?:I )?(\w+) (.+)$/i) ?? [];
   const gerund = gerunds[verb?.toLowerCase()];
   // Never paste a whole bullet as a second copy. A conjunction between
   // two named tools is safe, other clauses may change tense or ownership.
   if (!gerund || proof.length>115 || /\b(?:then|but|also|which|while)\b|[.!?;] /i.test(rest)) return '';
   if (rest.split(/\band /i).slice(1).some(clause=>!skillMentions(clause).some(hit=>hit.start===0))) return '';
-  const text='Selected work includes ' + gerund + ' ' + rest;
-  return /[.!?]$/.test(text) ? text : text + '.';
+  return gerund + ' ' + rest;
 }
 
-function summarize(lines, proofs, focus, record, signer) {
-  const proof=proofs[0];
-  if (!proof && !focus.length) return;
+function summarize(lines, proofs, focus, record, signer, aggressive=false) {
+  if (!proofs.length && !focus.length) return;
   const existing = lines.findIndex(isSummary);
   // A PDF line, a year count and the first keyword are not sentence
   // boundaries. Append only at a section edge, keeping all original
@@ -521,20 +519,30 @@ function summarize(lines, proofs, focus, record, signer) {
   const links = [];
   // Longer summaries already describe the candidate. Spend the space on
   // specific JD language in the existing text instead of another job bullet.
-  const work = proof && !proof.prior && opening.length<=220 && !opening.includes(proof.body)
-    && highlight(proof.body);
-  if (work) {
-    additions.push(work);
+  // Aggressive changes prominence only. Keep each object and qualifier intact.
+  // A title can rank work but cannot supply text or establish a requirement.
+  const highlights=[];
+  for (const proof of aggressive ? proofs : proofs.slice(0,1)) {
+    if (proof.prior || opening.includes(proof.body)) continue;
+    if (aggressive && (!proof.rank || (!proof.inWork && !/^I /i.test(proof.body)) ||
+        qualified.test(proof.body) || otherOwner.test(proof.body) || /[!?]$/.test(proof.body))) continue;
+    const phrase=highlightPhrase(proof.body);
+    if (!phrase || opening.length > (aggressive ? 360 : 220)) continue;
+    highlights.push(phrase);
     links.push(proof);
+    for (const {term} of focus) {
+      if (term !== proof.term && hasTerm(proof.body,term)) links.push({term,refs:proof.refs});
+    }
+    if (highlights.length===2) break;
+  }
+  const work = highlights.length>0;
+  if (work) {
+    const text='Selected work includes ' + highlights.map((part,i)=>i===highlights.length-1 ? part : part.replace(/\.$/,'')).join(' and ');
+    additions.push(/[.!?]$/.test(text) ? text : text + '.');
   }
   // Reference the strongest supported terms once. Avoid restating a tool
   // already evidenced in the summary. Preserve aliases and spelling as written.
   const featured = opening + '\n' + additions.join(' ');
-  if (work) {
-    for (const {term} of focus) {
-      if (term !== proof.term && hasTerm(proof.body,term)) links.push({term,refs:proof.refs});
-    }
-  }
   const skillsToAdd = focus.filter(link => !hasTerm(featured,link.term));
   // Synthesize a compact cross-example focus when a long or multi-clause
   // bullet cannot safely be recast. A skill-list mention alone is not
@@ -561,7 +569,8 @@ function summarize(lines, proofs, focus, record, signer) {
   const intro = existing >= 0 ? additions : [...(lines[insertion-1] ? [''] : []), 'Professional Summary', ...additions, ''];
   if (lines.length + intro.length > 2000 || lines.join('\n').length + intro.join('\n').length >= 100000) return;
   lines.splice(insertion,0,...intro);
-  record(work ? 'Rewrote the summary around a matching work example.' : 'Highlighted shared skills in the summary.',links);
+  record(highlights.length===2 ? 'Highlighted two matching work examples in the summary.' :
+    work ? 'Rewrote the summary around a matching work example.' : 'Highlighted shared skills in the summary.',links);
 }
 
 // Only promote explicit mentions or a controlled equivalent of an action.
@@ -634,7 +643,7 @@ function excludedSectionLines(lines) {
   return excluded;
 }
 
-export function tailorResume(source, description, title, company, record, selection, roleOnly=false) {
+export function tailorResume(source, description, title, company, record, selection, roleOnly=false, aggressive=false) {
   const { lines, refs, joins } = reflow(source);
   if (!lines.length) throw new Error('No readable resume text was found. Paste your resume text instead.');
   if (joins) record('Rejoined ' + joins + ' wrapped ' + (joins === 1 ? 'line.' : 'lines.'),
@@ -681,6 +690,7 @@ export function tailorResume(source, description, title, company, record, select
       if (!proofs.some(proof=>proof.body===row.body)) proofs.push(row);
       if (proofs.length===2) break;
     }
+    if (aggressive && relevant.length) summarize(lines,proofs,[],record,signer,true);
     return {roleOnly:true,resumeText:lines.join('\n'),signer,header,profile,proofs,
       matchedSkills:[],unverifiedSkills:[],focus:[],candidates:[]};
   }
@@ -744,6 +754,6 @@ export function tailorResume(source, description, title, company, record, select
   // these in place instead of repeating the same list under another label.
   const stated = new Set(lists.filter(list=>list.prose).flatMap(list=>list.names));
   const profileSkills = !proofs.length ? focus.filter(item=>stated.has(item.term)).slice(0,4) : [];
-  if (!profileSkills.length) summarize(lines,selection ? proofs.map(row=>({...row,prior:false})) : proofs,focus,record,signer);
+  if (!profileSkills.length) summarize(lines,selection && !aggressive ? proofs.map(row=>({...row,prior:false})) : proofs,focus,record,signer,aggressive);
   return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, profileSkills, candidates };
 }

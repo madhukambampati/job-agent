@@ -177,6 +177,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
+  const records=readLocal('tracker',[]);
   const savedIds = new Set(saved.map(job => job.id));
   const jobs = [...saved, ...recent.filter(job => !savedIds.has(job.id))].filter(job => !isExpired(job));
   return <section className="panel shortlist">
@@ -191,7 +192,7 @@ function Shortlist({ start }:{ start:(job:ApplicationJob) => void }) {
         <div><h3>{job.title}</h3>{job.company} · {url
           ? <a href={url} target="_blank" rel="noopener noreferrer">{job.source} <ArrowUpRight size={12}/></a>
           : job.source}</div>
-        <JobAction job={job} detail disabled={false} notice={setNotice} changed={()=>{}} prepare={()=>{
+        <JobAction job={job} records={records} detail disabled={false} notice={setNotice} changed={()=>{}} prepare={()=>{
           if (isExpired(job)) { setNotice(job.title+' has expired.'); return; }
           setNotice(''); start(job);
         }}/>
@@ -225,7 +226,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     {!auto && <>
     <div className="sky-banner compact apply-banner">
       <h1>Apply</h1>
-      <p>Choose a saved or recent job below. You can also prepare documents for another posting.</p>
+      <p>Choose Apply on a saved or recent job to use your profile and default resume. Review queue only prepares drafts. You finish on the employer’s form.</p>
     </div>
     <div className="pilot-summary">{modes}</div>
     <ProfilePreferences/>
@@ -242,7 +243,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
           <summary><Puzzle size={19}/> Desktop autofill <small>Optional</small><ChevronDown size={17}/></summary>
           <p className="muted">On desktop Chrome, unzip the file. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</p>
           <p className="muted">For direct jobs, reload this page after installation. Where available, choose Continue with AspirantsForYou after review. For manual transfers, expand Desktop extension and choose Share with extension. In the popup, choose Import from AspirantsForYou, then confirm the application. To match outcomes with Tracker, opt in to keeping the posting link.</p>
-          <p className="muted">On a permitted employer form, open the extension and review the proposed fields. Verify the selected fields and attachments before filling. Submit on the employer’s site, then reopen the popup to record the result.</p>
+          <p className="muted">On a permitted form, open the extension, answer any missing questions and choose Approve and fill. Check the fields and files, submit on the employer’s site, then reopen the toolbar to check for a receipt.</p>
           <a href="/aspirantsforyou-extension.zip" download><Download size={16}/> Download extension ZIP</a>
           <ExtensionIntegrity/>
         </details>

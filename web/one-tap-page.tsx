@@ -1,6 +1,9 @@
+import {Questions} from './owner-questions';
+import {sendStatus} from './lib/send-status.mjs';
+import {recallReview,discardReview} from './lib/reviewed-send.mjs';
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
-import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveAnswers,saveSetup,setupReady,states,watchDevice} from './lib/one-tap.mjs';
+import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,watchDevice} from './lib/one-tap.mjs';
 import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
 import {cloudNote,OneTapButton} from './one-tap-button';
@@ -27,7 +30,7 @@ const help={
   code:'The employer emailed you a code. Open the form and apply there.',
   login:'This employer needs a sign-in. Open the form and apply there.',
   manual:'This form asks about automated applications, or has a question the app could not read. Open the form and apply yourself.',
-  attachment:'The resume did not upload. Try again, or open the form.',
+  attachment:'The form could not accept the selected documents. Check accepted formats or finish on the employer’s site.',
   closed:'The job page is gone. It may be filled.',
   unavailable:'The form did not open. Nothing was submitted. Try again, or open the form.',
   changed:'The form changed while filling. Nothing was submitted. Open the form.',
@@ -53,35 +56,9 @@ const spots={jobs:'jobs',companies:'jobs',applications:'applications',applied:'a
 const spotNow=()=>{const spot=location.hash.slice(1);return Object.hasOwn(spots,spot)?spot:'';};
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
-const note=job=>job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
+const note=job=>job.attempted?'A check appeared after Submit. Look for a receipt before taking any further action. Automatic retry is blocked.':job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
 
-function Questions({record,done}) {
-  const [values,setValues]=useState<Record<number,any>>({});
-  const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
-  async function send(event) {
-    event.preventDefault();
-    const entries=record.questions.map((item,i)=>({question:item.question,answer:values[i]}));
-    if(entries.some(item=>!(Array.isArray(item.answer)?item.answer.length:item.answer?.trim()))) {setError('Answer every question.');return;}
-    setBusy(true);setError('');
-    try {
-      if(!saveAnswers(entries)) throw new Error('Could not save on this device.');
-      await apply(listingFor(record),record.again,entries); void syncAuto().catch(()=>{}); done();
-    } catch(reason) {setError(reason.message);setBusy(false);}
-  }
-  if(record.questions.some(item=>item.type==='file')) return <p>This employer needs another file, such as a cover letter. Open the form and apply there.</p>;
-  return <form onSubmit={send} className="ot-questions">
-    {record.questions.some(item=>/\b(?:salary|pay|compensation)\b/i.test(item.question)) && readSetup().facts.salary &&
-      <p>Your saved expectation is <b>{readSetup().facts.salary}</b>. Check the employer’s range before answering. This answer will not change your saved amount.</p>}
-    {record.questions.map((item,i)=>item.type==='many' ? <fieldset key={i}><legend>{item.question}</legend>{item.options.map(option=>
-        <label className="check" key={option}><input type="checkbox" checked={(values[i]??[]).includes(option)} onChange={e=>{const now=values[i]??[];setValues({...values,[i]:e.target.checked?[...now,option]:now.filter(x=>x!==option)});}}/>{option}</label>)}</fieldset>
-      : <label key={i}>{item.question}{item.options ? <select value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}><option value="">Choose</option>{item.options.map(option=><option key={option}>{option}</option>)}</select>
-        : item.type==='long' ? <textarea rows={4} maxLength={5000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>
-        : <input maxLength={2000} value={values[i]??''} onChange={e=>setValues({...values,[i]:e.target.value})}/>}</label>)}
-    <p>Review all answers before sending. Personal declarations and exceptions to your saved preferences apply only to this job. Other exact answers are saved on this device for reuse.</p>
-    {error&&<p role="alert">{error}</p>}
-    <button className="primary" disabled={busy}><Zap size={15}/> Save and apply</button>
-  </form>;
-}
+
 
 function JobLink({applied}) {
   const [url,setUrl]=useState(''); const [canada,setCanada]=useState(false); const [sending,setSending]=useState(false); const [message,setMessage]=useState('');
@@ -97,23 +74,23 @@ function JobLink({applied}) {
 
 function Applications({results}) {
   const {jobs,error,setError,again}=results;
-  const act=work=>work().then(again,reason=>setError(reason.message));
+  const act=work=>Promise.resolve().then(work).then(again,reason=>setError(reason.message));
   if(!jobs) return <section className="ck-panel"><h2><ListChecks size={18}/>Applications</h2><p role="status">{error||'Loading…'}</p></section>;
   const groups=[['Needs you','needs'],['In progress','progress'],['Failed','failed'],['Submitted','submitted']].map(([title,id])=>[title,id,jobs.filter(job=>groupOf(job)===(id==='submitted'?'applied':id))] as const);
   return <><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>Applications</h2>
     {error&&<p role="alert">{error}</p>}
     {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
-      <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':states[job.state]}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
+      <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       <div className="actions">
-        {!active(job.state)&&job.state!=='submitted'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
+        {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&job.state!=='unconfirmed'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
-        {!job.laptop&&retry.includes(job.state)&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again))}>Try again</button>}
-        {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true))}>Apply anyway</button>}
-        {job.state==='queued'&&<button onClick={()=>void act(()=>cancel(job.id))}>Cancel</button>}
-        {!active(job.state)&&<button onClick={()=>void act(()=>cancel(job.id))}>Remove from list</button>}
+        {!job.laptop&&retry.includes(job.state)&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again,[],recallReview(job)))}>Try again</button>}
+        {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
+        {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
+        {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Remove from list</button>}
       </div></article>)}</div>)}
   </section><AlreadyApplied changed={again}/></>;
 }
@@ -266,7 +243,9 @@ export default function OneTapPage() {
   if(invite) return <Profile invite={invite}/>;
   if(connected && !setupReady() && readLocal('oneTapAuto',{})?.on!==true) return <Profile/>;
   return <div className="wrap ck-page ot-page"><div className="ck-title"><h1>Apply</h1></div>
-    {connected ? <Workspace/> : ownerSignIn ? <OwnerAccess/> : <section className="ck-panel">
+    {connected ? <Workspace/> : ownerSignIn ? <><section className="ck-panel"><h2>Applying for a job?</h2>
+      <p>You don’t need a GitHub account. Choose Apply on a job, check your documents and finish on the employer’s form.</p>
+      <a className="primary" href="/jobs/">Browse jobs</a></section><OwnerAccess/></> : <section className="ck-panel">
       <h2>Apply on the employer’s site</h2>
       <p>Owner sign-in is unavailable on this browser. Choose <b>Open form</b> on a direct listing and submit there. You can still save your resume in Profile.</p>
       <a className="primary" href="/jobs/">Browse jobs</a>

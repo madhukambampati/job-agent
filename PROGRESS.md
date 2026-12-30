@@ -2,6 +2,17 @@
 
 ## Current phase
 
+December 30, 2026 · 0.6.33 local per-job Apply candidate on `careerkit/migration`, based on 0.6.32 at `ebbc25c`.
+
+- Public applicants start from a direct job with Apply. The review uses the default resume, profile and selected answers. Off preserves wording, Honest prioritizes evidence and Aggressive can surface two existing examples. Missing details, the next employer action and receipt status are visible. The local review queue still only prepares drafts.
+- The toolbar can ask for missing factual answers for the active job. Applicants approve filling on supported forms and submit there. External listings, unsupported widgets, declarations and human checks require manual action.
+- GitHub verification is in Profile under Site owner settings. It protects private history, approved documents and the limited cloud browser allocation. Existing owner-only Greenhouse and Ashby submissions retain their direct path. Optional Review before sending supports an approved original or tailored DOCX, a selected cover letter and inline questions. Reviewed files for follow-up require the same tab and approved setup within one hour. Uncertain submissions remain locked.
+- No changes to owner eligibility, provider credentials, scheduled sending policy, billing or deployment. Real sign-in and employer delivery remain unverified. No new employer integrations or general automatic submission permission. Release requires owner approval.
+- Passed locally with synthetic fixtures across runs. Type check, both site build configurations, extension packaging and verification, all 550 unit tests, 16 targeted browser workflows, 2,338 touch checks and additional 320, 390 and 1280 pixel review checks passed. See TEST_REPORT.md for the reruns and remaining limits. The full browser suite was not run for this patch.
+- Next task after approval is to fetch and merge feed updates, rerun affected checks and push normally to the migration branch. Do not submit a real application for testing.
+
+## Previous phase
+
 December 30, 2026 · 0.6.32 on `careerkit/migration` · local candidate. The last verified production revision is 0.6.31 at `9e4e286`.
 
 - The job action and navigation now say Apply. Existing addresses and records are preserved. The refreshed Jobs screen has a local SVG illustration, compact phone filters and a desktop split view. Profile leads with the original resume, required contact info and permission to submit. Saving only contact details explicitly leaves an unapproved original temporary.

@@ -77,7 +77,7 @@ export function exportOutcome(row) {
 function reviewedPack(application, approved, selectedResume) {
   if (!application.jobId) return {};
   const { jobId, template, resumeVersion, resumeText, letterText } = application;
-  const data = { jobId, template, answers:approved.filter(field => field.key === 'answer').map(field => ({question:field.label,value:field.value})) };
+  const data = { jobId, template, answers:approved.filter(field => field.key === 'answer' && !field.oneTime).map(field => ({question:field.label,value:field.value})) };
   if (approved.some(field => field.key === 'resume')) {
     if (selectedResume) data.resumeVersion = selectedResume.name;
     else Object.assign(data, { resumeVersion, resumeText });

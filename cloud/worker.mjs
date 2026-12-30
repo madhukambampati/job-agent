@@ -3,7 +3,7 @@ import {matchJob,validateRules} from './match.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
-import {active,laptopReport,linkTitle,states,validateRequest} from './request.mjs';
+import {active,laptopReport,linkTitle,maxRequestBytes,states,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
 const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queueLimit = 25, deviceLimit = 5;
@@ -13,6 +13,8 @@ const laptopWait = 14 * day, laptopTurn = 20 * 60_000;
 const checkEvery = 3 * 3_600_000, checkBatch = 4, perCompany = 2, week = 7 * day;
 const reply = (status,body) => Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2,'0')).join('');
+const reviewedDigest = ({resume,cover,coverText}) => digest(JSON.stringify(
+  [resume.name,resume.type,resume.bytes,cover?.name,cover?.type,cover?.bytes,coverText]));
 const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 export default {
@@ -26,7 +28,7 @@ export default {
     const origin = extension ? url.origin : sent;
     if ((origin && origin !== url.origin) || (!origin && request.method !== 'GET')) return reply(403,{error:'Not allowed.'});
     const size = Number(request.headers.get('content-length') ?? (request.method === 'POST' ? Infinity : 0));
-    if (size > (url.pathname === '/cloud/pair' ? 1000 : 2_000_000)) return reply(413,{error:'The request is too large.'});
+    if (!Number.isSafeInteger(size) || size < 0 || size > (url.pathname === '/cloud/pair' ? 1000 : maxRequestBytes)) return reply(413,{error:'The request is too large.'});
     return env.QUEUE.get(env.QUEUE.idFromName('owner')).fetch(request);
   },
 };
@@ -109,7 +111,7 @@ export class ApplyQueue {
       if (method === 'DELETE' && id) {
         const job = await this.storage.get('job:' + id);
         if (['running','submitting'].includes(job?.state)) return reply(409,{error:'This application is in progress.'});
-        await this.storage.delete(['job:' + id,'data:' + id]);
+        await this.storage.delete(['job:' + id,'data:' + id,'review:' + id]);
         return reply(200,{});
       }
       return reply(404,{error:'Not found.'});
@@ -146,7 +148,9 @@ export class ApplyQueue {
   }
 
   async enqueue(input, extra = {}) {
-    const {target,job,data} = validateRequest(input), jobs = await this.list(), now = Date.now();
+    const {target,job,data} = validateRequest(input);
+    const review = data.reviewedDocuments ? await reviewedDigest(data) : null;
+    const jobs = await this.list(), now = Date.now();
     if (await this.storage.get('sent:' + target.key) || jobs.some(item => item.key === target.key && active(item.state)))
       return [409,{error:'You already applied to this job, or it is in progress.'}];
     // The same posting is never sent twice. The same title at the same company
@@ -159,10 +163,15 @@ export class ApplyQueue {
     if ([...today.values()].filter(at => at > now - day).length + jobs.filter(item => active(item.state)).length >= dailyLimit)
       return [429,{error:'The daily limit of ' + dailyLimit + ' applications is reached.'}];
     const old = jobs.filter(item => item.key === target.key), id = crypto.randomUUID();
-    if (old.length) await this.storage.delete(old.flatMap(item => ['job:' + item.id,'data:' + item.id]));
+    // A retry after answering questions must send exactly the reviewed files.
+    // The first outcome destroyed all file bytes. Only a private digest remains.
+    for (const item of old) if (item.reviewedDocuments && (!review ||
+        (['questions','repeat'].includes(item.state) && review !== await this.storage.get('review:' + item.id))))
+      return [409,{error:'Use the original reviewed documents or remove this unsent attempt before starting a new review.'}];
+    if (old.length) await this.storage.delete(old.flatMap(item => ['job:' + item.id,'data:' + item.id,'review:' + item.id]));
     const laptop = ['lever','workday'].includes(target.provider);
     const record = {id,key:target.key,...job,...extra,...(input.again && {again:true}),...(laptop && {laptop}),state:'queued',at:now,updated:now};
-    await this.storage.put({['data:' + id]:data,['job:' + id]:record});
+    await this.storage.put({['data:' + id]:data,['job:' + id]:record,...(review && {['review:' + id]:review})});
     await this.wake(laptop ? now + day : Math.max(now + grace,(await this.storage.get('last') ?? 0) + spacing));
     return [202,{job:record}];
   }
@@ -314,7 +323,7 @@ export class ApplyQueue {
   // The resume and answers leave storage with the first outcome, whatever it is.
   async finish(job,state,extra = {}) {
     await this.storage.put('job:' + job.id,{...job,...extra,state:Object.hasOwn(states,state) ? state : 'unavailable',updated:Date.now()});
-    await this.storage.delete('data:' + job.id);
+    await this.storage.delete(['data:' + job.id,...(job.reviewedDocuments && !['questions','repeat'].includes(state) ? ['review:' + job.id] : [])]);
     if (['submitted','unconfirmed'].includes(state)) await this.remember(job);
   }
 
@@ -334,7 +343,7 @@ export class ApplyQueue {
       if (job.state === 'submitting') await this.finish(job,'unconfirmed');
       else if (job.state === 'running') await this.finish(job,'unavailable');
       else if (job.state === 'queued' && job.at < now - (job.laptop ? laptopWait : 2 * day)) await this.finish(job,'expired');
-      else if (!active(job.state) && job.updated < now - 30 * day) await this.storage.delete('job:' + job.id);
+      else if (!active(job.state) && job.updated < now - 30 * day) await this.storage.delete(['job:' + job.id,'review:' + job.id]);
     }
     const job = (await this.list()).filter(item => item.state === 'queued' && !item.laptop).at(-1);
     if (job) {
@@ -370,6 +379,10 @@ export class ApplyQueue {
         return Math.min(Math.max(first.busy,21) * 1000,6 * 3_600_000);
       }
       state = first.result?.state ?? 'unavailable';
+      // Preparation never clicks Submit. A malformed first result cannot be a receipt.
+      if (state === 'submitted' || active(state)) state = 'changed';
+      const stamp = data.reviewedDocuments && first.result?.stamp;
+      if (data.reviewedDocuments && state === 'ready' && !/^[a-f0-9]{64}$/.test(stamp ?? '')) state = 'changed';
       const name = first.result?.name;
       if (job.title === linkTitle && typeof name === 'string' && name) job.title = name;
       if (state === 'questions') extra = {questions:first.result.questions};
@@ -379,8 +392,9 @@ export class ApplyQueue {
         // Record the attempt before Submit is pressed, so a crash cannot repeat it.
         pressed = true; state = 'unconfirmed';
         await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + job.id]:{...job,state:'submitting',updated:Date.now()}});
-        const second = await this.run('submit',{provider:data.provider,url:data.url},{timeout:60_000,sessionId:session,targetId:first.target});
+        const second = await this.run('submit',{provider:data.provider,url:data.url,...(stamp && {stamp})},{timeout:60_000,sessionId:session,targetId:first.target});
         state = second.result?.state ?? 'unconfirmed';
+        if(second.result?.clicked && ['invalid','captcha','code','login'].includes(state)) extra={attempted:true};
         // Keep the duplicate guard if a challenge appeared after the click.
         if (!second.result?.clicked && ['changed','invalid','captcha','code','login'].includes(state)) await this.storage.delete('sent:' + job.key);
       }

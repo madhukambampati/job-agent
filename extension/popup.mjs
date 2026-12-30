@@ -5,6 +5,7 @@ import { requestedJob, returnJob } from './return-job.mjs';
 import { resumeLabel, savedResumeLabel } from './resume-name.mjs';
 import { portalFor, receiptProbe } from './portals.mjs';
 import { questionKey } from './validation.mjs';
+import { outcomeLabel, promptType } from './applicant.mjs';
 import { packAllowed, progressText, retryCount, retryLimit, reviewOverlay } from './attempts.mjs';
 import { directDestination, portalGuidance } from './direct.mjs';
 import { claimReview, exportOutcome, finishFill, jobPath, priorReview, recordOutcome, sendReceipt, trackerChoices } from './reviews.mjs';
@@ -27,6 +28,9 @@ function resetReview() {
   reviewed = null;
   find('review').hidden = true;
   find('plan').replaceChildren();
+  find('questions').replaceChildren();
+  find('single-use').hidden = true;
+  find('finish-manually').hidden = true;
   find('issues').replaceChildren();
   find('verify').checked = false;
   status('');
@@ -215,8 +219,29 @@ function fieldValue(mapping, profile, resume, application) {
   }
 }
 
+function askOnce(mapping, type) {
+  const label = document.createElement('label'), input = document.createElement('input');
+  input.type = type === 'years' ? 'text' : type;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.maxLength = 240;
+  if (type === 'years') {
+    input.inputMode = 'decimal';
+    input.pattern = '[0-9]{1,2}([.][0-9]{1,2})?';
+    input.title = 'Use years as a number, such as 2.5.';
+  }
+  input.setAttribute('aria-describedby','once-help');
+  input.oninput = () => { find('verify').checked = false; };
+  label.append(mapping.label + (mapping.required ? ' · Required' : ' · Optional'), input);
+  find('questions').append(label);
+  return { mapping, input };
+}
+
 function updateApproval() {
-  find('select-all').textContent = reviewed.choices.every(({ checkbox }) => checkbox.checked) ? 'Clear selection' : 'Select all shown';
+  const all = reviewed.choices.every(({ checkbox }) => checkbox.checked);
+  find('select-all').hidden = find('saved-heading').hidden = !reviewed.choices.length;
+  find('select-all').textContent = reviewed.prompts.length
+    ? (all ? 'Deselect saved fields' : 'Select saved fields') : all ? 'Clear selection' : 'Select all shown';
   const needed = reviewed.auto || reviewed.choices.some(({ mapping, checkbox }) => checkbox.checked && ['file','letterText'].includes(mapping.kind));
   find('verify-label').hidden = reviewed.quick || !needed;
   if (find('verify-label').hidden) find('verify').checked = false;
@@ -381,7 +406,16 @@ async function checkReceipt() {
       return 'paused';
     }
   }
-  if (!(await probe('check',receipt,tab.url)) || !(await recordOutcome(saved,'confirmed','observed'))) return false;
+  if (!(await probe('check',receipt,tab.url))) {
+    if (saved.status === 'review' && await probe('attempted',receipt,tab.url) &&
+        outcome?.id === saved.id && outcome.status === 'review') {
+      find('outcome-label').textContent = 'Submission unverified';
+      find('outcome-state').textContent = 'The form attempted to submit. No matching receipt yet. Do not send again.';
+      find('outcome-next').textContent = 'Check again for a receipt or record an unverified outcome while you wait for the employer.';
+    }
+    return false;
+  }
+  if (!(await recordOutcome(saved,'confirmed','observed'))) return false;
   await chrome.storage.session.remove('receipt');
   await showAssistance();
   return true;
@@ -482,6 +516,7 @@ async function showAssistance() {
     return;
   }
   find('outcome-title').textContent = outcome.title + ' · ' + outcome.company;
+  find('outcome-label').textContent = outcomeLabel(outcome);
   find('outcome-state').textContent = {
     review:progressText(outcome.progress) || 'Review pending. Check the employer page and submit there only if you approve. Reopen AspirantsForYou to record the result.',
     unverified:'Submission unverified. Do not repeat it. Check with the employer before updating this result.',
@@ -490,6 +525,22 @@ async function showAssistance() {
   }[outcome.status];
   find('receipt').hidden = outcome.status === 'confirmed' || !receipt || receipt.id !== outcome.id || receipt.tabId !== tab?.id ||
     receipt.expires <= Date.now() || jobPath(url) !== outcome.employerPath;
+  const link = find('outcome-tracker');
+  link.hidden = true;
+  if (outcome.status === 'review') {
+    find('outcome-next').textContent = find('receipt').hidden
+      ? 'Automatic receipt checks are unavailable here. If you submitted, record what the employer showed you.'
+      : 'After submitting, reopen this extension to check for a receipt. If you’re unsure, choose unverified and avoid sending again.';
+  } else if (siteOrigin && outcome.jobId) {
+    // No applicant data or action in the URL. Sharing the receipt still
+    // requires the applicant to select the job and approve the transfer.
+    link.href = siteOrigin + '/application-tracker/';
+    link.hidden = tab?.url === link.href;
+    find('outcome-next').textContent = link.hidden ? 'Choose this application in Update an application above.'
+      : 'To share the result, open Tracker and choose this application in the extension.';
+  } else {
+    find('outcome-next').textContent = 'Export this outcome and import it in Tracker to update the application.';
+  }
   find('result').value = '';
   find('result-label').hidden = find('record').hidden = outcome.status === 'confirmed';
   find('record').disabled = true;
@@ -594,14 +645,24 @@ async function scanTab(auto, resumeCheck = null, shortcut = null) {
     // Preview and attach using the same filename. Keep the original local
     // record unchanged for outcome matching.
     const attachment = resume && { ...resume, name:savedResumeLabel(resume,resumes) };
-    const choices = [];
+    const choices = [], prompts = [];
     // A connected review can deliberately omit every contact field.
     // Never replace that choice with a different local profile in Apply.
-    const paired = shortcut && lastHandoff === application.jobId;
+    const paired = application?.jobId && lastHandoff === application.jobId;
     const sourceProfile = paired || Object.keys(application?.profile ?? {}).length ? application.profile : profile;
     for (const mapping of result.matches) {
+      if (application?.jobId && mapping.rejectsDocx) {
+        result.manual.push(mapping.label);
+        result.failures.push({label:mapping.label,reason:'This upload does not accept DOCX. Attach a supported file on the employer form.'});
+        continue;
+      }
       const value = fieldValue(mapping, sourceProfile, attachment, application);
       if (!value) {
+        const type = auto && application?.jobId && portalFor(url)?.job && promptType(mapping);
+        if (type && prompts.length < 12) {
+          prompts.push(askOnce(mapping,type));
+          continue;
+        }
         if (mapping.required || portalFor(url)) {
           result.manual.push(mapping.label);
           result.failures.push({label:mapping.label,reason:mapping.key==='answer' ?
@@ -618,23 +679,27 @@ async function scanTab(auto, resumeCheck = null, shortcut = null) {
       find('plan').append(label);
       choices.push({ mapping, read:value.read, checkbox });
     }
-    reviewed = { tabId:tab.id, documentId, url, choices, auto, application, posting, once, selectedResume:resume, quick:Boolean(shortcut) };
-    if (!check && auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && choices.some(choice => choice.mapping.key === 'resume') &&
+    reviewed = { tabId:tab.id, documentId, url, choices, prompts, auto, application, posting, once, selectedResume:resume, quick:Boolean(shortcut) };
+    if (!check && auto && !once && application?.profile && Object.keys(application.profile).length && !result.manual.length && !prompts.length && choices.some(choice => choice.mapping.key === 'resume') &&
         find('version').value === 'tailored' && simulationAllowed({url,origins,application,posting,simulate})) {
       await fillApproved(true);
       return;
     }
     find('local-review').hidden = !auto;
     find('local-review').textContent = auto ? 'Filling starts a local review for ' + application.title + ' at ' + application.company +
-      '. Tracker link · ' + (posting || jobPath(url)) + (application.jobId ? '. Selected documents and answers will be kept locally for Tracker.' : '') : '';
+      '. Tracker link · ' + (posting || jobPath(url)) + (application.jobId ? '. Selected documents and saved answers are kept in your local review history.' : '') : '';
     find('destination').textContent = new URL(url).origin;
-    find('review').hidden = choices.length === 0;
+    const canFill = choices.length + prompts.length > 0;
+    find('review').hidden = !canFill;
+    find('single-use').hidden = !prompts.length;
+    find('finish-manually').hidden = !result.manual.length;
+    find('finish-manually').textContent = 'Complete on the employer site · ' + [...new Set(result.manual)].join(', ');
     updateApproval();
-    if (shortcut && choices.length) find('review').focus({preventScroll:true});
-    if (auto && choices.length) find('review').scrollIntoView();
-    if (result.manual.length) await notifyCount('missing',new Set(result.manual).size);
+    if (shortcut && canFill) find('review').focus({preventScroll:true});
+    if (auto && canFill) find('review').scrollIntoView();
+    if (result.manual.length || prompts.length) await notifyCount('missing',new Set(result.manual).size + prompts.length);
     fieldIssues(result);
-    status((result.step ? result.step+' · ' : '') + (choices.length ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
+    status((result.step ? result.step+' · ' : '') + (canFill ? 'Select the entries to share.' : 'No supported empty fields match your profile or documents.') +
       (result.manual.length ? ' Fields for manual review: ' + result.manual.join(', ') : ''));
   } catch { status('This page cannot be scanned.'); }
 };
@@ -658,8 +723,14 @@ function fieldIssues(result,missing=[]) {
 find('fill').onclick = () => fillApproved(false);
 async function fillApproved(simulation) {
   if (!reviewed) return;
-  const { tabId, documentId, url, choices, auto, application, posting, once, selectedResume, quick } = reviewed;
+  const { tabId, documentId, url, choices, prompts, auto, application, posting, once, selectedResume, quick } = reviewed;
   const checked = choices.filter(choice => choice.checkbox.checked);
+  for (const { mapping, input } of prompts) {
+    const value = input.value.trim();
+    if (!value) continue;
+    if (!input.reportValidity()) { input.focus(); return; }
+    checked.push({ mapping:{...mapping,oneTime:true}, read:() => value });
+  }
   if (!checked.length) { status('Choose at least one field.'); return; }
   if (!simulation && !find('verify-label').hidden && !find('verify').checked) {
     status('Verify the employer, role and documents before sharing.'); return;

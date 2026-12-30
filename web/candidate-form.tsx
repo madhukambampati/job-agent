@@ -22,6 +22,7 @@ export default function CandidateForm({profile,answers,questions,onProfile,onAns
   const contactKeys=['name','email','tel',...Object.keys(fields).filter(key=>
     !['name','email','tel'].includes(key) && (Object.hasOwn(profile,key) || prompts.some(q=>q.key===key) || separateNames && nameParts.includes(key)))];
   const custom=prompts.filter(q=>q.index!==undefined);
+  const unanswered=custom.filter(q=>q.required && !answers[q.index!].value.trim()).length;
   const manual=prompts.filter(q=>!q.key && q.index===undefined && !q.document);
   const files=prompts.filter(q=>q.document);
 
@@ -52,6 +53,12 @@ export default function CandidateForm({profile,answers,questions,onProfile,onAns
         </React.Fragment>;
       })}
     </div>
+    {!!custom.length && <>
+      <h4>Screening questions</h4>
+      <p role="status">{unanswered
+        ? unanswered+' required '+(unanswered===1?'answer is':'answers are')+' missing. Enter what you know or finish on the employer’s form.'
+        : 'Check each answer before sharing. Leave anything uncertain for the employer’s form.'}</p>
+    </>}
     {custom.map(q=><React.Fragment key={q.index}>
       {entry(q.label,answers[q.index!].value,value=>onAnswer(q.index!,value),q.required,'answer')}
     </React.Fragment>)}

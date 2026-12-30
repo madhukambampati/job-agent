@@ -6,10 +6,10 @@
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 
-## Applying in 0.6.32
+## Applying in 0.6.33 (local candidate)
 
-- **Site owner** · On a trusted browser, complete [owner verification](OWNER_SIGN_IN.md) once if needed. Save the original resume and approved answers in Profile. In Jobs, choose **Apply here only** and tap **Apply** for a supported Greenhouse or Ashby posting. Wait for the queue acknowledgement before closing the site. Tracker records the outcome. A human check or missing answer may pause the application.
-- **Public visitors and manual forms** · Choose **Open form** to continue on the employer site. Use local drafts and the desktop extension if helpful. Saving a draft or opening the form leaves submission to the applicant.
+- **Applicants** · Save the default resume and answers in Profile. Choose Apply on a direct job. Pick a tailoring mode, review missing facts and check the files. On permitted forms, the optional extension can help fill fields. Submit on the employer form and confirm the result in Tracker. No sign-in is needed. Review queue saves drafts only.
+- **Site owner** · [Owner verification](OWNER_SIGN_IN.md) protects the existing private application history, approved data and free browser allowance. After setup, Apply submits the approved original for eligible Greenhouse and Ashby jobs. Choose Review before sending for job-specific documents instead. Follow the job status until a receipt appears. An accepted request may still need input.
 - **Developers** · The website lives in `web/`, the Chromium extension in `extension/`, public job collection in `scripts/` and the private service in `cloud/`. Local builds default to owner sign-in disabled. See the [user guide](USER_GUIDE.md) for setup, limits and manual alternatives.
 
 Development continues in the original Job Agent repository. The pre-migration code is recoverable from commit `0da096f` and local branch `backup/pre-careerkit`.

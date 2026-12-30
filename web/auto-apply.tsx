@@ -802,7 +802,7 @@ export default function AutoApply({heading,modes,base,setBase,versions,setVersio
             <option value="review">Review first</option><option value="dry">Dry run · Preview only</option>
           </select></label>
           <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Starting this queue never sends an application.'}</p>
-          <p className="muted"><LockKeyhole size={14}/> Your queue stays in this browser. Leaving this page stops checks. Save reviewed drafts in Tracker to keep them.</p>
+          <p className="muted"><LockKeyhole size={14}/> This queue prepares drafts only. Review a job to continue to its form. Saving in Tracker does not submit. Leaving this page stops checks.</p>
           <div className="actions">
             <button className="primary" disabled={reading||working}><Zap size={16}/>{session?.checkedAt?'Continue queue':'Start review queue'}</button>
             <button type="button" onClick={e=>{if(e.currentTarget.form?.reportValidity())saveSettings();}}>Save preferences</button>

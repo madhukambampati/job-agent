@@ -29,6 +29,8 @@ find('recalculate').onclick=()=>showMatch(value('resume-draft'));
 function resetApproval() {
   find('approve').checked = false;
   find('transfer').disabled = true;
+  find('draft-evidence').hidden = true;
+  find('draft-lines').replaceChildren();
   result('');
 }
 
@@ -184,7 +186,7 @@ find('sources').onsubmit = event => {
     status('This posting has expired. Check for a current opening.'); return;
   }
   try {
-    const drafts = prepareApplication({ title, company, description, resume:value('resume'), name:value('name') });
+    const drafts = prepareApplication({ title, company, description, resume:find('resume').value, name:value('name'), tailoring:value('tailoring') });
     const posting = captured?.link===url.href ? captured.link : '';
     target = { kind:'careerkit-application', title, company, sourceUrl:posting || url.origin,
       ...(captured ? { version:2,jobId:crypto.randomUUID(),template:'classic',resumeVersion:versionName.slice(0,240),answers:[],profile:{} } : {version:1}) };
@@ -196,6 +198,12 @@ find('sources').onsubmit = event => {
       captured.start==='posting' ? 'Use drafts and open application form' : 'Use drafts and return to employer';
     find('resume-draft').value = drafts.resumeText;
     find('letter-draft').value = drafts.letterText;
+    find('draft-evidence').hidden = !drafts.changeEvidence.length;
+    find('draft-lines').replaceChildren(...drafts.changeEvidence.map(({change,line,evidence})=>{
+      const item = document.createElement('li');
+      item.textContent = change + ' · Resume line ' + line + ' · ' + evidence;
+      return item;
+    }));
     find('target').textContent = title + ' · ' + company + ' · ' + target.sourceUrl;
     showMatch(value('resume'));
     find('skills').textContent = drafts.matchedSkills.length
@@ -210,7 +218,7 @@ find('sources').onsubmit = event => {
 for (const kind of ['resume', 'letter']) {
   find(kind + '-download').onclick = async () => {
     try {
-      const doc = await exportApplicationDocx(value(kind + '-draft'), kind);
+      const doc = await exportApplicationDocx(find(kind + '-draft').value, kind);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(doc);
       link.download = kind === 'resume' ? 'Resume.docx' : 'Cover-Letter.docx';
@@ -230,7 +238,7 @@ find('transfer').onclick = async () => {
   const posting=captured?.link===job.sourceUrl ? captured.link : '';
   let application;
   try {
-    application = validateApplication({ ...job, resumeText:value('resume-draft'), letterText:value('letter-draft') });
+    application = validateApplication({ ...job, resumeText:find('resume-draft').value, letterText:find('letter-draft').value });
   } catch {
     result('Check that both drafts contain text and remove unsupported characters before approving them again.');
     return;

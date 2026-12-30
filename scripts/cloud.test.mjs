@@ -128,6 +128,7 @@ test('a challenge after clicking Submit keeps the posting blocked, including its
   const s=service([{state:'ready'},{state:'code',clicked:true}]),key=await s.pair();
   await s.call('POST','/cloud/jobs',input(),key);await s.alarm();
   assert.equal((await jobs(s,key))[0].state,'code');
+  assert.equal((await jobs(s,key))[0].attempted,true);
   assert.equal((await s.call('POST','/cloud/jobs',input('https://boards.greenhouse.io/example/jobs/123?gh_jid=123'),key)).status,409);
   assert.equal(s.calls.length,2);
 });

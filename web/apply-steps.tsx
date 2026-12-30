@@ -87,14 +87,14 @@ export function useHandoffStatus(opened:boolean,jobId:string,url:string,title:st
             row.url!==url || row.title!==title || row.company!==company) return setResult(changed);
         if (row.status==='Applied' && pack.confirmation) {
           setResult({closed:true,message:pack.confirmation.kind==='observed'
-            ? 'Tracker received a matching submission receipt.' : 'You recorded confirmation in Tracker.'});
+            ? 'Sent · Tracker received a matching submission receipt.' : 'You recorded confirmation in Tracker.'});
         } else if (row.status==='Submission unverified') {
           setResult({closed:true,message:'Tracker shows submission unverified. Check for a receipt before applying again.'});
         } else if (!outstandingReview(row)) setResult(changed);
         else {
           const last=readTimeline(row.timeline).at(-1);
           const progress=last?.kind==='progress' && progressDetails(last);
-          setResult(progress && progress.status===row.status ? {closed:false,message:progress.summary+'. '+progress.nextAction} : null);
+          setResult(progress && progress.status===row.status ? {closed:false,message:(progress.code==='failed'?'Failed':'Needs input')+' · '+progress.summary+'. '+progress.nextAction} : null);
         }
       } catch { setResult(changed); }
     }

@@ -62,13 +62,16 @@
       <summary id="standard-title" hidden>Other review options</summary>
       <label id="once-label"><input type="checkbox" id="once"> This employer permits autofill. Allow it on this tab for this review.</label>
       <button class="primary" id="auto">Review fields to fill</button>
-      <small>Prepare only until you approve a field review. You submit on the employer’s site.</small>
+      <small>Approve the fields here, then check and submit on the employer’s site.</small>
     </details>
     <p id="retry"></p>
   </section>
   <section id="outcome" hidden>
     <h2 id="outcome-title"></h2>
+    <strong id="outcome-label" role="status"></strong>
     <p id="outcome-state"></p>
+    <p id="outcome-next"></p>
+    <a id="outcome-tracker" hidden target="_blank" rel="noopener noreferrer">Open Tracker</a>
     <label id="result-label">What happened?
       <select id="result">
         <option value="">Choose an outcome</option>
@@ -120,8 +123,15 @@
   <section id="review" tabindex="-1" hidden>
     <h2>Share with <bdi id="destination"></bdi></h2>
     <p>The page can read fields and upload files immediately after filling. Only share on a permitted application form.</p>
+    <div id="single-use" hidden>
+      <h2>Needs input</h2>
+      <p id="once-help">Only enter facts you know. Approving shares your entries with this form once. Leave a box blank to finish it on the employer site. These entries are never saved in your profile or Tracker.</p>
+      <div id="questions"></div>
+    </div>
+    <h2 id="saved-heading">From your application</h2>
     <button id="select-all">Select all shown</button>
     <div id="plan"></div>
+    <p id="finish-manually" hidden></p>
     <label id="verify-label" hidden><input id="verify" type="checkbox"> I verified this employer and role and reviewed my documents.</label>
     <p id="local-review" hidden></p>
     <p id="share-notice" hidden>By approving, you confirm the employer, role and documents. This site can immediately read or autosave the selected details and files. You still submit the application yourself.</p>

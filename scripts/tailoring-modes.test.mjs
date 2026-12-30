@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { prepareApplication, prepareRoleDraft } from '../web/lib/application.mjs';
+
+const lines = [
+  'Taylor Example', 'taylor@example.test', 'Experience', 'Sample A | 2023 - Present',
+  '• Created marketing illustrations for sales.',
+  '• Built 42 API tests with Playwright.',
+  '• Validated Selenium tests for checkout.',
+  'Sample B | 2020 - 2022', '• Prepared reports in Excel.',
+];
+const input = {
+  resume:lines.join('\n'), title:'Software Engineer in Test', company:'Example Labs',
+  description:'Playwright, Selenium and Kubernetes required.',
+};
+
+for (const prepare of [prepareApplication, prepareRoleDraft]) {
+  test(prepare.name + ' defaults to Honest and rejects unknown modes', () => {
+    assert.deepEqual(prepare(input), prepare({...input,tailoring:'honest'}));
+    assert.throws(() => prepare({...input,tailoring:'auto'}), /tailoring/);
+  });
+
+  test(prepare.name + ' Off preserves the exact text and reports only letter changes', () => {
+    const resume = '  ' + lines.join('\r\n') + '  \r\n';
+    const draft = prepare({...input,resume,tailoring:'off'});
+    assert.equal(draft.resumeText,resume);
+    assert.equal(draft.letterText,prepare({...input,resume}).letterText);
+    assert.match(draft.letterText,/Software Engineer in Test position at Example Labs/);
+    assert.match(draft.letterText,/I built 42 API tests with Playwright/);
+    assert.ok(draft.changes.length && draft.changes.every(change=>change.includes('letter')));
+    for (const item of draft.changeEvidence) assert.equal(item.evidence,resume.split('\r\n')[item.line-1]);
+  });
+
+  test(prepare.name + ' Aggressive highlights two relevant actions with original line numbers', () => {
+    const honest = prepare(input);
+    const draft = prepare({...input,tailoring:'aggressive'});
+    const [summary,history] = draft.resumeText.split('\nExperience\n');
+    assert.notEqual(draft.resumeText,honest.resumeText);
+    assert.match(summary,/building 42 API tests with Playwright and validating Selenium tests for checkout/);
+    assert.doesNotMatch(summary,/marketing|Excel/);
+    assert.equal(history,honest.resumeText.split('\nExperience\n')[1]);
+    const links = draft.changeEvidence.filter(entry=>entry.change.includes('two matching work examples'));
+    assert.deepEqual(new Set(links.map(entry=>entry.line)),new Set([6,7]));
+    for (const item of draft.changeEvidence) assert.equal(item.evidence,lines[item.line-1]);
+    assert.deepEqual(draft.matchedSkills,honest.matchedSkills);
+    assert.deepEqual(draft.unverifiedSkills,prepare===prepareApplication ? ['Kubernetes'] : []);
+    assert.doesNotMatch(draft.resumeText + draft.letterText,/Kubernetes/);
+  });
+
+  test(prepare.name + ' Aggressive does not promote negated or aspirational experience', () => {
+    const resume = [
+      'Experience','• Built API tests with Playwright.', '• Tested features without Selenium.',
+      'Skills to learn','Kubernetes', 'Team achievements','• Built 500 Selenium tests.',
+    ].join('\n');
+    const draft = prepare({...input,resume,tailoring:'aggressive'});
+    assert.ok(draft.resumeText.endsWith(resume));
+    const summary = draft.resumeText.split('Experience')[0];
+    assert.doesNotMatch(summary + draft.letterText,/Selenium|Kubernetes|500/);
+    assert.ok(draft.changeEvidence.every(entry=>entry.line===2));
+  });
+}
+
+test('mode-specific reports, role relevance and the local example selector respect the original scope', () => {
+  const off = prepareApplication({...input,tailoring:'off',reportFor:'resume'});
+  assert.deepEqual(off.changes,[]);
+  assert.deepEqual(off.changeEvidence,[]);
+  const aggressive = prepareApplication({...input,tailoring:'aggressive',reportFor:'letter'},[1,0]);
+  assert.ok(aggressive.changes.every(change=>change.includes('letter')));
+  assert.match(aggressive.resumeText,/validating Selenium tests for checkout and building 42 API tests/);
+  assert.throws(()=>prepareApplication({...input,tailoring:'off'},[0,0]),/Invalid selection/);
+  const sparse = prepareRoleDraft({...input,title:'Assistant',tailoring:'aggressive'});
+  assert.equal(sparse.resumeText,input.resume);
+});

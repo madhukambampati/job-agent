@@ -87,13 +87,14 @@ export function OwnerAccess({disabled=false,keepDraft=false}) {
       setBusy(false);
     }
   }
-  return <section className="panel pf-direct" id="owner" tabIndex={-1}>
-    <h2><LockKeyhole size={17}/> Apply directly from Jobs</h2>
-    <p>Site owner only. Sign in once on this browser, then save your resume and details in Profile. Tap <b>Apply</b> on a supported Greenhouse or Ashby job to submit.</p>
+  return <details className="panel pf-direct" id="owner" open={location.pathname!=='/profile/' || location.hash==='#owner' || !!error || busy || waiting}>
+    <summary>Site owner settings · Private submission</summary>
+    <h2><LockKeyhole size={17}/> Owner access</h2>
+    <p>Applicants can use Jobs, their profile and employer forms without signing in. GitHub verifies the designated owner for private Greenhouse and Ashby submission. This protects the owner’s application history, saved information and daily browser allowance.</p>
     <button className="primary" type="button" disabled={busy||disabled} onClick={begin}>{busy?'Verifying owner…':waiting?'Restart GitHub sign-in':'Sign in with GitHub'}</button>
     <p>Use a device you control. Sign-in checks your GitHub ID. It never sends your resume or applies for a job.</p>
     {keepDraft&&!waiting&&<p>GitHub opens in a new tab so your edits stay here.</p>}
     {waiting&&<p role="status">Finish signing in with GitHub in the other tab, then return here. If you closed it, restart sign-in.</p>}
     {error&&<p role="alert">{error}</p>}
-  </section>;
+  </details>;
 }

@@ -36,6 +36,13 @@
           <input type="file" id="file" accept=".pdf,.docx,.txt">
           <label for="resume">Review imported text or paste your resume</label>
           <textarea id="resume" rows="9" maxlength="100000" required></textarea>
+          <label for="tailoring">Resume tailoring</label>
+          <select id="tailoring" aria-describedby="tailoring-hint">
+            <option value="off">Off</option>
+            <option value="honest" selected>Honest</option>
+            <option value="aggressive">Aggressive</option>
+          </select>
+          <small id="tailoring-hint">Off keeps your wording. Honest prioritizes relevant experience. Aggressive can also highlight two examples from your resume. Each mode drafts a cover letter.</small>
           <label for="name">Cover letter signature (optional)</label>
           <div class="row signature">
             <input id="name" maxlength="240"><button type="button" id="profile-name">Use profile name</button>
@@ -50,7 +57,11 @@
     <section id="review" hidden>
       <h2 tabindex="-1" id="review-title">Review your drafts</h2>
       <p id="target"></p>
-      <p>AspirantsForYou uses templates and prioritizes matching skills and bullets from your resume. Check the wording, facts and extracted text before using the documents.</p>
+      <p>Check the wording, facts and extracted text before using these documents.</p>
+      <details id="draft-evidence" hidden>
+        <summary>Where the draft wording came from</summary>
+        <ul id="draft-lines"></ul>
+      </details>
       <div class="match">
         <h3>Estimated resume-to-job match score. <span id="match-score"></span></h3>
         <p id="match-reasons"></p>
@@ -63,7 +74,7 @@
       <p id="skills"></p>
       <div class="columns">
         <div>
-          <label for="resume-draft">Tailored resume</label>
+          <label for="resume-draft">Application resume</label>
           <textarea id="resume-draft" rows="17" maxlength="100000"></textarea>
           <button id="resume-download">Download resume DOCX</button>
         </div>

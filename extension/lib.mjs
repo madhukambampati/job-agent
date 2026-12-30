@@ -245,6 +245,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|allowed to work/i,
     /declar|consent|password|securit|signature|ssn|tax.?id|legal|certify|agree|terms|privacy|criminal|clearance|background check|\bsin\b|attest|convict|passcode|driv(?:ing|er).?licen|social insurance|data protection/i,
     /autoris(?:é|ation|er)|permis de (?:travail|conduire)|parrain|citoyen|immigra|droit de travailler|légalement|résident|genre|sexe|handicap|autochtone|minorité|ethni|combattant|condamn|judiciaire|antécédents|consen|j.accepte|confidentialité|naissance|certifi|attest|accommodement|santé/i,
+    /\b(?:non ?(?:compete|competition|solicitation)|restrictive covenants?|relatives?|spouses?|bilingual|licen[cs]es?)\b/i,
     /bank|credit card|insurance number|current salary|salary history|previous salary|pay history|compensation history|vaccine|health|medical|accommodation/i,
   ];
   const risky = value => sensitive.some(pattern => pattern.test(value.replace(/[_-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2')));
@@ -259,6 +260,11 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     };
   }
   const plan = globalThis[keyForPlan];
+  const types = { pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
+  const accepts = (input,type) => {
+    const list = input.accept.toLowerCase().split(',').map(token => token.trim()).filter(Boolean);
+    return !list.length || list.some(token => [types[type], '.' + type, '*/*'].includes(token));
+  };
   if (values && (!plan || plan.form !== target || plan.step !== step || plan.expires <= Date.now() || plan.action !== formAction())) {
     return stop('Form changed. Scan again.',true,step);
   }
@@ -317,6 +323,8 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
       continue;
     }
     const mapping = { index, key, kind, label:label.slice(0,240), required };
+    // Share a compatibility flag, never a file, local path, or raw value.
+    if (!values && aliases && kind === 'file' && !accepts(input,'docx')) mapping.rejectsDocx = true;
     assigned.add(slot);
     matches.push(mapping);
     if (!values) continue;
@@ -331,12 +339,10 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
       const value = approved.value;
       if (kind === 'file') {
         failure='The attachment type or size is unsupported.';
-        const types = { pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
         const mime = types[value.type];
         if (!Object.hasOwn(types, value.type) || value.bytes.length > 1_333_336) throw new Error();
-        const accepts = input.accept.toLowerCase().split(',').map(token => token.trim()).filter(Boolean);
         failure='The file input does not accept this document type.';
-        if (accepts.length && !accepts.some(token => [mime, '.' + value.type, '*/*'].includes(token))) throw new Error();
+        if (!accepts(input,value.type)) throw new Error();
         failure='The attachment could not be read or exceeds 1 MB.';
         const bytes = Uint8Array.from(atob(value.bytes), ch => ch.charCodeAt(0));
         if (!bytes.length || bytes.length > 1_000_000) throw new Error();

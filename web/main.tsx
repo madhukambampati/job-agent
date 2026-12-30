@@ -1209,7 +1209,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             {featured && <MatchHighlights job={job} score={score} evidence={evidence} filter={filter} country={country} followed={isFollowed(job)} now={now} hasResume={!!selectedResume} open={open}/>}
             <div className="job-foot">
               {!closed && <div className="job-apply">
-                <JobAction job={job} notice={setNotice} changed={()=>setTracking(n=>n+1)}
+                <JobAction job={job} records={records} notice={setNotice} changed={()=>setTracking(n=>n+1)}
                   disabled={opening===job.id} prepare={()=>void choose(job,true)}/>
               </div>}
             </div>
@@ -1297,7 +1297,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           </div>}
           <div className="actions">
             {expired ? <span role="status">Expired</span> :
-              <JobAction job={highlighted} notice={setNotice} changed={()=>setTracking(n=>n+1)} detail
+              <JobAction job={highlighted} records={records} notice={setNotice} changed={()=>setTracking(n=>n+1)} detail
                 prepare={()=>void choose(highlighted,true)} disabled={opening===highlighted.id}/>}
             <button className="mobile-bookmark" onClick={()=>void toggleSave(highlighted)}><Bookmark size={15}/> {saved.some(item=>item.id===highlighted.id)?'Unsave':'Save'}</button>
             <div className="detail-links"><SourceLink job={highlighted}/></div>

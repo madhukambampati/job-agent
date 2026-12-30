@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.33 · Local candidate
+
+- Start a direct application from Jobs with the default resume, local profile and reviewed answers. Keep GitHub access within owner settings.
+- Add three evidence-based tailoring modes, a cover letter and per-job answer prompts. Distinguish drafts, manual completion, confirmed outcomes and unverified attempts.
+- Keep the owner's approved original fast path and add optional per-job file review with guarded question recovery on eligible Greenhouse and Ashby forms.
+
 ## 0.6.32 · Local candidate · December 30, 2026
 
 - Offer the owner a direct GitHub sign-in on Profile and Apply when configured. Eligible job cards can remember a selection through setup.

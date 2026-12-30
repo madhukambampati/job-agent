@@ -1,5 +1,15 @@
 # Architecture
 
+## Application flow in 0.6.33
+
+The Jobs card, job detail, Saved and the Apply shortlist resolve a job before choosing an action. On a public direct posting, **Apply** opens local review. A board link never becomes an application endpoint. The local review queue prepares drafts only. The optional extension receives a reviewed job and explicitly included answers through the existing job-bound bridge. It operates on the active tab after permission. Only the applicant submits ordinary forms.
+
+The three resume modes share a deterministic document generator. Off retains source wording. Honest prioritizes supported evidence. Aggressive can also quote up to two matching work examples in the summary. Neither a mode change nor the optional ranking model creates evidence. Changing mode invalidates document approval. Imported missing factual prompts are per-draft and blank. An ambiguous, unrecognized or sensitive prompt stays on the employer form.
+
+The private service still verifies the owner's device. The fast action uses the approved original. Review before sending parses that same file locally. Owner approval authorizes one job and the selected documents. The request rechecks the device, profile, original and destination. The optional cover uses one recognized upload or text destination. A missing or ambiguous destination stops the run. The existing size, quota, eligibility and duplicate checks remain in place.
+
+A reviewed send keeps the exact files and per-job responses in tab session storage for questions. The review is bound to the approved setup and posting. Access expires in one hour. The Worker deletes file data after processing and checks a private document digest when continuing an unanswered or similar-title job. It rechecks the form and selected files before submission. Human checks stop automation. A challenge after a click blocks retry and produces an unverified outcome. Returning to a job shows its current status. Manual reports stay distinguishable from observed receipts.
+
 ## Application actions in 0.6.31
 
 Jobs, Saved and the Apply shortlist use the same action component. The browser first checks the job and device in `job-route.mjs`. The owner button independently checks current setup and results before a submission. Only the existing paired service can send to an eligible Greenhouse or Ashby form. A tap authorizes one specific posting. Existing queue checks, undo, company/title warnings, approval, limits and confirmation handling apply. A fresh browser has no cloud credentials by default.

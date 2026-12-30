@@ -132,7 +132,8 @@ try {
     assert.deepEqual(await titles(),[item.title]);
     assert.equal(await cards.getByRole('link',{name:'Direct · '+portal,exact:true}).getAttribute('href'),item.applyUrl);
     const action=cards.locator('.job-apply');
-    assert.equal(await action.locator('button, a').count(),1);
+    assert.equal(await action.locator('button, a').count(),2);
+    assert.equal(await action.getByRole('button',{name:'Apply',exact:true}).getAttribute('aria-haspopup'),'dialog');
     if (portal==='Lever' || portal==='Workday') {
       const link=action.getByRole('link',{name:'Open form',exact:true});
       assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Lever'?'/apply':''));
@@ -143,7 +144,7 @@ try {
       assert.equal(await link.getAttribute('href'),item.applyUrl+(portal==='Ashby'?'/application':''));
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
       assert.match(await action.innerText(),new RegExp('Submit on '+portal));
-      assert.equal(await action.getByText('Apply',{exact:true}).count(),0);
+      assert.equal(await action.locator('button.one-tap').count(),0);
     }
   }
   const query=page.getByLabel('Job title, skill, or company');
@@ -208,7 +209,7 @@ try {
   assert.deepEqual(await cards.locator('.job-title').allTextContents(),['Cloud Engineer',employer.title,'Developer','Test Engineer']);
   assert.equal(await cards.getByRole('link',{name:'Open form',exact:true}).count(),4);
   assert.equal(await cards.locator('.job-apply').getByRole('button',{name:'Prepare documents',exact:true}).count(),0);
-  assert.equal(await cards.getByRole('button',{name:'Apply',exact:true}).count(),0);
+  assert.equal(await cards.getByRole('button',{name:'Apply',exact:true}).count(),4);
   await cards.getByText(employer.title,{exact:true}).click();
   const detail=page.locator('.detail.visible');
   await detail.getByText(/description and requirements are unavailable/).waitFor();

@@ -17,12 +17,13 @@ export function fixtureFeed(){
   return {files,lever,stamp};
 }
 
-export function fixtureBrowser(browser){
+export function fixtureBrowser(browser,{acceptLetter=false}={}){
   const forms=new Map(),submits=[];
   const BROWSER={
     async script(source,{sessionId}={}) {
       if(!sessionId){sessionId=crypto.randomUUID();const cloud=await browser.newContext(),page=await cloud.newPage();
-        await cloud.route('**/*',route=>{const url=route.request().url();return route.fulfill({contentType:'text/html',body:url.includes('/fixtureco/jobs/400000')?greenhouse.html():url.startsWith(ashby.url)?ashby.html():''});});
+        await cloud.route('**/*',route=>{const url=route.request().url();return route.fulfill({contentType:'text/html',body:url.includes('/fixtureco/jobs/400000')?greenhouse.html():url.startsWith(ashby.url)?
+          (acceptLetter?ashby.html().replace('<button class="ashby-application-form-submit-button"', '<div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title">Cover Letter</label><textarea name="coverLetter"></textarea></div><button class="ashby-application-form-submit-button"'):ashby.html()):''});});
         forms.set(sessionId,{cloud,page});}
       const {page}=forms.get(sessionId),result=await (0,eval)('('+source+')')({page});
       if(result.state==='submitted'){

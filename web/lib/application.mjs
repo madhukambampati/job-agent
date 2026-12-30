@@ -15,8 +15,10 @@ function checkText(text, kind) {
   }
 }
 
+/** @typedef {'off'|'honest'|'aggressive'} Tailoring */
+
 /**
- * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume'}} input
+ * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume',tailoring?:Tailoring}} input
  * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
  */
 export function prepareApplication(input, selection) {
@@ -35,14 +37,15 @@ function roleLabel(value) {
 /**
  * Draft from labels and resume evidence only. A title is never a description
  * or a list of requirements, even when the caller supplies extra properties.
- * @param {{resume:string,title?:string,company?:string,name?:string}} input
+ * @param {{resume:string,title?:string,company?:string,name?:string,tailoring?:Tailoring}} input
  */
-export function prepareRoleDraft({resume,title,company,name}) {
-  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name)}, undefined, true);
+export function prepareRoleDraft({resume,title,company,name,tailoring}) {
+  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name),tailoring}, undefined, true);
 }
 
-function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor }, selection, roleOnly) {
+function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor, tailoring = 'honest' }, selection, roleOnly) {
   checkText(resume, 'resume');
+  if (!['off','honest','aggressive'].includes(tailoring)) throw new Error('Choose Off, Honest or Aggressive resume tailoring.');
   if (typeof description !== 'string' || description.length > 100_000) {
     throw new Error('Use a job description of up to 100,000 characters.');
   }
@@ -71,8 +74,12 @@ function composeDraft({ resume, description = '', title = '', company = '', name
     if (seen.size && !changes.includes(change)) changes.push(change);
   }
   const position = plainLabel(title), employer = plainLabel(company);
-  const result = tailorResume(source, description, position, employer, reportFor==='letter' ? ()=>{} : record, selection, roleOnly);
-  const { resumeText, matchedSkills, unverifiedSkills, signer } = result;
+  // The letter still needs the ranked original evidence in Off mode. Discard
+  // all resume edits and their audit entries, including whitespace changes.
+  const reportResume = reportFor !== 'letter' && tailoring !== 'off';
+  const result = tailorResume(source, description, position, employer, reportResume ? record : ()=>{}, selection, roleOnly, tailoring === 'aggressive');
+  const { matchedSkills, unverifiedSkills, signer } = result;
+  const resumeText = tailoring === 'off' ? resume : result.resumeText;
   const signature = plainLabel(name) || signer;
   const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);
   if (reportFor!=='resume') {

@@ -1,5 +1,13 @@
 # Privacy
 
+## Reviewed applications in 0.6.33
+
+Public Apply prepares documents locally. It requires no GitHub identity. Opening a form exposes ordinary connection information to that site. Filling a field or attaching a document can share it immediately. Check the employer and content first. The extension asks before filling. One-time toolbar answers are kept out of the reusable profile.
+
+The owner's optional cloud service is a separate trust boundary. Fast Apply sends the approved original, profile and answers. **Approve and send** sends the chosen resume, optional letter and explicitly selected additional answers through Cloudflare to the chosen employer. A missing fact may require a further answer before submission. Closing the page does not cancel an accepted cloud task. The private Worker retains the existing application status and duplicate history. It discards the attempt's documents at the first outcome. A stopped review can keep a document fingerprint for comparison until resolved, removed or aged out.
+
+A reviewed request also leaves a temporary copy of its files and job answers in that tab for follow-up questions. Reuse expires after one hour and requires the same approved setup. The copy is pruned on expiry checks and final status refresh, and cleared by clearing site data. Browser session restore may retain tab storage. Use a private device and avoid sharing browser profiles. Use the same tab to answer questions. If the reviewed files are gone, check the current status before starting over.
+
 ## Direct postings and review history
 
 An attribution link can lead to a board. Only the applicant’s deliberate choice of a direct posting opens an employer handoff. Adding a reviewed public description to a queue keeps text in tab storage until removal, tab closure or expiry of access within 24 hours. Clearing AspirantsForYou website data deletes that tab’s capture. Do not paste private notes into a description. A public source URL or requisition can identify the job you chose.

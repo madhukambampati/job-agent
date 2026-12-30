@@ -28,8 +28,74 @@ export function postingPage(value, {url,provider}) {
   return path === form ? 'form' : path === form+'/confirmation' ? 'receipt' : '';
 }
 
+// The owner selected these exact documents for one job. An attachment, a
+// writing sample and a cover letter are not interchangeable. Refuse ambiguous
+// labels, two possible destinations, unavailable formats and silent truncation.
+export function reviewedPlan(fields, data, decideAnswers) {
+  const clean = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/ (?:optional|required)$/,'');
+  const accepts = (field,file) => file && (!field.accept || field.accept.toLowerCase().split(',').some(value =>
+    [file.type,'.' + file.name.split('.').at(-1).toLowerCase(),'*/*','application/*'].includes(value.trim())));
+  const stop = {attachment:true};
+  let resume, letter;
+  for (const field of fields) {
+    const label = clean(field.label);
+    const namedResume = /^(?:_systemfield_)?resume$/i.test(field.name);
+    const namedLetter = /^(?:_systemfield_)?cover[_-]?letter(?:[_-]?(?:file|text))?$/i.test(field.name);
+    const resumeLabel = /^(?:(?:attach|upload) )?(?:your )?(?:resume|résumé|cv|resume cv|curriculum vit(?:ae|æ))$/.test(label);
+    const letterLabel = /^(?:(?:attach|upload|paste) )?(?:your )?(?:cover letter|covering letter|lettre de motivation)(?: text| file)?$/.test(label);
+    const generic = !label || ['attach','upload','choose file'].includes(label);
+    if (field.kind === 'file' && (namedResume || resumeLabel)) {
+      if (resume || namedLetter || (!generic && !resumeLabel) || !accepts(field,data.resume)) return stop;
+      resume = field;
+    } else if (namedLetter || letterLabel) {
+      if (letter || namedResume || (!generic && !letterLabel)) return stop;
+      letter = field;
+    }
+  }
+  if (!resume) return stop;
+  // Keep letter destinations out of the answer bank, including older saved
+  // answers with the same label. A missing required letter needs another review.
+  const plan = decideAnswers(fields.filter(field => field !== letter).map(field =>
+    field === resume ? {...field,label:'Resume'} : field),data);
+  if (!data.cover && !data.coverText) return letter?.required ? stop : plan;
+  if (!letter || plan.actions.find(action => action.kind === 'file')?.n !== resume.n) return stop;
+  if (letter.kind === 'file' && accepts(letter,data.cover)) plan.actions.push({kind:'file',n:letter.n,cover:true});
+  else if (['text','textarea'].includes(letter.kind) && data.coverText &&
+      !(letter.kind === 'text' && /[\r\n]/.test(data.coverText)) &&
+      (!letter.max || data.coverText.length <= letter.max)) {
+    plan.actions.push({kind:'text',n:letter.n,cover:true,value:data.coverText,label:letter.label});
+  } else return stop;
+  return plan;
+}
+
+// Compare the prepared form with the resumed session without copying personal
+// values into the second script or persisting them in the job record.
+export async function formStamp() {
+  const root = document.querySelector('[data-afy]')?.closest('form,.ashby-application-form-container');
+  if (!root) return '';
+  const controls = [...root.querySelectorAll('input:not([type=hidden]),textarea,select,[data-afy-option]')];
+  if (!controls.length || controls.length > 500) return '';
+  const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',value))]
+    .map(byte => byte.toString(16).padStart(2,'0')).join('');
+  const fields = [];
+  let uploads = 0;
+  for (const el of controls) {
+    const entry = [el.type,el.name,el.id,el.disabled,el.required];
+    fields.push(entry);
+    // Detect added fields but do not read unrelated controls or credentials.
+    if (!el.matches('[data-afy],[data-afy-option]') || el.type === 'password' || el.autocomplete === 'one-time-code') continue;
+    entry.push(el.checked,el.getAttribute('aria-checked'),el.getAttribute('aria-pressed'),
+      el.getAttribute('aria-label'),[...el.labels ?? []].map(node => node.innerText),el.value);
+    for (const file of el.files ?? []) {
+      if (++uploads > 2 || file.size > 1_000_000) return '';
+      entry.push(file.name,file.type,await digest(await file.arrayBuffer()));
+    }
+  }
+  return digest(new TextEncoder().encode(JSON.stringify(fields)));
+}
+
 // First run. Opens the form and fills it. It never presses Submit.
-export async function prepareForm(page, data, {scanForm,decideAnswers,interruption,postingPage}) {
+export async function prepareForm(page, data, {scanForm,decideAnswers,interruption,postingPage,reviewedPlan,formStamp}) {
   const plain = value => (value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}+#']+/gu,' ').trim();
   page.setDefaultTimeout(8000);
   const response = await page.goto(data.url,{waitUntil:'domcontentloaded',timeout:20000});
@@ -42,10 +108,31 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   const stopped = await page.evaluate(interruption);
   if (stopped) return {state:stopped};
   const control = n => page.locator('[data-afy="' + n + '"]');
-  const read = async () => { const scan = await page.evaluate(scanForm,data.provider); return scan.error ? null : scan.fields; };
+  const read = async () => {
+    const scan = await page.evaluate(scanForm,data.provider);
+    if (scan.error) return null;
+    if (data.reviewedDocuments) {
+      // An input's form attribute and a button's formaction can override its
+      // surrounding form. Check before uploading, including after a re-render.
+      const actions = await page.evaluate(() => {
+        const root = document.querySelector('[data-afy]')?.closest('form,.ashby-application-form-container');
+        if (!root) return [];
+        const targets = new Set();
+        for (const el of root.querySelectorAll('[data-afy],[data-afy-option],button[type=submit],.ashby-application-form-submit-button')) {
+          if (el.form !== el.closest('form')) return [];
+          targets.add(el.form?.action || location.href);
+          if (el.hasAttribute('formaction')) targets.add(el.formAction);
+        }
+        return [...targets];
+      });
+      if (!actions.length || actions.some(action => !action || postingPage(action,data) !== 'form')) return null;
+    }
+    return scan.fields;
+  };
   let fields = await read();
   if (!fields) return {state:'unavailable'};
-  let plan = decideAnswers(fields,data);
+  const makePlan = fields => data.reviewedDocuments ? reviewedPlan(fields,data,decideAnswers) : decideAnswers(fields,data);
+  let plan = makePlan(fields);
   const menu = page.locator('[role=option]:visible');
   // Show the applicant the choices a closed menu offers.
   const describe = async items => {
@@ -60,28 +147,37 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     return {state:'questions',questions:items.slice(0,40)};
   };
   const name = (await page.title()).replace(/^Job Application for\s+/i,'').replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,200);
+  if (plan.attachment) return {state:'attachment',name};
   if (plan.manual) return {state:'manual',name};
   if (plan.missing.length) return {...await describe(plan.missing),name};
   // Upload first. Some portals rewrite other fields from the parsed resume.
-  const upload = plan.actions.find(action => action.kind === 'file');
-  if (!upload) return {state:'unavailable'};
+  if (!plan.actions.some(action => action.kind === 'file')) return {state:'unavailable'};
   let failed = false;
   const watch = request => { if (/ApiCreateFileUploadHandle|ApiSetFormValueToFile|amazonaws\.com/.test(request.url())) failed = true; };
   page.on('requestfailed',watch);
   page.on('response',reply => { if (reply.status() >= 400) watch(reply.request()); });
-  if (!samePage()) return {state:'changed'};
-  await control(upload.n).setInputFiles({name:data.resume.name,mimeType:data.resume.type,buffer:Buffer.from(data.resume.bytes,'base64')});
-  try { await page.waitForFunction(name => document.body.innerText.includes(name),data.resume.name,{timeout:20000}); }
-  catch { return {state:'attachment'}; }
-  await page.waitForTimeout(2500);
-  if (failed) return {state:'attachment'};
-  if (!samePage()) return {state:'changed'};
-  fields = await read();
-  if (!fields) return {state:'unavailable'};
-  plan = decideAnswers(fields,data);
-  if (plan.manual) return {state:'manual',name};
-  plan.missing = plan.missing.filter(item => item.type !== 'file');
-  if (plan.missing.length) return describe(plan.missing);
+  const fileActions = plan => plan.actions.filter(action => action.kind === 'file');
+  const uploads = fileActions(plan);
+  const fileFor = action => action.cover ? data.cover : data.resume;
+  for (const upload of uploads) {
+    const file = fileFor(upload);
+    if (!samePage()) return {state:'changed'};
+    await control(upload.n).setInputFiles({name:file.name,mimeType:file.type,buffer:Buffer.from(file.bytes,'base64')});
+    try { await page.waitForFunction(name => document.body.innerText.includes(name),file.name,{timeout:20000}); }
+    catch { return {state:'attachment'}; }
+    await page.waitForTimeout(2500);
+    if (failed) return {state:'attachment'};
+    if (!samePage()) return {state:'changed'};
+    const stopped = await page.evaluate(interruption);
+    if (stopped) return {state:stopped};
+    fields = await read();
+    if (!fields) return {state:'unavailable'};
+    plan = makePlan(fields);
+    if (plan.attachment) return {state:'attachment'};
+    if (plan.manual) return {state:'manual',name};
+    if (plan.missing.length) return describe(plan.missing);
+    if (data.reviewedDocuments && JSON.stringify(fileActions(plan)) !== JSON.stringify(uploads)) return {state:'changed'};
+  }
   const late = [];
   for (const action of plan.actions) {
     if (action.kind === 'file') continue;
@@ -134,11 +230,34 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   }
   const reason = await page.evaluate(interruption);
   if (reason) return {state:reason};
-  return samePage() ? {state:'ready',filled:plan.actions.length,name} : {state:'changed'};
+  let stamp;
+  if (data.reviewedDocuments) {
+    // Dynamic questions, withdrawn uploads or an employer-modified letter
+    // invalidate this prepared state. Never submit partial documents.
+    const current = await read();
+    if (!current) return {state:'changed'};
+    const finalPlan = makePlan(current);
+    if (finalPlan.attachment || failed) return {state:'attachment'};
+    if (finalPlan.manual) return {state:'manual'};
+    if (finalPlan.missing.length) return describe(finalPlan.missing);
+    if (JSON.stringify(finalPlan.actions) !== JSON.stringify(plan.actions)) return {state:'changed'};
+    for (const action of uploads) {
+      const file = fileFor(action);
+      const selected = await control(action.n).evaluate(input => input.files?.length === 1 &&
+        [input.files[0].name,input.files[0].type,input.files[0].size]);
+      if (!selected || selected[0] !== file.name || selected[1] !== file.type || selected[2] !== Buffer.from(file.bytes,'base64').length)
+        return {state:'attachment'};
+    }
+    const letter = plan.actions.find(action => action.kind === 'text' && action.cover);
+    if (letter && await control(letter.n).inputValue() !== letter.value.replace(/\r\n?/g,'\n')) return {state:'attachment'};
+    stamp = await page.evaluate(formStamp);
+    if (!stamp) return {state:'changed'};
+  }
+  return samePage() ? {state:'ready',filled:plan.actions.length,name,...(stamp && {stamp})} : {state:'changed'};
 }
 
 // Second run, once per job. The caller records the attempt before it starts.
-export async function submitForm(page, data, {interruption,postingPage}) {
+export async function submitForm(page, data, {interruption,postingPage,formStamp}) {
   page.setDefaultTimeout(5000);
   if (postingPage(page.url(),data) !== 'form') return {state:'changed'};
   const ashby = data.provider === 'ashby';
@@ -156,6 +275,7 @@ export async function submitForm(page, data, {interruption,postingPage}) {
     return action || location.href;
   },ashby);
   if (!destination || postingPage(destination,data) !== 'form' || postingPage(page.url(),data) !== 'form') return {state:'changed'};
+  if (data.stamp && await page.evaluate(formStamp) !== data.stamp) return {state:'changed'};
   await button.click();
   const until = Date.now() + 35000;
   let rejected = 0;
@@ -173,17 +293,26 @@ export async function submitForm(page, data, {interruption,postingPage}) {
         return '';
       },ashby);
       if (page.url() !== url) continue;
-      if (!found && !ashby && current === 'receipt') return {state:'submitted'};
+      if (!found && !ashby && current === 'receipt') {
+        // A route change alone can also land on an error page.
+        const receipt = await page.evaluate(() => {
+          const text = document.body.innerText.replace(/\s+/g,' ');
+          return !document.querySelector('form [data-afy]') &&
+            !/\b(?:error|failed|unable|rejected|not (?:received|submitted))\b/i.test(text) &&
+            /\b(?:thank(?:s| you) for (?:applying|your application)|(?:your )?application (?:has been |was )?(?:successfully )?(?:received|submitted)|we(?:'ve| have)? received your application)\b/i.test(text);
+        });
+        if (receipt && page.url() === url) return {state:'submitted'};
+      }
     } catch { continue; /* The page is moving to its next address. */ }
     // A field can look invalid for a moment while the page sends the form.
     if (found === 'invalid') { if (++rejected < 5) continue; }
     else rejected = 0;
-    if (found) return ['captcha','code','invalid'].includes(found) ? {state:found,clicked:true} : {state:found};
+    if (found) return ['captcha','code','login','invalid'].includes(found) ? {state:found,clicked:true} : {state:found};
   }
   return {state:'unconfirmed'};
 }
 
-const library = {scanForm,decideAnswers,interruption,postingPage};
+const library = {scanForm,decideAnswers,interruption,postingPage,reviewedPlan,formStamp};
 export function browserScript(step, data) {
   const parts = Object.entries(library).map(([name,fn]) => 'const ' + name + ' = ' + fn + ';').join('\n');
   return 'async ({page}) => {\nconst __name = value => value;\n' + parts + '\nconst run = ' + (step === 'submit' ? submitForm : prepareForm) +

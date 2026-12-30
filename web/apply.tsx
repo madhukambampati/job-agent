@@ -1,3 +1,5 @@
+import {TailoringChoice,type Tailoring} from './tailoring-choice';
+import {candidatePrompts,withMissingQuestions} from './lib/candidate-form.mjs';
 import {Brand} from './brand';
 import {ApplicationSteps, HandoffPreview, useHandoffStatus, type Step} from './apply-steps';
 import {confirmSharedUpload,ResumeDrop,ResumeSave} from './resume-start';
@@ -119,6 +121,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     return profile.name || [profile.givenName, profile.familyName].filter(Boolean).join(' ');
   });
   const warning = React.useMemo(() => resumeWarning(input), [input]);
+  const [tailoring,setTailoring]=useState<Tailoring>('honest');
   const [template,setTemplate] = useState<Template>('classic');
   const [bank] = useState(savedAnswers);
   const [profileId]=useState(activeProfileId);
@@ -272,7 +275,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   }
   const readGreenhouse=lookup && !waiting && <GreenhouseImport job={job} ready={!!input.trim()} disabled={busy||dirty}
     reading={readingJob} setReading={active=>{setReadingJob(active);if (active) revokeApproval();}} receive={(text,validUntil,prompts=[])=>{
-      setQuestions(prompts);setImportedJob({text,validUntil});setError('');acceptDescription(text);
+      setQuestions(prompts);setAnswers(current=>withMissingQuestions(prompts,current));setImportedJob({text,validUntil});setError('');acceptDescription(text);
     }}/>;
   const canLaunch = !readingJob && !trackerUpdate && !reported && !postingExpired() && !paused && !invalidLink && (!job.applyUrl || !!sourceUrl);
   useEffect(()=>{
@@ -288,13 +291,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       : 'Could not save this job. Check your browser storage and job link.'
       : outcome === 'exists' ? 'This job is already in your tracker.' : 'Added to your tracker as “' + state + '”.');
   }
-  async function generate(text:string, id:string, fileName=inputName, posting=description, employerName=pageCompany) {
+  async function generate(text:string, id:string, fileName=inputName, posting=description, employerName=pageCompany, mode=tailoring) {
     setGenerating(true);setInclude(false);setOmitted(new Set());revokeApproval(); setRanked(false); setRankingStatus('');
     try {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>window.setTimeout(resolve,0)));
       if(!dialog.current?.open) return;
       if (!posting.trim() && !roleOnly) throw new Error('Paste the job description so the draft can reflect the role.');
-      const source={resume:text,title:job.title,company:employerName||job.company,name};
+      const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
       setDraft(result); setGeneratedResume(result.resumeText); setDirty(false); setStep('match');
       setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
@@ -320,7 +323,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     try {
       const order = ranked ? undefined : await rankExamples(draft.candidates,description,controller.signal);
       if (controller.signal.aborted) return;
-      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name},order);
+      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
       setDraft(next); setGeneratedResume(next.resumeText); setRanked(!ranked);
       setReport(scoreResume(input,description,job.title));
@@ -487,6 +490,14 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
+  const prompts=importedJob?.text===description?questions:[];
+  const missing=portal==='Greenhouse'?candidatePrompts(prompts,answers).filter(row=>row.required&&
+    (row.key?!profile[row.key]?.trim():row.index!=null&&!answers[row.index]?.value.trim())):[];
+  function switchMode(next:Tailoring) {
+    if(locked || busy || readingJob || generating || !confirmDiscard()) return;
+    setTailoring(next);
+    if(draft) void generate(input,version,inputName,description,pageCompany,next);
+  }
   const next=external && !reported && !trackerUpdate && !paused
     ? previous==='check' ? 'Tracker' : externalForm ? 'Form' : path ? 'Listing' : 'Find job' : undefined;
   const nextStep=next && (postingExpired() ? <span role="status">This job has expired.</span>
@@ -520,7 +531,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       {showDirect && !opened && <button type="button" disabled={busy||generating} onClick={()=>{
         if (confirmDiscard()) showDirect();
       }}>Show direct jobs instead <ArrowRight size={15}/></button>}</p>}
-    {!paused && portal && !lookup && <p className="board-notice"><strong>{portal} · Document review</strong>{host} · Review the form and submit there.
+    {!paused && portal && !lookup && !draft && <p className="board-notice"><strong>{portal} · Document review</strong>{host} · Review the form and submit there.
       {portal==='Workday' && <> Use your browser’s password manager to create an account or sign in. Enter any code on Workday yourself, then continue on that tab. AspirantsForYou cannot access your email or credentials.</>}</p>}
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
@@ -580,6 +591,18 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {base && <button onClick={() => {setBase(null); setInput(''); setVersion(''); setInputName('');}}>Forget session resume</button>}
       </fieldset>
     </> : <>
+      {!locked&&<>
+        {!!destination && !paused && <section className="app-next" aria-label="Next action">
+          <strong role="status">{missing.length?'Needs input · '+missing.length+' required '+(missing.length===1?'answer':'answers'):approved?'Reviewed · Ready to open '+portal:'Draft ready · Nothing sent'}</strong>
+          <p>{displayedName} · {bank.answers.length} saved {bank.answers.length===1?'answer':'answers'}.
+            {' '}{connected?'Review your details, then approve filling in the extension. You submit on '+portal+'.'
+              : 'Check your documents here. Upload them and submit on '+portal+'.'}</p>
+          {portal==='Workday'&&<p>Complete sign-in, codes and required steps on Workday yourself.</p>}
+          <button type="button" onClick={()=>go('preview')}>{missing.length?'Answer missing questions':'Check details and answers'} <ArrowDown size={15}/></button>
+          {employer.target?.form && manual && <button type="button" onClick={()=>{setManual(false);revokeApproval();go('preview');}}>Use Chrome autofill</button>}
+        </section>}
+        <TailoringChoice mode={tailoring} change={switchMode} disabled={busy||readingJob}/>
+      </>}
       <div data-review-step="match" tabIndex={-1} onFocus={()=>setStep('match')}>
         {roleOnly ? <section className="notice" aria-label="Role-based drafts">
           <strong>Resume and cover letter drafted for {job.company}</strong>
@@ -592,9 +615,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           <pre tabIndex={0}>{description}</pre>
         </details>}
         <div className="actions">
-          {!prepared?.draft && <button disabled={busy||locked||readingJob} onClick={() => { if (confirmDiscard()) {revokeApproval();setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');setCorrections({});setAnswers(bank.answers);} }}>Change resume or job description</button>}
+          {!prepared?.draft && <button disabled={busy||locked||readingJob} onClick={() => { if (confirmDiscard()) {revokeApproval();setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');setCorrections({});setAnswers(withMissingQuestions(questions,bank.answers));} }}>Change resume or job description</button>}
           {!roleOnly && <button disabled={busy} onClick={() => setReport(scoreResume(draft.resumeText, description, job.title))}>Recalculate match</button>}
-          {!!destination && <button disabled={busy||readingJob} onClick={()=>go('preview')}>Check application details <ArrowDown size={15}/></button>}
+
         </div>
         {country && !typed && (!prepared || prepared.onCapture) && !paused && !locked && !!destination && originalJob.metadataOnly && description.trim() && <details className="panel">
           <summary>Use this description in Autopilot</summary>
@@ -639,7 +662,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {!!(destination || partner) && !paused && <CandidateForm
           profile={profile}
           answers={partner ? [] : answers} portal={portal}
-          questions={importedJob?.text===description?questions:[]} locked={busy||readingJob||locked} copy={copy}
+          questions={prompts} locked={busy||readingJob||locked} copy={copy}
           onProfile={(field,value)=>{setCorrections(prev=>({...prev,[field]:value}));editDetails();}}
           onAnswer={(i,value)=>{setAnswers(prev=>prev.map((a,j)=>j===i?{...a,value}:a));editDetails();}}/>}
         {!!(destination || partner) && !paused && !locked && <p className="muted" role="status">
@@ -768,6 +791,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     {prepared?.paused && !prepared.dryRun && !opened && <p role="status">Checks are paused. You can still review, copy and download these drafts. Resume the queue to recheck availability before sharing.</p>}
     {draft && locked && <div className="auto-handoff" data-review-step={opened || trackerUpdate || reported ? 'finish' : undefined} ref={handoff} tabIndex={-1}>
         <strong>Saved in Tracker</strong>
+        {!reported && !trackerUpdate && !webReview && !submissionFile && <p role="status">{employer.phase==='failed'?'Handoff failed · Nothing sent. Use the employer form below.':
+          employer.phase==='sending'?'Opening the form · No receipt yet.':
+          destination||externalForm?'Needs input · Submit on the employer form, then check for confirmation.':'Draft only · Nothing sent.'}</p>}
         {trackerUpdate && <p role="status">{trackerUpdate.message}</p>}
         {webReview ? !reported && <EmployerForm review={webReview} job={job}/> : submissionFile ? trackerUpdate?.closed ? null : <>
           {employer.phase==='sending' ? <p role="status">Opening the private extension review…</p>
@@ -775,7 +801,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
             : <p role="status">Nothing has been sent by this page. In the AspirantsForYou extension, open <strong>Options → Automatic submission</strong>. Select the private JSON file, check the documents and destination, then authorize the batch.</p>}
           <p>After the run, open Applications and choose <strong>Send update to Tracker</strong> in the paired extension. You can also export and import the outcome file. Check any unverified result before applying again.</p>
           <button onClick={()=>download('aspirantsforyou-review-'+reviewId+'.json',submissionFile,'application/json')}>{employer.phase==='idle'?'Download the same review again':'Download review file'}</button>
-        </> : !destination ? !reported && <p role="status">No application was sent when you saved these documents. {externalForm ? 'Upload your files and submit on the employer’s site.' : path ? 'Open the listing and follow the employer’s instructions to submit.' : 'Apply on the employer’s site.'}</p> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open AspirantsForYou, allow this tab on a permitted form, then review fields and attachments. Check the completed application before submitting.</p>
+        </> : !destination ? !reported && <p role="status">No application was sent when you saved these documents. {externalForm ? 'Upload your files and submit on the employer’s site.' : path ? 'Open the listing and follow the employer’s instructions to submit.' : 'Apply on the employer’s site.'}</p> : !reported && (employer.phase==='sent' ? <p role="status">Your documents are in the extension. On the {portal} form, open AspirantsForYou in the toolbar. Allow this tab, answer missing questions and choose Approve and fill. Check attachments, submit on the form and reopen the toolbar to check for a receipt.</p>
           : employer.phase==='sending'? <p role="status">Opening your form…</p>
           : <p>{opened || trackerUpdate ? 'Finish the application on the employer’s site. Return here to record the result.' :
             'Extension copy prepared. Nothing has been submitted. Open this job below when you are ready.'}</p>)}

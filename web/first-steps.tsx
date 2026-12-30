@@ -41,7 +41,7 @@ export function FirstSteps({home=false,compact=false,resume=preferredResume(read
     ['Add resume','/profile/#resume',!!resume],
     ['Set preferences','/profile/#preferences',preferences],
     ['Review matching jobs',home?'#openings':'/jobs/#openings',reviewed],
-    ['Open employer form',home?'#openings':'/jobs/#openings',sent],
+    ['Apply on the employer form',home?'#openings':'/jobs/#openings',sent],
   ] as const;
   return <section className="first-steps" aria-label="Get started">
     {compact && <button type="button" className="steps-toggle" aria-expanded={expanded} aria-controls="getting-started" onClick={()=>expand(!expanded)}>
@@ -49,7 +49,7 @@ export function FirstSteps({home=false,compact=false,resume=preferredResume(read
     </button>}
     <div className="steps-list" id="getting-started" hidden={compact && !expanded}>
     <div><strong>Your next steps</strong><small><ShieldCheck size={14}/> Profile {percent}% · No account needed</small>
-      {import.meta.env.VITE_OWNER_SIGN_IN==='true'&&<a href="/profile/#owner">Site owner · Enable Apply</a>}
+
     </div>
     <ol>{steps.map(([name,href,done],i)=><li key={name}><a href={href} className={done?'done':''}>
       <span>{done?<><Check size={16}/><span className="rs-accessible">Complete</span></>:i+1}</span>{name}

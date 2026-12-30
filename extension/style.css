@@ -13,6 +13,12 @@ button:disabled{opacity:.5;cursor:default}li{margin-block:8px;overflow-wrap:anyw
 .popup input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 7px 2px 0;accent-color:#15603e}
 .popup summary{cursor:pointer}
 .popup pre{white-space:pre-wrap;font:14px/1.5 system-ui,sans-serif;max-height:200px;overflow:auto}
+.popup #single-use,.popup #finish-manually{padding:8px 12px;margin-block:12px;border-inline-start:3px solid #a87816;background:#a8781610}
+.popup #single-use h2{margin:0}
+.popup #single-use p{font-size:14px}
+.popup #questions input{display:block;width:100%;border:1px solid #719885;border-radius:5px;padding:8px;margin-top:5px}
+.popup #outcome-label{display:inline-block;padding:4px 8px;border-radius:6px;background:#71988530}
+.popup #outcome-next,.popup #finish-manually{font-size:14px}
 .popup #verify-label{border-top:1px solid #cadad0;padding-top:8px}
 .popup button.primary{background:#125836;color:white;margin:0;width:100%;padding:10px}
 .popup #assist-destination,.popup #destination{font-weight:650;overflow-wrap:anywhere}

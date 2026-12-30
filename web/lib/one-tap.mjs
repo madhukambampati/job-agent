@@ -1,3 +1,4 @@
+import {documentBinding,rememberReview,pruneReviews,clearReviews,newestAnswers} from './reviewed-send.mjs';
 import {isFollowedOpening} from './followed-openings.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
@@ -13,7 +14,7 @@ export {active,applyTarget,cloudTarget,final,laptopTarget,maxResumeBytes,states}
 export const oneTapKey = () => { const key = readLocal('oneTapKey',''); return typeof key === 'string' && /^[\w-]{43}$/.test(key) ? key : ''; };
 // Pairing and revocation also update the tab that wrote to local storage.
 export function watchDevice(update) {
-  const sync = event => { if (!event.key || event.key === 'careerkit:oneTapKey') update(); };
+  const sync = event => { if (!event.key || event.key === 'careerkit:oneTapKey') { if(event.type==='storage') clearReviews(); update(); } };
   window.addEventListener('storage',sync);
   window.addEventListener('careerkit:device',sync);
   return () => {
@@ -22,7 +23,9 @@ export function watchDevice(update) {
   };
 }
 export function setDevice(key) {
+  const previous=oneTapKey();
   if (!saveLocal('oneTapKey',key)) return false;
+  if(previous!==key) clearReviews();
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('careerkit:device'));
   return true;
 }
@@ -38,7 +41,7 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 // confirmed in setup. A job-specific exception must never replace those
 // values, including old exact answers saved by a previous site version.
 const individual = /\b(?:non ?(?:compete|competition|solicit\w*|concurrence)|restrictive covenants?|relatives?|related|family|spouses?|relationship|parents?|siblings?|brothers?|sisters?|mother|father|child(?:ren)?|licen[cs]\w*|criminal|crimes?|charge[sd]?|convict\w*|offen[sc]es?|felon(?:y|ies)|background|bilingual|fluency|fluent|languages?|french|english|speak|judiciaires?|casier|criminel\w*|infractions?|condamn\w*|permis|famille|proches?|conjoint\w*|freres?|s(?:oe|œ)urs?|enfants?|bilingues?|langues?|anglais|francais|eligib\w*|entitled|permitted|work rights?|sponsor\w*|salary|compensation|pay|wages?|notice|start(?:ing)?|availability|salaire|remuneration|preavis|disponibilite|autorise\w*|admissible\w*)\b/i;
-function reusable(entry) {
+export function reusable(entry) {
   if(typeof entry?.question!=='string') return false;
   const words=[entry.question,...[].concat(entry.answer)].join(' ').normalize('NFKC');
   const normalized=words.normalize('NFD').replace(/\p{M}/gu,'').replace(/[\p{Pd}\s]+/gu,' ');
@@ -169,7 +172,7 @@ export async function call(method,path,body,signal) {
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && key && key === oneTapKey()) setDevice('');
-  if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'Apply is unavailable. Try again later.'),{past:data.past});
+  if (!response.ok) throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'Apply is unavailable. Try again later.'),{past:data.past,status:response.status});
   return data;
 }
 
@@ -182,10 +185,36 @@ export async function pair(code) {
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const cancel = id => call('DELETE','jobs/' + id);
 // "again" is the owner's second look at a job with a title they applied to before.
-export async function apply(job, again = false, confirmed = []) {
+// The browser checks the reviewed file, identity and destination a second
+// time after async document generation. The Worker independently authorizes
+// the device and enforces the application and document replay rules.
+export async function apply(job, again = false, confirmed = [], documents = undefined) {
   const setup=readSetup();
-  if(confirmed.length) setup.answers=[...confirmed.filter(entry=>!reusable(entry)),...setup.answers].slice(0,200);
-  const request = {...requestFor(job,setup),...(again && {again:true})}, {job:record} = await call('POST','jobs',request);
+  const base=requestFor(job,setup);
+  const key=cloudTarget(base.url)?.key;
+  if(documents) {
+    const device=oneTapKey();
+    if(!key || !device || documents.binding!==await documentBinding(device,setup,base.resume,key) ||
+      oneTapKey()!==device || JSON.stringify(readSetup())!==JSON.stringify(setup) || readResume()?.bytes!==base.resume.bytes) {
+      throw new Error('Your profile, resume or connection changed. Review this job again before sending.');
+    }
+  }
+  const exact=newestAnswers(confirmed.filter(item=>documents || !reusable(item)),documents?.jobAnswers??[]);
+  const extras=documents?.answers?.filter(reusable)??[];
+  const answers=newestAnswers(exact,extras,base.answers).slice(0,200);
+  const request={...base,answers,...(again && {again:true}),...(documents && {
+    reviewedDocuments:true,resume:documents.resume,
+    ...(documents.cover && {cover:documents.cover,coverText:documents.coverText})
+  })};
+  validateRequest(request);
+  const restore=documents && rememberReview(key,{...documents,jobAnswers:exact});
+  let record;
+  try { ({job:record}=await call('POST','jobs',request)); }
+  catch(reason) {
+    // Network errors are ambiguous. Keep the copy in case the job was accepted.
+    if(restore && reason.status>=400 && reason.status<500 && reason.status!==401) restore();
+    throw reason;
+  }
   const listing = {title:job.title,company:job.company,location:job.location ?? '',applyUrl:request.url,source:job.source ?? '',salaryText:job.salaryText ?? '',countries:job.countries ?? [],canada:request.canada,resumeName:request.resume.name};
   saveLocal('oneTapJobs',{...object(readLocal('oneTapJobs',{})),[record.id]:listing});
   return record;
@@ -259,15 +288,16 @@ export async function refresh({shareTracker=true}={}) {
   const device=oneTapKey(), previous=Object.keys(object(readLocal('oneTapJobs',{})));
   const {jobs,laptop = 0,past:turn = 0} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
   if (oneTapKey()!==device) return [];
+  pruneReviews(jobs);
   laptopSeen = laptop;
   if (shareTracker) await loadPast(turn).catch(() => {});
   if (oneTapKey()!==device) return [];
   const seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);
   let changed = false;
   for (const record of jobs) {
-    if (!['submitted','unconfirmed'].includes(record.state) || done.has(record.id)) continue;
+    if ((!record.attempted && !['submitted','unconfirmed'].includes(record.state)) || done.has(record.id)) continue;
     const job=listingFor(record);
-    if (recordOneTap(job,record.state,job.resumeName ?? '',record.updated)) { done.add(record.id); changed = true; }
+    if (recordOneTap(job,record.attempted?'unconfirmed':record.state,job.resumeName ?? '',record.updated)) { done.add(record.id); changed = true; }
   }
   if (shareTracker) await sharePast().catch(() => {});
   if (oneTapKey()!==device) return [];

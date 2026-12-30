@@ -109,6 +109,9 @@ export function receiptProbe(mode, url, id, portal) {
   }
   const state = globalThis[key];
   if (!state || state.id !== id || state.url !== url || state.expires <= Date.now()) return false;
+  // A trusted submit event by itself warrants a warning against replay,
+  // never a success receipt. Keep checking in this same document only.
+  if (mode === 'attempted') return state.submitted === true;
   if (mode === 'check') {
     if (!state.submitted || state.form.isConnected || document.querySelectorAll(marker).length !== 1) return false;
     const receipt = document.querySelector(marker);

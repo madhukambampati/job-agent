@@ -2,36 +2,46 @@ import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
 import {isFollowedOpening,stillCurrent} from './lib/followed-openings.mjs';
 import {isExpired} from './lib/jobs.mjs';
-import {active,appliedBefore,apply,applyLabel,cancel,cloudTarget,manualForm,oneTapEligible,oneTapKey,pastListeners,recordFor,setupReady,states} from './lib/one-tap.mjs';
+import {appliedBefore,apply,applyLabel,cancel,cloudTarget,manualForm,oneTapKey,pastListeners,recordFor,setupReady} from './lib/one-tap.mjs';
 import {rememberTap} from './lib/pending-tap.mjs';
 import {useTapResults,checkResults,showAccepted} from './use-tap-results';
 import {jobRoute} from './lib/job-route.mjs';
 import './decision-action.css';
+import {discardReview} from './lib/reviewed-send.mjs';
+import {sendStatus,publicStatus} from './lib/send-status.mjs';
+const OwnerReview=React.lazy(()=>import('./owner-review'));
+const OwnerQuestions=React.lazy(()=>import('./owner-questions'));
 
-export const cloudNote='Submits your resume and answers via cloud, even with devices off. Duplicate checks · 10 browser minutes/day.';
+export const cloudNote='Sends your approved original and answers via cloud, even with devices off. Duplicate checks · 10 browser minutes/day.';
 
 // Use the same action on the search card and detail view. The local draft
 // path is still available to visitors, without contacting the owner service.
-export function JobAction({job,notice,changed,prepare,disabled,detail=false}) {
+export function JobAction({job,notice,changed,prepare,disabled,detail=false,records=[] as any[]}) {
   const {mode,link}=jobRoute(job,!!oneTapKey());
   if(mode==='closed') return <span>Expired</span>;
   if(mode==='tap') return <OneTapButton job={job} notice={notice} changed={changed}/>;
   const kind=detail?'primary':'apply-card';
+  const status=mode==='employer' && publicStatus(job,records);
+  if(status) return <div className="decision-action">
+    <strong role="status">{status}</strong>
+    <a className={kind} href="/application-tracker/">Check application <ArrowRight size={15}/></a>
+    {status.startsWith('Draft saved')&&link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
+  </div>;
   if(mode==='review') return <button type="button" className={kind} disabled={disabled} onClick={prepare}>
     Review application <ArrowRight size={16}/></button>;
-  // Following a public link opens just that URL. It cannot save, transmit
-  // documents, grant permission to autofill or change an application status.
   const board=mode==='external';
-  const docs=<button type="button" className={link?'optional-docs':kind} disabled={disabled} onClick={prepare}>
-    Prepare documents <ArrowRight size={15}/></button>;
+  if(board) return <div className="decision-action manual-action">
+    {link&&<a className={kind+' open-form'} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={16}/></a>}
+    <small>{link?'Job board listing. Follow the posting to apply.':'No verified form. Documents stay on this device.'}</small>
+    <button type="button" className={link?'optional-docs':kind} disabled={disabled} onClick={prepare}>
+      Prepare documents <ArrowRight size={15}/></button>
+  </div>;
   return <div className="decision-action manual-action">
-    {link && <a className={kind+' open-form'} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={16}/></a>}
-    <small>{board ? (link?'Job board listing. Follow the posting to apply.':'No verified form. Documents stay on this device.')
-      : manualForm(job) ? 'Apply manually. The desktop extension can help fill supported fields.'
-      : 'Submit on '+link?.portal+'. Your documents stay here until you attach them.'}</small>
-    {import.meta.env.VITE_OWNER_SIGN_IN==='true' && !oneTapKey() && oneTapEligible(job) &&
-      <a href="/profile/#owner" onClick={()=>rememberTap(job)}>Site owner · Enable Apply</a>}
-    {(detail || board) && docs}
+    <button type="button" aria-haspopup="dialog" className={kind} disabled={disabled} onClick={prepare}>
+      {disabled?'Opening…':'Apply'} <ArrowRight size={16}/></button>
+    <small>{manualForm(job) ? 'Apply manually on '+link?.portal+'. The extension can help on supported forms.'
+      : 'Review here. Submit on '+link?.portal+'.'}</small>
+    {link&&<a className="optional-docs" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ArrowUpRight size={15}/></a>}
   </div>;
 }
 
@@ -52,6 +62,8 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   const [,draw]=useState(0);
   const key=cloudTarget(job.applyUrl)?.key??'';
   const {jobs,error,again:recheck}=useTapResults(!!key);
+  const [review,setReview]=useState('');
+  const [ask,setAsk]=useState('');
   const busy=sending.has(key);
   const change=React.useRef(changed);
   change.current=changed;
@@ -71,23 +83,29 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
   const record=recordFor(job,jobs??[]);
   if(error) return <span className="one-tap-state"><span role="status">Status unavailable</span>
     <button onClick={recheck}>Check status</button></span>;
-  if(record && record.state!=='expired') return <span className="one-tap-state">
-    <a className="one-tap-status" href={record.state==='questions'?'/one-tap/#needs':'/one-tap/#applications'}>{record.state==='submitted'&&<Check size={14}/>}{active(record.state)?'Applying… ':''}{states[record.state]}</a>
-    {record.state==='queued'&&<button onClick={async()=>{try{await cancel(record.id);}catch(reason){notice(reason.message);}await checkResults();}}>Undo</button>}</span>;
+  if(record && (record.state!=='expired'||record.reviewedDocuments)) return <span className="one-tap-state">
+    <a className="one-tap-status" href={record.state==='questions'?'/one-tap/#needs':'/one-tap/#applications'}>{record.state==='submitted'&&<Check size={14}/>}{sendStatus(record)}</a>
+    {record.state==='questions'&&<><button onClick={()=>setAsk(record.id)}>Answer questions</button>
+      {ask===record.id&&<React.Suspense fallback={<span role="status">Loading questions…</span>}>
+        <OwnerQuestions record={record} close={()=>setAsk('')} done={()=>{setAsk('');recheck();}}/>
+      </React.Suspense>}</>}
+    {record.state==='queued'&&<button onClick={async()=>{try{await cancel(record.id); discardReview(record.key);}catch(reason){notice(reason.message);}await checkResults();}}>Undo</button>}</span>;
   const before:any=appliedBefore(job);
-  const send=async again=>{
+  const send=async (again:boolean,documents?:any)=>{
     if(!jobs || sending.has(key) || !oneTapKey()) return;
     if(!stillOpen() || isExpired(job) || (isFollowedOpening(job) && !stillCurrent(job))){notice('That selection expired. Choose the job again.');return;}
     if(!setupReady()){rememberTap(job);location.assign('/profile/#resume');return;}
     sending.add(key);tell();
     try {
-      const next=await apply(job,again);
+      const next=await apply(job,again,[],documents);
+      setReview('');
       showAccepted(next);
       applied?.();
       notice('Applying to '+job.company+'. You can close the site. Tracker will show the result.');
     } catch(reason) {
-      notice(reason.message);
       await checkResults();
+      if(documents) throw reason;
+      notice(reason.message);
     } finally {sending.delete(key);tell();}
   };
   if(before?.kind!=='same' && !(ready??=setupReady())) return <div className="decision-action">
@@ -95,10 +113,15 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
     <small>Confirm your resume and answers first. Setup does not submit an application.</small>
   </div>;
   if(!jobs) return <span className="one-tap-state">Checking applications…</span>;
+  const preview=<><button type="button" className="review-send" aria-haspopup="dialog" disabled={busy} onClick={()=>setReview(key)}>
+      Review before sending</button>
+    {review===key&&<React.Suspense fallback={<span role="status">Opening review…</span>}>
+      <OwnerReview job={job} close={()=>setReview('')} again={!!before} send={files=>send(!!before,files)}/>
+    </React.Suspense>}</>;
   if(before) return <div className="decision-action"><span className="one-tap-state">
     <a className="one-tap-status" href="/one-tap/#applied"><Check size={14}/>{before.kind==='same'?'Already applied':'Same title applied'}<small>{[applyLabel(before.entry.source),before.entry.date].filter(Boolean).join(' · ')}</small></a>
     {before.kind==='similar'&&<button disabled={busy} onClick={()=>void send(true)}>Apply anyway</button>}</span>
-    {before.kind==='similar'&&<small>{cloudNote}</small>}</div>;
+    {before.kind==='similar'&&<><small>{cloudNote}</small>{preview}</>}</div>;
   return <div className="decision-action"><button className="primary one-tap" disabled={busy} onClick={()=>void send(false)}><Zap size={14}/> Apply</button>
-    <small>{cloudNote}</small></div>;
+    <small>{cloudNote}</small>{preview}</div>;
 }

@@ -348,6 +348,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
       </details>
     </aside>
     <div className="pf-editor">
+      {!device&&!invite&&<p className="muted">Save your default resume and answers here. Choose Apply in Jobs, then review and submit on the employer’s form. No account required.</p>}
       {!device&&!invite&&<OwnerAccess disabled={importing||loading||!!backup} keepDraft={changed||!!original||!!base&&!base.id}/>}
       {owner&&<section className="panel pf-direct pf-progress">
         <h2>{ready&&<Check size={18}/>} {ready?'Apply is on':'Apply directly from Jobs'}</h2>
