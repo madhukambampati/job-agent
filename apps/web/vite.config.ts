@@ -332,6 +332,10 @@ export default defineConfig(({ mode, command, isPreview }) => ({
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {
+          // The Base64 shortcuts and their parent share the editor and every dependency.
+          // Group only the lazy components so a breadcrumb click needs no second fetch
+          // that WebKit could interrupt on a fast document change.
+          if (/\/routes\/base64(?:-encode|-decode)?\.tsx\?tsr-split=component$/.test(id)) return "base64";
           // Keep the framework cacheable separately from the route catalogue and app shell.
           if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react-runtime";
           if (id.includes("/@cantoo/pdf-lib/es/packages/standard-fonts/") && id.endsWith(".json")) return "pdf-font-data";

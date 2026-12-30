@@ -6,6 +6,7 @@ export function VisitorFooter() {
   const anchor = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (location.origin !== "https://toolkit-ondevice.pages.dev") return;
+    const mountedAt = performance.now();
     let stopped = false, near = false, lastVisit = -Infinity, lastFetch = -Infinity;
     let timer: number | undefined, request: AbortController | undefined;
     // WebKit may run queued callbacks between beforeunload and pagehide. Check
@@ -24,19 +25,24 @@ export function VisitorFooter() {
       clearTimeout(timer);
       if (stopped || document.hidden || !navigator.onLine) return pause();
       if (request || (leaving && !leaving.defaultPrevented)) return;
-      const elapsed = performance.now() - lastFetch;
-      const delay = (near ? 30_000 : 120_000) - elapsed;
+      const now = performance.now();
+      const readOnly = navigator.webdriver || navigator.doNotTrack === "1" ||
+        (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl ||
+        now - lastVisit < 120_000;
+      // A totals-only read can wait through a short pass-through visit. Give
+      // the initial layout time to settle even if the footer briefly appears
+      // before the tool. Countable visits and normal refreshes keep their timing.
+      const firstRead = readOnly && observer ? mountedAt + (near ? 350 : 2_000) : 0;
+      const nextRefresh = lastFetch + (near ? 30_000 : 120_000);
+      const delay = Math.max(firstRead, nextRefresh) - now;
       if (delay > 0) {
-        timer = window.setTimeout(update, delay);
+        timer = window.setTimeout(update, Math.ceil(delay));
         return;
       }
       const active = new AbortController();
       request = active;
       const timeout = window.setTimeout(() => active.abort(), 8_000);
-      const readOnly = navigator.webdriver || navigator.doNotTrack === "1" ||
-        (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl ||
-        performance.now() - lastVisit < 120_000;
-      lastFetch = performance.now();
+      lastFetch = now;
       try {
         const res = await fetch("/api/visitors", {
           method: "POST", headers: { "X-Toolkit-Visitors": readOnly ? "read" : "visit" },
