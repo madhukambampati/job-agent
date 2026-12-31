@@ -34,6 +34,11 @@
   "vars": {
     "PAIR_HASH": "cdc134fc3e1bf08d5ec295a57b0b98dbd845dfd0bf1c91cc92f248dbc43faa94"
   },
+  "triggers": {
+    "crons": [
+      "17 */2 * * *"
+    ]
+  },
   "observability": {
     "enabled": false
   },

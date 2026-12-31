@@ -4,6 +4,7 @@ import {X,CheckCircle,ArrowUpRight} from 'lucide-react';
 import {cloudTarget,active} from './lib/one-tap.mjs';
 import {confirmedCloud,sendStatus} from './lib/send-status.mjs';
 import {Questions} from './owner-questions';
+import {FinishByHand,humanCheck} from './finish-by-hand';
 import './owner-progress.css';
 
 const help:Record<string,string>={
@@ -36,8 +37,8 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
   const stopped=!active(record.state)&&!confirmed&&!unknown;
   const needsAnswers=stopped&&record.state==='questions'&&!error&&record.questions?.length>0 &&
     !record.questions.some(q=>q.type==='file');
-  const checked=unknown&&record.attempted&&record.state==='captcha';
-  const manual=(stopped||checked)&&!needsAnswers&&target?.key===record.key&&
+  const checked=!error&&humanCheck(record);
+  const manual=stopped&&!checked&&!needsAnswers&&target?.key===record.key&&
     ['questions','captcha','login','manual','attachment','code','changed','invalid','unavailable'].includes(record.state);
   useEffect(()=>{
     const element=dialog.current!;
@@ -56,7 +57,7 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
       <h3 ref={heading} tabIndex={-1}>{error?'Status unavailable':sendStatus(record)}</h3>
       {error?<p>Check the status again before taking action. Closing this window does not cancel a send.</p>
         :confirmed?<p><CheckCircle size={18}/> Receipt page observed on {target?.provider==='ashby'?'Ashby':'Greenhouse'} · <time>{new Date(record.updated).toLocaleString()}</time></p>
-        :checked?<p>The employer asked for a human check after Submit, so this was probably not sent. Check your email for a confirmation. If there is none, open the form and finish it yourself.</p>
+        :checked?<FinishByHand job={record}/>
         :unknown?<p>We could not verify receipt for this posting. Check the employer portal or your email. This attempt will not be repeated.</p>
         :<p>{record.state==='questions'&&!needsAnswers?'An additional file or unsupported answer is required. Complete the form yourself.':help[record.state]}</p>}
     </section>

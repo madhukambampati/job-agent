@@ -14,6 +14,8 @@ test('Worker config serves built assets, limits code to one-tap paths and preser
   assert.deepEqual(config.assets.run_worker_first, ['/cloud/*']);
   assert.match(config.vars.PAIR_HASH, /^(?:[a-f\d]{64})?$/, 'only a hash of the one-time code is public');
   assert.deepEqual(Object.keys(config.vars), ['PAIR_HASH']);
+  assert.deepEqual(config.triggers, { crons:['17 */2 * * *'] });
+  assert.doesNotMatch(JSON.stringify(config), /deploy_hooks/, 'the build address is a secret');
   assert.equal(config.observability.enabled, false);
   assert.equal(config.routes, undefined);
 });

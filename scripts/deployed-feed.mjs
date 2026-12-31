@@ -114,8 +114,9 @@ export async function restoreDeployed({ folder = 'public/feed', fetcher = fetch,
   return restored;
 }
 
-// Only a new scheduled request initiates source calls. Ordinary deployments
-// reuse the current release. No browser request can start the collector.
+// A new scheduled request or a list older than 100 minutes initiates source
+// calls. Other deployments reuse the current release, and each provider's own
+// cooldown still applies. No browser request can start the collector.
 export async function prepareWorkerFeed({ requestFile = 'feed-request.json', folder = 'public/feed', fetcher = fetch, now = Date.now() } = {}) {
   const feed = await restoreDeployed({ folder, fetcher, now });
   const request = await readFile(requestFile, 'utf8').catch(error => {
@@ -123,7 +124,8 @@ export async function prepareWorkerFeed({ requestFile = 'feed-request.json', fol
     return '{}';
   });
   const requested = postedTime(JSON.parse(request).requestedAt);
-  if (requested > postedTime(feed.refreshed) && requested <= now && now - requested < 60 * 60_000) {
+  const age = now - postedTime(feed.refreshed);
+  if (age >= 100 * 60_000 || (requested > postedTime(feed.refreshed) && requested <= now && now - requested < 60 * 60_000)) {
     await refresh({ scheduled:true, folder, fetcher, sourceSet:activeSources(now), now:new Date(now).toISOString() });
   } else console.log('Using validated public snapshot from ' + feed.refreshed);
 }

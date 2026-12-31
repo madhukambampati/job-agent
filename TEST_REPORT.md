@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.55 · December 31, 2026 UTC
+
+738/738 Node tests, type check, build and all 40 browser suites passed.
+
+- The steps after an emailed code or a CAPTCHA were checked at phone width with synthetic data. The prepared files download, and the page has no field for the code.
+- The Worker schedule was tested with a synthetic build address. It starts nothing for a recent list, a missing secret or any other address. **No real Deploy Hook has been called yet.** The owner has to add it first.
+- One real Greenhouse application was tried with the owner's permission from a local copy of 0.6.54. The reviewed resume attached, all answers were filled and Submit was pressed once. The employer then asked for an emailed code, so the run stopped. **No real application is confirmed as received.**
+
 ## 0.6.54 · December 31, 2026 UTC
 
 737/737 Node tests, type check, build and all 40 browser suites passed.

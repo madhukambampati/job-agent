@@ -40,6 +40,17 @@ export default {
     if (!Number.isSafeInteger(size) || size < 0 || size > (url.pathname === '/cloud/pair' ? 1000 : script ? 20_000 : maxRequestBytes)) return reply(413,{error:'The request is too large.'});
     return env.QUEUE.get(env.QUEUE.idFromName('owner')).fetch(request);
   },
+  // Rebuilds the public job list when it is old. It reads no applicant data. The
+  // build address is a Worker secret, and without it this does nothing. After 12
+  // hours without a new list it tries once a day, to protect the free build time.
+  async scheduled(event,env) {
+    if (!/^https:\/\/api\.cloudflare\.com\/client\/v4\/workers\/builds\/deploy_hooks\/[\w-]{8,100}$/.test(env.FEED_BUILD_HOOK ?? '')) return;
+    const response = await env.ASSETS.fetch('https://assets.local/feed/index.json');
+    const age = event.scheduledTime - Date.parse((await response.json()).refreshed);
+    if (!(age >= 100 * 60_000) || (age > 12 * 3600_000 && new Date(event.scheduledTime).getUTCHours() > 1)) return;
+    const started = await fetch(env.FEED_BUILD_HOOK,{method:'POST',redirect:'error'});
+    if (!started.ok) throw new Error('The job list build did not start: ' + started.status);
+  },
 };
 
 export class ApplyQueue {

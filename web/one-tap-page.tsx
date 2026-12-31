@@ -2,6 +2,7 @@ import {Questions} from './owner-questions';
 import {EmployerQuestions} from './employer-questions';
 import {sendStatus} from './lib/send-status.mjs';
 import {recallReview,discardReview} from './lib/reviewed-send.mjs';
+import {FinishByHand,ReviewedFiles,humanCheck,reviewed} from './finish-by-hand';
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
 import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,watchDevice} from './lib/one-tap.mjs';
@@ -60,7 +61,7 @@ const spots={jobs:'jobs',companies:'jobs',applications:'applications',applied:'a
 const spotNow=()=>{const spot=location.hash.slice(1);return Object.hasOwn(spots,spot)?spot:'';};
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
-const note=job=>job.attempted?(job.state==='captcha'?'The employer asked for a human check after Submit, so this was probably not sent. Check your email for a confirmation. If there is none, open the form and finish it yourself.':'A check appeared after Submit. Look for a receipt before taking any further action. Automatic retry is blocked.'):job.stopped?'Auto-apply was changed or stopped before this was sent. Nothing was submitted. Open the form if you still want to apply.':job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
+const note=job=>job.attempted?'A check appeared after Submit. Look for a receipt before taking any further action. Automatic retry is blocked.':job.stopped?'Auto-apply was changed or stopped before this was sent. Nothing was submitted. Open the form if you still want to apply.':job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
 
 
 
@@ -76,19 +77,7 @@ function JobLink({applied}) {
     <p role="status">{message}</p></section>;
 }
 
-// The reviewed files stay in this tab for an hour, so a form can be finished by hand with them.
-const reviewed=job=>{try{return recallReview(job);}catch{return undefined;}};
 const withLetter=job=>!!reviewed(job)?.cover;
-function ReviewedFiles({job}) {
-  const review=reviewed(job);
-  if(!review) return null;
-  const save=file=>{
-    const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(file.bytes),c=>c.charCodeAt(0))],{type:file.type}));
-    Object.assign(document.createElement('a'),{href:url,download:file.name}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  };
-  return <><button onClick={()=>save(review.resume)}>Download this resume</button>
-    {review.cover&&<button onClick={()=>save(review.cover)}>Download this cover letter</button>}</>;
-}
 
 function Applications({results}) {
   const {jobs,error,setError,again}=results;
@@ -100,14 +89,14 @@ function Applications({results}) {
     {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
-      {note(job)&&<p>{note(job)}</p>}
+      {humanCheck(job)?<FinishByHand job={job}/>:note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       <div className="actions">
-        {!active(job.state)&&job.state!=='submitted'&&(!job.attempted||job.state==='captcha')&&job.state!=='unconfirmed'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
+        {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&!humanCheck(job)&&job.state!=='unconfirmed'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
         {!job.laptop&&retry.includes(job.state)&&!(job.state==='attachment'&&withLetter(job))&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again,[],recallReview(job)))}>Try again</button>}
         {!job.laptop&&job.state==='attachment'&&withLetter(job)&&<button onClick={()=>void act(()=>{const {cover,coverText,...rest}=recallReview(job);return apply(listingFor(job),job.again,[],rest);})}>Try again without the cover letter</button>}
-        {!job.laptop&&['captcha','login','manual','changed','invalid'].includes(job.state)&&<ReviewedFiles job={job}/>}
+        {!job.laptop&&!humanCheck(job)&&['captcha','code','login','manual','changed','invalid'].includes(job.state)&&<ReviewedFiles job={job}/>}
         {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,date:localDateKey(new Date(job.updated))}}/>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}

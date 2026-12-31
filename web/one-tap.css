@@ -45,3 +45,10 @@
 .ot-employers summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-weight:600}
 .ot-employers summary b{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:.95rem;font-weight:600;color:var(--muted)}
 .ot-employers .ot-questions{margin:8px 0 14px}
+.finish-by-hand ol{margin:.6rem 0 0;padding-left:1.3rem;display:grid;gap:.8rem}
+.finish-by-hand li{padding-left:.2rem;overflow-wrap:anywhere}
+.finish-by-hand .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.finish-by-hand .actions :is(a,button){min-height:44px;display:inline-flex;align-items:center}
+.finish-by-hand summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.finish-by-hand dt{font-weight:600}
+.finish-by-hand dd{margin:0 0 .6rem}

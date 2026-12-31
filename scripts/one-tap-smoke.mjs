@@ -305,6 +305,13 @@ try {
     await stopped.getByText(/human check after Submit, so this was probably not sent/).waitFor();
     assert.equal(await stopped.getByRole('link',{name:'Open form'}).getAttribute('href'),ashby.url+'/application');
     assert.equal(await stopped.getByRole('button',{name:/Try again/}).count(),0,'a submitted form is never retried');
+    await stopped.getByText('Complete the human check and press Submit.').waitFor();
+    await show({state:'code',attempted:true});
+    const code=page.locator('article[data-state=code]');
+    await code.getByText(/type the newest one from your email/).waitFor();await code.getByText('alex@example.com').waitFor();
+    assert.equal(await code.locator('input').count(),0,'the app never asks for the code');
+    await code.getByRole('button',{name:'Download this resume'}).waitFor();await shot('email-code');
+    await show({state:'captcha',attempted:true});
     const [file]=await Promise.all([page.waitForEvent('download'),stopped.getByRole('button',{name:'Download this resume'}).click()]);
     assert.equal(file.suggestedFilename(),'Resume.docx');await stopped.getByRole('button',{name:'Download this cover letter'}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');await shot('human-check');

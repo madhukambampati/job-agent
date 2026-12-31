@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.55
+
+- When an employer asks for a human check or an emailed code, Applications and the progress window now list the last steps in order: check your email, save the prepared files, open the form, finish the check, then update Tracker. The answers given for that job are shown there. The app never asks for the code.
+- The prepared resume can be downloaded after an emailed code too.
+- The job list can now be refreshed by Cloudflare's own two-hour schedule. It starts working once the owner adds a private build address. GitHub's schedule stays as a backup.
+- A new release also refreshes the job list when it is older than 100 minutes.
+
 ## 0.6.54
 
 - Fixed 1-tap Apply with a reviewed resume on Greenhouse. The real form replaces the upload box with the file name once a file is attached. The app then looked for the box, did not find it, and stopped with "Check the selected documents". Every tailored Greenhouse application was affected.

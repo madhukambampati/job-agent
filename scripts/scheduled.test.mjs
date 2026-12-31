@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { refresh } from './refresh.mjs';
 import { sources } from './sources.mjs';
 import { prepareWorkerFeed, restoreDeployed } from './deployed-feed.mjs';
+import worker from '../cloud/worker.mjs';
 import { workerOrigin } from './origin.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -88,7 +89,7 @@ test('clean builds restore only complete public pages, ignore unsolicited URLs, 
   corrupt = false;
   const requestFile = join(folder,'request.json');
   const calls = [];
-  const build = now => prepareWorkerFeed({ ...config, now, requestFile, fetcher:async (url, init) => {
+  const build = (now, clean = folder) => prepareWorkerFeed({ ...config, folder:clean, now, requestFile, fetcher:async (url, init) => {
     if (url.startsWith(workerOrigin+'/feed/')) return fetcher(url,init);
     calls.push(url);
     return new Response(null,{ status:503 });
@@ -99,8 +100,8 @@ test('clean builds restore only complete public pages, ignore unsolicited URLs, 
   for (const [reason,requestedAt,now] of [
     ['replayed within the hour',iso(3),config.now-1000],
     ['future',new Date(config.now+1).toISOString(),config.now],
-    ['exactly one hour old',iso(4),Date.parse(iso(5))],
-    ['expired',iso(4),Date.parse(iso(5))+1],
+    ['exactly one hour old',new Date(Date.parse(iso(3))+1000).toISOString(),config.now+1000],
+    ['expired with a list under 100 minutes old',new Date(Date.parse(iso(3))+1000).toISOString(),Date.parse(iso(3))+100*60_000-1],
   ]) {
     await writeFile(requestFile,JSON.stringify({requestedAt,failures:0}));
     await build(now);
@@ -112,6 +113,28 @@ test('clean builds restore only complete public pages, ignore unsolicited URLs, 
   await build(config.now);
   assert.deepEqual(calls,sources.slice(2).map(source => source.endpoint));
   assert.equal((await read(folder)).refreshed,iso(3));
+  // Cloudflare's own schedule leaves no marker. The age of the list is enough.
+  calls.length=0;
+  await writeFile(requestFile,'{}');
+  await build(Date.parse(iso(3))+100*60_000,await fixture(t));
+  assert.deepEqual(calls,sources.slice(2).map(source => source.endpoint));
+});
+
+test('the Worker schedule starts a build only for an old list and a valid private address', async t => {
+  const hook='https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/00000000-synthetic';
+  const at=Date.parse('2026-12-31T04:17:00Z'),calls=[];
+  t.mock.method(globalThis,'fetch',async (url,init)=>{calls.push([url,init.method]);return new Response(null,{status:url===hook?200:500});});
+  const run=async (minutes,secret=hook,time=at)=>{
+    calls.length=0;
+    await worker.scheduled({scheduledTime:time},{FEED_BUILD_HOOK:secret,ASSETS:{fetch:async()=>Response.json({refreshed:minutes===null?null:new Date(time-minutes*60_000).toISOString()})}});
+    return calls.length;
+  };
+  assert.equal(await run(100),1);assert.deepEqual(calls,[[hook,'POST']]);
+  for(const minutes of [0,99,-60,null]) assert.equal(await run(minutes),0,String(minutes));
+  for(const secret of [null,'','https://unrelated.example/deploy_hooks/00000000-synthetic',hook+'?x=1']) assert.equal(await run(300,secret),0);
+  await assert.rejects(run(300,hook.slice(0,-1)),/did not start: 500/);
+  // Repeated failures fall back to one attempt a day.
+  assert.equal(await run(13*60),0);assert.equal(await run(13*60,hook,Date.parse('2026-12-31T00:17:00Z')),1);
 });
 
 test('default branch schedule skips recent snapshots, limits failed builds and writes only the request marker', async t => {

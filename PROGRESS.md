@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.55. Clear last steps after a human check, and a steadier job list schedule.
+
+- **Built** `web/finish-by-hand.tsx`, shared by Applications and the progress window.
+- **Built** `scheduled` in `cloud/worker.mjs` with a cron in `wrangler.jsonc`. GitHub started the two-hour workflow only every 5 to 12 hours from December 27 to 31.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner adds the build address described in [Feed refresh](DEPLOYMENT.md#feed-refresh). A confirmed real application is still outstanding.
+
+## 0.6.54
+
 December 31, 2026 UTC · 0.6.54. Greenhouse attachments work on a real form.
 
 - **Fixed** `prepareForm` and `reviewedPlan` in `cloud/form.mjs` and the form lookup in `extension/form-reader.mjs`. A Greenhouse upload that was replaced by its file name counts as attached. The shared fixture now behaves like the real form, and the old code fails on it.
