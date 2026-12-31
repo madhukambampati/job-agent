@@ -57,7 +57,7 @@ There is no per-user cloud storage allocation. Profiles, tracker events, saved d
 
 The two-hour schedule allows 372 checks in a 31-day month. With one build per check, averages of 1, 3 and 8 minutes use 372, 1,116 and 2,976 build minutes respectively. The eight-minute case leaves only 24 minutes for everything else. Duplicate builds would consume additional minutes. Actual checks may be skipped or delayed. The scheduler cannot read remaining account minutes.
 
-Even at 100,000 users, the loose monthly ceiling for scheduled source calls is 372 × 54 = 20,088 before cooldowns. Restoring an existing snapshot reads the manifest and at most 150 worldwide pages, capped at 6,000 jobs. Replaying the measured 109-page set on every scheduled build would add about 1.55 GiB compressed per month, separate from visitor traffic. Build dependencies, additional releases and retries initiated by maintainers are outside this estimate.
+Even at 100,000 users, the loose monthly ceiling for scheduled source calls is 372 × 54 = 20,088 before cooldowns. The Open-Apply dataset adds up to 150 byte-range reads per collection, at most every ten hours, or about 11,250 a month. Restoring an existing snapshot reads the manifest and at most 200 worldwide pages, capped at 8,000 jobs. Replaying the measured 109-page set on every scheduled build would add about 1.55 GiB compressed per month, separate from visitor traffic. Build dependencies, additional releases and retries initiated by maintainers are outside this estimate.
 
 ## When capacity runs low
 

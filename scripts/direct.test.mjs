@@ -38,5 +38,5 @@ test('canonical Greenhouse aliases collapse to the freshest direct row without m
   assert.deepEqual(deduplicate([first,copy,second,eu],now),[copy,second,eu]);
 });
 test('oversized refresh stops before writing an unrestorable release',async()=>{
-  await assert.rejects(writeSegments(null,null,Array(6001)),/page budget/);
+  await assert.rejects(writeSegments(null,null,Array(8001)),/page budget/);
 });

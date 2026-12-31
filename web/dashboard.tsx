@@ -158,9 +158,9 @@ export default function Dashboard() {
             {matches.rated} of {matches.total} active jobs in {countries.get(country)} have a match estimate. <a href="/settings/">Adjust {threshold}% target</a>
           </>:'Estimating matches on this device…')}
         </div>
-        {credits.map(([source,label,url,license])=>
+        {credits.map(([source,label,url,license,licenseName])=>
           <div key={source} className="muted">Filtered and normalized from <a href={url} target="_blank" rel="noopener noreferrer">{label}</a>
-            {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</>}
+            {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">{licenseName}</a>)</>}
           </div>)}
       </section>
       <section className="ck-panel">

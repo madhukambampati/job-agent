@@ -3,7 +3,7 @@ import { dedicated } from '../extension/employer-target.mjs';
 import { approvedSource } from './employer-source.mjs';
 import { readFile, rm } from 'node:fs/promises';
 import { countries, postedTime } from '../web/lib/jobs.mjs';
-import { boundedText, manifestLimit, publishManifest, refresh, releaseId, writeSegments } from './refresh.mjs';
+import { boundedText, manifestLimit, pageLimit, publishManifest, refresh, releaseId, writeSegments } from './refresh.mjs';
 import { sources, validPosting } from './sources.mjs';
 import { resolveAtsUrl } from './ats-url.mjs';
 import { buildSourceHealth } from './source-health.mjs';
@@ -70,7 +70,7 @@ export async function restoreDeployed({ folder = 'public/feed', fetcher = fetch,
   const snapshot = preferLocal ? local : live;
   if (!releasePattern.test(snapshot.release) || !(postedTime(snapshot.refreshed)<=now)) throw new Error('Invalid release metadata');
   const pages = snapshot.segments?.worldwide;
-  if (!Array.isArray(pages) || !pages.length || pages.length > 150) throw new Error('Invalid worldwide page count');
+  if (!Array.isArray(pages) || !pages.length || pages.length > pageLimit) throw new Error('Invalid worldwide page count');
   const jobs = [];
   const retired = new Set();
   function validated(job) {

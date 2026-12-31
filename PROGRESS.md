@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.50. Local jobs from Canadian employer boards.
+
+- **Added** the Open-Apply dataset as a metadata-only source. The collector is `scripts/open-apply-collector.mjs`, link checks are in `scripts/open-apply.mjs` and reviewed employers in `scripts/open-apply-employers.mjs`. An employer that is not listed is skipped.
+- **Raised** the feed limit from 150 to 200 pages. Collection, writing and restoring share one constant.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** one real owner application, then review of employers whose Greenhouse links use their own domain.
+
+## 0.6.49
+
 December 31, 2026 UTC · 0.6.49. More jobs in Canada.
 
 - **Added** a bounded catalog of recent Canadian remote jobs to the existing Himalayas source, with full descriptions. The testing searches stay complete and run first.

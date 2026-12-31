@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.50 · December 31, 2026 UTC
+
+735/735 Node tests, type check, build, static release audit and all 40 browser suites passed.
+
+- The collector ran once against the real open list and a copy of the live feed. It made 63 requests in 17 seconds. Canada went from 275 to 1,549 openings on a copy taken before the 0.6.49 jobs were added.
+- 48 of 48 sampled Greenhouse, Ashby and Lever links were open. Two Workday links and one SmartRecruiters link were read and were open.
+- The new list was opened on desktop and phone sizes. No page was wider than the screen.
+- Chromium only. No application was opened or sent in these tests.
+
 ## 0.6.49 · December 31, 2026 UTC
 
 728/728 Node tests, type check, build, static release audit and all 40 browser suites passed.

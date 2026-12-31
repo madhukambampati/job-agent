@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.50
+
+- Added recent on-site, hybrid and remote jobs in Canada from about 780 reviewed employer boards on Greenhouse, Ashby, Lever, Workday and SmartRecruiters. Each job links to the employer's own form. In a trial, the Canadian list went from 275 to about 1,550 openings before the new Himalayas searches.
+- These jobs show the title, employer, location, date and any listed pay with a stated period. The description stays on the employer's page.
+- Testing roles come first, one employer cannot fill the list, and jobs leave the site when the daily file is two days old.
+- Each data credit now names its own licence.
+
 ## 0.6.49
 
 - Added recent remote jobs in Canada from every occupation, through the permitted Himalayas API. A trial collection raised the Canadian list from 275 to 715 openings and those with a listed salary from 61 to 296. Each new job has a full description.

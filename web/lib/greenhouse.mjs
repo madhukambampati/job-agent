@@ -2,6 +2,7 @@
 // preparation or submission. Both sides of the worker validate the identity.
 import { cleanfeedsSource, validCleanfeeds } from '../../scripts/cleanfeeds.mjs';
 import { storesignalSource, validStoresignal } from '../../scripts/storesignal.mjs';
+import { openApplySource, validOpenApply } from '../../scripts/open-apply.mjs';
 import { decodeFeedText } from '../../scripts/feed-text.mjs';
 import { manualQuestion } from '../../extension/validation.mjs';
 import { postedTime } from './discovery.mjs';
@@ -26,7 +27,8 @@ export function greenhouseRequest(job) {
   const {source, sourceId, title, company, verified, sourceSnapshot, expiresAt, applyUrl}=job;
   const request={source, sourceId, title, company, verified, sourceSnapshot, expiresAt, applyUrl,
     directEmployer:true, metadataOnly:true, description:''};
-  const valid = source===cleanfeedsSource.name ? validCleanfeeds : source===storesignalSource.name ? validStoresignal : null;
+  const valid = source===cleanfeedsSource.name ? validCleanfeeds : source===storesignalSource.name ? validStoresignal
+    : source===openApplySource.name ? validOpenApply : null;
   if (!valid?.({...request,posted:job.posted}) || !host.test(new URL(applyUrl).hostname)) return null;
   return request;
 }

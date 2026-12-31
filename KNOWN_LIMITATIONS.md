@@ -1,5 +1,12 @@
 # Known limitations
 
+## 0.6.50
+
+- Jobs from the new open list carry a title, employer, place and direct link, and sometimes a salary. They have no description until one can be read from Greenhouse, so matching is based on less text.
+- Only reviewed employers are included. Other companies in the open list are left out.
+- Workday, SmartRecruiters and Lever jobs from this list open the employer's form. They are not automatic. Greenhouse links on an employer's own domain are skipped.
+- Workday testing jobs without a posted date show no date.
+
 ## 0.6.49
 
 - The wider Canadian list holds the most recent remote openings and a few technical searches, not every job on Himalayas. Applying continues on Himalayas, as its terms require. 1-tap Apply is unavailable for these jobs.

@@ -57,9 +57,9 @@ function SourceLink({ job }) {
 function JobCredits({jobs}) {
   const credits = creditsFor(jobs);
   if (!credits.length) return null;
-  return <div className="job-credits muted">Filtered and normalized from {credits.map(([source,name,url,license],i)=>
+  return <div className="job-credits muted">Filtered and normalized from {credits.map(([source,name,url,license,licenseName],i)=>
     <React.Fragment key={source}>{i>0 && ' · '}<a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
-      {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</>}</React.Fragment>)}</div>;
+      {license && <> (<a href={license} target="_blank" rel="noopener noreferrer">{licenseName}</a>)</>}</React.Fragment>)}</div>;
 }
 
 import {JobAction} from './one-tap-button';

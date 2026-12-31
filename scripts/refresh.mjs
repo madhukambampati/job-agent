@@ -398,6 +398,7 @@ export function releaseId(now, jobs) {
 }
 
 // Keep the published manifest within the clean-build restore limit.
+export const pageLimit = 200;
 export const manifestLimit = 160_000;
 export async function publishManifest(path, manifest) {
   let json = JSON.stringify(manifest,null,2) + '\n';
@@ -437,7 +438,7 @@ async function writeEmployerPages(folder, release, jobs) {
 
 // Stay below the page budget and the hosting limit for a single file. Drop
 // the oldest listings outside Canada first instead of failing the release.
-export const indexBudget = { rows:5800, bytes:22_500_000 };
+export const indexBudget = { rows:7800, bytes:22_500_000 };
 export function trimToBudget(jobs, limits = indexBudget) {
   const size = job => {
     const { description, ...rest } = job;
@@ -461,8 +462,8 @@ export function trimToBudget(jobs, limits = indexBudget) {
 }
 
 export async function writeSegments(folder, release, jobs) {
-  // Every published snapshot must fit the same 150-page restore budget.
-  if (jobs.length>150*40) throw new Error('Worldwide job page budget exceeded');
+  // Every published snapshot must fit the same page restore budget.
+  if (jobs.length>pageLimit*40) throw new Error('Worldwide job page budget exceeded');
   const segmentJobs = { worldwide: jobs, remote: jobs.filter(job => job.workplace === 'remote'), sponsorship: jobs.filter(job => ['available', 'conditional'].includes(job.sponsorship.status)) };
   for (const job of jobs) {
     for (const country of job.countries) (segmentJobs[country] ??= []).push(job);
@@ -512,7 +513,7 @@ export async function reindexLegacy(folder, now = Date.now()) {
   if (current && old.employerPages) return old;
   const pages = old.segments?.worldwide;
   if (!/^[a-f0-9]{24}$/.test(old.release) || !Number.isFinite(postedTime(old.refreshed))
-    || !Array.isArray(pages) || !pages.length || pages.length > 150) throw new Error('Invalid legacy feed manifest');
+    || !Array.isArray(pages) || !pages.length || pages.length > pageLimit) throw new Error('Invalid legacy feed manifest');
   const rows = [];
   for (const [i, file] of pages.entries()) {
     if (file !== old.release + '/worldwide-' + (i+1) + '.json') throw new Error('Invalid legacy page path');
@@ -578,6 +579,11 @@ async function collect(source, fetcher, now, previous, pause, deadline, report) 
   if (source.id==='cleanfeeds') return (await collectCleanfeeds({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
   if (source.id==='edmonton') return (await collectEdmonton({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
   if (source.id==='storesignal') return (await collectStoresignal({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
+  if (source.id==='open-apply') {
+    // Loaded here so ordinary builds and the website never need the reader.
+    const { collectOpenApply } = await import('./open-apply-collector.mjs');
+    return (await collectOpenApply({source,now,previous,read,normalize:normalizeRemotive,fetcher,deadline})).filter(active);
+  }
   if (source.id==='jobtech') return (await collectJobtech({source,now,previous,read,normalize:normalizeRemotive})).filter(active);
   const adapter = { himalayas:collectHimalayas, rfj:collectRfj }[source.id];
   if (adapter) {

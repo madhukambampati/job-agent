@@ -1,5 +1,6 @@
 import { jobtechSource, validJobtech } from './jobtech.mjs';
 import { storesignalSource, validStoresignal } from './storesignal.mjs';
+import { openApplySource, validOpenApply } from './open-apply.mjs';
 import { edmontonSource, validEdmonton } from './edmonton.mjs';
 import { cleanfeedsSource, validCleanfeeds } from './cleanfeeds.mjs';
 import { himalayasSource } from './himalayas.mjs';
@@ -19,6 +20,7 @@ export const sources = [
   cleanfeedsSource,
   edmontonSource,
   storesignalSource,
+  openApplySource,
   jobtechSource,
   ...employerSources,
 ];
@@ -31,6 +33,7 @@ export function validPosting(source, job) {
   if (source.id==='cleanfeeds') return validCleanfeeds(job);
   if (source.id==='edmonton') return validEdmonton(job);
   if (source.id==='storesignal') return validStoresignal(job);
+  if (source.id==='open-apply') return validOpenApply(job);
   if (source.id==='jobtech') return validJobtech(job);
   if (source.platform) return job.company === source.company && validEmployerPosting(source,sourceId,applyUrl);
   if (!URL.canParse(applyUrl)) return false;

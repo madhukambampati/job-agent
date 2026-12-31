@@ -64,9 +64,9 @@ async function jobRoutes(folder, now) {
     const rows = preview.map(job =>
       '<li><a rel="noopener noreferrer" href="' + escape(job.applyUrl) + '">' + escape(job.title)
       + ' · ' + escape(direct.length ? portalName(job.applyUrl) || job.source : job.source) + '</a> · ' + escape(job.company) + (job.location ? ' · ' + escape(job.location) : '') + '</li>');
-    const credit = creditsFor(preview).map(([,name,url,license]) =>
+    const credit = creditsFor(preview).map(([,name,url,license,licenseName]) =>
       '<p>Filtered and normalized from <a rel="noopener noreferrer" href="'+escape(url)+'">'+escape(name)+'</a>'
-      + (license ? ' (<a rel="noopener noreferrer" href="'+escape(license)+'">CC BY 4.0</a>)' : '') + '</p>').join('');
+      + (license ? ' (<a rel="noopener noreferrer" href="'+escape(license)+'">'+escape(licenseName)+'</a>)' : '') + '</p>').join('');
     const body = rows.length ? '<h2>Listings in this snapshot</h2><ul>' + rows.join('') + '</ul>' + credit
       : '<p>No current listings to display in this section.</p>';
     routes.push({path,title,description,body,indexed,collection:true,optional});
