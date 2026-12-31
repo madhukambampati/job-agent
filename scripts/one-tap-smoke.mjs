@@ -34,7 +34,7 @@ globalThis.fetch=async(input,options)=>{
 let browser;
 try {
   for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){if(i>40||preview.exitCode!==null)throw Error('No preview');await new Promise(done=>setTimeout(done,100));}
-  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
   const {forms,submits,BROWSER}=fixtureBrowser(browser,{acceptLetter:true});
   const env={PAIR_HASH:createHash('sha256').update(code).digest('hex'),BROWSER};
   const queue=new ApplyQueue({storage},env);env.QUEUE={idFromName:name=>name,get:()=>queue};
@@ -428,7 +428,13 @@ try {
   await page.goto('about:blank');data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();await alarm();
   assert.equal(submits.length,5,'a job was submitted with no tap and no open page');
   await page.goto(base+'/one-tap/#applications');await page.getByRole('heading',{name:'Submitted (5)'}).waitFor();
-  await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply'}).waitFor();await tab('Jobs').click();await auto.scrollIntoViewIfNeeded();await shot('auto-on');
+  await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply'}).waitFor();
+  // A job stopped by the owner must say so, and never blame the employer's form.
+  const stoppedJob={...[...data].find(([key,job])=>key.startsWith('job:')&&job.auto)[1],id:'stopped-fixture',title:'Stopped Role',state:'manual',stopped:true};
+  data.set('job:stopped-fixture',stoppedJob);await page.reload();
+  await page.locator('article').filter({hasText:'Stopped Role'}).getByText(/Auto-apply was changed or stopped before this was sent\. Nothing was submitted/).waitFor();
+  data.delete('job:stopped-fixture');await page.reload();await page.getByRole('heading',{name:'Submitted (5)'}).waitFor();
+  await tab('Jobs').click();await auto.scrollIntoViewIfNeeded();await shot('auto-on');
   await tab('Settings').click();await shot('settings');await page.getByLabel('City',{exact:true}).fill('Ottawa');
   await page.getByRole('button',{name:'Save',exact:true}).click();
   for(let i=0;data.get('auto:data').person.city!=='Ottawa';i++){if(i>40)throw Error('Setup change did not reach auto-apply');await new Promise(done=>setTimeout(done,100));}

@@ -265,6 +265,9 @@ export class ApplyQueue {
     const {person,facts,answers,resume} = input, rules = validateRules(input);
     validateRequest({url:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x',canada:true,person,facts,answers,resume});
     await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume},'auto:found':[]});
+    // Waiting work was prepared from the old settings and can no longer run.
+    // Release it, as a pause does, so the new plan can choose those jobs again.
+    await this.dropAuto(true);
     await this.wake(now + grace);
     return reply(200,await this.autoStatus());
   }
@@ -381,13 +384,13 @@ export class ApplyQueue {
     let session, state = 'unavailable', extra = {}, pressed = false;
     try {
       if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
-        await this.finish(job,'manual');
+        await this.finish(job,'manual',{stopped:true});
         return 0;
       }
       const first = await this.run('prepare',data,{timeout:110_000,keepAlive:60_000});
       session = first.session;
       if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
-        await this.finish(job,'manual');
+        await this.finish(job,'manual',{stopped:true});
         return 0;
       }
       if (first.busy) {
@@ -413,7 +416,7 @@ export class ApplyQueue {
         // its receipt or uncertainty regardless of later owner controls.
         if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
           await this.storage.delete('sent:' + job.key);
-          await this.finish(job,'manual');
+          await this.finish(job,'manual',{stopped:true});
           return 0;
         }
         const second = await this.run('submit',{provider:data.provider,url:data.url,...(stamp && {stamp})},{timeout:60_000,sessionId:session,targetId:first.target});

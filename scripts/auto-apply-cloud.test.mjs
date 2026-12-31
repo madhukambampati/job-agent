@@ -155,6 +155,7 @@ test('stopping during the pre-dispatch reservation blocks submit and clears only
   await s.queue.apply(s.job);
   assert.deepEqual(s.calls,['prepare']);
   assert.equal(s.data.has('sent:'+s.job.key),false);
+  assert.equal(s.data.get('job:'+s.job.id).stopped,true,'the record says why, instead of blaming the form');
   assert.equal(s.data.has('data:'+s.job.id),false);
 });
 test('once dispatch starts, stopping preserves a matching receipt or an uncertain attempt without replay',async()=>{
@@ -206,4 +207,21 @@ test('a completed board scan cannot overwrite a replacement plan even when due t
   assert.deepEqual(s.data.get('auto').places,['Vancouver']);
   assert.equal((await s.queue.list()).length,0);
   assert.deepEqual(s.data.get('auto:found'),[]);
+});
+
+test('saving changed settings releases waiting jobs to the new plan instead of losing them',async()=>{
+  const s=service({a:[posting(1)],b:[posting(2,'SDET')]},source=>source.includes('submitForm')
+    ? {state:'submitted',confirmation:{provider:'greenhouse',url:source.match(/"url":"([^"]+)"/)?.[1]}} : {state:'ready'});
+  await s.call('auto',{on:true,...rules,...person});await s.run(1);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['queued','queued']);
+  const old=s.data.get('auto').revision;
+  await s.call('auto',{on:true,update:true,...rules,perDay:2,...person,person:{...person.person,email:'new@example.com'}});
+  assert.notEqual(s.data.get('auto').revision,old);assert.equal(s.forms.length,0);
+  assert.equal((await s.call('jobs')).jobs.length,0,'nothing prepared under the old settings stays in line');
+  assert.ok(![...s.data.keys()].some(key=>/^(?:data|tried|sent):/.test(key)),'old details and unused slots are gone');
+  await s.run(1);
+  assert.equal([...s.data].filter(([key,value])=>key.startsWith('data:')&&value.person.email==='new@example.com').length,2);
+  await s.run(2);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['submitted','submitted']);
+  assert.equal(s.forms.length,4,'one preparation and one submit for each job');
 });
