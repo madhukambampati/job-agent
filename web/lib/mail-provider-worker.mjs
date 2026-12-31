@@ -13,11 +13,11 @@ function once(handle) {
 }
 once(async selection=>{
   const login=await beginMail(config,selection);
-  once(async fragment=>{
-    const list=await collectMail(login,fragment);
+  once(async ({fragment,startedAt})=>{
+    const list=await collectMail(login,fragment,startedAt);
     if(list.previews.length) {
-      once(async indexes=>{
-        const result=await collectSelected(list,indexes);
+      once(async ({indexes,startedAt})=>{
+        const result=await collectSelected(list,indexes,startedAt);
         self.postMessage(result);
         self.close();
       });

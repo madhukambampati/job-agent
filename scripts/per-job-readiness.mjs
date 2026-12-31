@@ -121,6 +121,7 @@ async function inventory(folder) {
     const bytes=await readFile(file);
     sha.update(path+'\0'+hash(bytes)+'\n');
     if (/^assets\/.+\.m?js$/.test(path) || path.endsWith('.html')) {
+      requireCheck(!bytes.includes('offline-auto-apply-v1'),'Offline Auto Apply simulation must stay outside release assets.');
       // A successful entry response can still hide a missing lazy Apply,
       // Tracker, or document module. Check Vite's hashed local references.
       for (const [,asset] of bytes.toString('utf8').matchAll(/["'](?:\.\/|\/?assets\/)([\w.-]+-[\w-]{6,}\.(?:m?js|css|woff2|webp))["']/g)) {

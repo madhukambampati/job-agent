@@ -28,7 +28,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
-    args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+    args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
   const errors=[],reads=[];
   let active=0,limited=false,opened=0;

@@ -40,7 +40,7 @@ try {
   const {value} = await lines[Symbol.asyncIterator]().next();
   const base = value?.match(/^AspirantsForYou preview: (http:\/\/127\.0\.0\.1:\d+)\/$/)?.[1];
   assert.ok(base,'Failed to start the loopback preview');
-  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
 
   for (const scenario of ['delayed','failed','apply']) {
     const context = await browser.newContext({viewport:{width:1366,height:800},serviceWorkers:'block'});

@@ -365,3 +365,116 @@ test('verify the original subject before masking codes for review',async t=>{
   stub(t,[session,identity,()=>({data:{value:[previous]}}),()=>({data:older.replace('123456','654321')})]);
   assert.deepEqual(await collectSelected(await listHeaders(),[0]),{items:[],skipped:1,more:false});
 });
+
+test('Outlook ignores a late header page and never follows its cursor after the listing deadline',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,url=>{
+    now+=90_000;
+    return paged([item],value=>value+'&$skip=1')(url);
+  },index]);
+  await assert.rejects(listHeaders(20),/timeout/);
+  assert.equal(calls.length,3);
+});
+
+test('Outlook discards a late body and stops before the next request even when the page timer is suspended',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),()=>{
+    now+=90_000;
+    return {data:raw};
+  },()=>({data:older})]);
+  const selected=await listHeaders();
+  await assert.rejects(collectSelected(selected,[0,1]),/timeout/);
+  await assert.rejects(collectSelected(selected,[0]),/state/);
+  assert.equal(calls.length,4);
+});
+
+test('expired queued Outlook actions cannot exchange a code or start a body read',async t=>{
+  const calls=stub(t,[session,identity,index]);
+  const login=await beginMail(config,choice);
+  await assert.rejects(collectMail(login,reply(login),Date.now()-90_000),/timeout/);
+  await assert.rejects(collectMail(login,reply(login)),/state/);
+  assert.equal(calls.length,0);
+  const selected=await listHeaders();
+  await assert.rejects(collectSelected(selected,[0],Date.now()-90_000),/timeout/);
+  await assert.rejects(collectSelected(selected,[0]),/state/);
+  assert.equal(calls.length,3);
+});
+
+for (const [delay,expect] of [[90_000,'timeout'],[1_000,'expired']]) {
+  test('Outlook discards previews after '+expect+' during final MIME parsing',async t=>{
+    let now=Date.now();
+    t.mock.method(Date,'now',()=>now);
+    const auth=expect==='expired' ? ()=>({data:{...token,expires_in:1}}) : session;
+    const calls=stub(t,[auth,identity,index,()=>({data:raw})]);
+    const selected=await listHeaders();
+    const digest=crypto.subtle.digest.bind(crypto.subtle);
+    t.mock.method(crypto.subtle,'digest',async(...args)=>{
+      const bytes=await digest(...args);
+      now+=delay;
+      return bytes;
+    });
+    await assert.rejects(collectSelected(selected,[0]),err=>err.message===expect);
+    assert.equal(calls.length,4);
+  });
+}
+
+test('Outlook stops before the identity request if a delayed exchange outruns its 12-second deadline',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[()=>{now+=12_000;return session();},identity,index]);
+  await assert.rejects(listHeaders(),/timeout/);
+  assert.equal(calls.length,1);
+});
+
+test('Outlook abandons a batch if a body comes back late but the overall read window is still open',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous,{...item,id:'third'}]}}),
+    ()=>({data:raw}),()=>{now+=12_001;return {data:older};},()=>({data:raw})]);
+  const list=await listHeaders();
+  await assert.rejects(collectSelected(list,[0,1,2]),/timeout/);
+  assert.equal(calls.length,5);
+  await assert.rejects(collectSelected(list,[1]),/state/);
+});
+
+test('Outlook rejects a sign-in or a selected list from a later clock without consuming provider access',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const calls=stub(t,[session,identity,index,()=>({data:raw})]);
+  const login=await beginMail(config,choice);
+  const list=await listHeaders();
+  now-=5000;
+  await assert.rejects(collectSelected(list,[0]),/state/);
+  await assert.rejects(collectMail(login,reply(login)),/state/);
+  assert.equal(calls.length,3);
+  now+=5000;
+  await assert.rejects(collectSelected(list,[0]),/state/);
+  await assert.rejects(collectMail(login,reply(login)),/state/);
+});
+
+test('Outlook freezes the approved message positions before awaiting the first read',async t=>{
+  const positions=[0];
+  const calls=stub(t,[session,identity,()=>({data:{value:[item,previous]}}),
+    ()=>{positions.push(1);return {data:raw};},()=>({data:older})]);
+  const selected=await collectSelected(await listHeaders(),positions);
+  assert.equal(calls.length,4);
+  assert.deepEqual(selected,{items:[await parseEmail(raw)],more:false,skipped:0});
+});
+
+test('the callback cannot release an expired or replayed fragment when popup timers are suspended',async()=>{
+  const code=await readFile('scripts/mail-provider-return.js','utf8');
+  for(const elapsed of [30000,90000,-1,29999]){
+    const window={opener:null};
+    window.self=window.top=window;
+    let now=100000;
+    const hash='#state=fixture&code=synthetic';
+    runInNewContext(code,{window,Date:{now:()=>now},location:{hash,pathname:'/mail-provider-return/',search:''},
+      history:{replaceState(){}},URLSearchParams,setTimeout(){}});
+    now+=elapsed;
+    assert.equal(window.takeMailResponse('fixture'),elapsed===29999?hash:'');
+    now=100000;
+    assert.equal(window.takeMailResponse('fixture'),'');
+  }
+});

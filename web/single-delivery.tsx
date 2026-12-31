@@ -15,7 +15,7 @@ export type SingleDraft={
   answers:{question:string,value:string}[],profileId:string,score:number|null,mode:string,current:()=>boolean,listedPay?:string
 };
 type Phase='loading'|'review'|'checking'|'sending'|'failed'|'sent'|'unverified';
-type Offer={fields:readonly string[],until:number,receiptCheck:boolean};
+type Offer={fields:readonly string[],until:number,receiptCheck:boolean,processing:string};
 const cleanError=(cause:unknown)=>cause instanceof Error ? cause.message : 'Could not complete the check. Nothing sent.';
 
 export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>void}) {
@@ -172,12 +172,14 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         <span><FileText size={17}/> Resume.docx · {mode==='off'?'Original wording':mode}</span>
         <span><FileText size={17}/> Cover-Letter.docx</span>
       </div>
-      <p>The employer may process these files through its hiring platform and store your cover letter as text.</p>
+      <p id="sd-processing">{offer.processing==='lever-comments-v1'
+        ? 'The employer sends your contact details and resume file to Lever. Your cover letter goes to Lever as plain text in the comments field. Lever does not receive the letter file or its formatting.'
+        : 'The employer receives your answers and both DOCX files through its application service.'}</p>
       {offer.receiptCheck && <p>Tracker can check for a delayed receipt in this tab for up to 24 hours. It won’t resend your files.</p>}
       <p id="sd-disclosure">Send these answers and both files to <strong>{job.company}</strong> for {job.title} once? You can’t undo this.</p>
       {invalid && <p role="alert">{invalid}</p>}
       <div className="sd-approval">
-        <button className="primary" aria-describedby="sd-disclosure" type="button" disabled={!!missing.length} onClick={send}><Send size={16}/> Send application</button>
+        <button className="primary" aria-describedby="sd-disclosure sd-processing" type="button" disabled={!!missing.length} onClick={send}><Send size={16}/> Send application</button>
       </div>
     </>}
     {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}

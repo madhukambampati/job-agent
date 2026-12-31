@@ -19,6 +19,7 @@ const letter=await renderApplicationDocx(note,'letter');
 function packet(attempt=crypto.randomUUID()) {
   const body=new FormData();
   for(const [key,value] of Object.entries({name:'Casey Example',email:'Casey@example.test',tel:'+1 555 010 0100',attempt,approval:grant.approval})) body.set(key,value);
+  body.set('processing','lever-comments-v1');
   body.set('resume',resume,'Resume.docx');
   body.set('letter',letter,'Cover-Letter.docx');
   return body;
@@ -63,7 +64,7 @@ test('Lever adapter requires exact origin, posting and explicit production contr
   const check=await handler(request());
   assert.equal(check.status,200);
   assert.equal(check.headers.get('access-control-allow-origin'),website);
-  assert.deepEqual(await check.json(),{version:2,job,title,company:grant.company,approval:grant.approval,fields,step:'ready'});
+  assert.deepEqual(await check.json(),{version:2,job,title,company:grant.company,approval:grant.approval,fields,step:'ready',processing:'lever-comments-v1'});
   const preflight=new Request(destination,{method:'OPTIONS',headers:{Origin:website,'Access-Control-Request-Method':'POST'}});
   assert.equal((await handler(preflight)).status,204);
   for(const req of [request(null,{Origin:'https://other.example.test'}),request(null,{Cookie:'blocked'}),
@@ -347,7 +348,7 @@ test('verify the live Lever ID, site, title and published apply path before shar
 });
 
 test('Lever requires scans and a final dispatch gate to return true, without opening a retry after reservation',async()=>{
-  for (const override of [{scan:true},{beforeDispatch:false}]) assert.throws(()=>stub(override));
+  for (const override of [{scan:true},{beforeDispatch:false},{claimDispatch:true}]) assert.throws(()=>stub(override));
   let scans=0;
   const malformed=stub({scan:()=>{scans++;return true;}});
   const form=packet();
@@ -366,6 +367,20 @@ test('Lever requires scans and a final dispatch gate to return true, without ope
     assert.equal(revoked.records[0].status,'unverified');
     assert.equal((await revoked.handler(request(packet()))).status,409);
     assert.equal(revoked.calls.length,0);
+  }
+});
+
+test('The final dispatch claim must be synchronous, exclusive and inside the deadline',async t=>{
+  let clock=0;
+  t.mock.method(performance,'now',()=>clock);
+  for (const claimDispatch of [()=>false,()=>1,async()=>true,async()=>{throw Error('fixture failure');},
+    ()=>{clock+=10_001;return true;}]) {
+    const {handler,calls,records}=stub({beforeDispatch:async()=>true,claimDispatch});
+    const application=packet();
+    assert.ok([502,503].includes((await handler(request(application))).status));
+    assert.equal(records[0].status,'unverified');
+    assert.equal((await handler(request(application))).status,409);
+    assert.equal(calls.length,0);
   }
 });
 
@@ -400,7 +415,8 @@ test('Client disconnect during the authorized Lever POST preserves only a commit
       return true;
     },
     reserve:data=>{events.push('reserve');return store.reserve(data);},
-    beforeDispatch:data=>{
+    beforeDispatch:()=>true,
+    claimDispatch:data=>{
       assert.deepEqual(data.fields,fields);
       assert.equal(data.approval,grant.approval);
       assert.equal(data.attempt,info.attempt);
@@ -470,7 +486,7 @@ test('Pilot cancels work interrupted by a brief pause before scan, reservation o
     },
   });
   assert.equal(operator.setPaused(false),true);
-  assert.equal((await handler(request(packet()))).status,400);
+  assert.equal((await handler(request(packet()))).status,403);
   assert.equal(scans,0);
   stage='eligibility';
   assert.equal((await handler(request(packet()))).status,409);
@@ -513,6 +529,83 @@ test('Pinned metadata throttling pauses the entire pilot before documents or cla
   assert.equal(operator.health().pending,0);
 });
 
+test('Withhold requirements when general access is revoked during the metadata check',async()=>{
+  let allowed=true;
+  const phases=[];
+  const {handler,calls}=stub({
+    allow:({operation,phase})=>{phases.push([operation,phase]);return allowed;},
+  },async()=>{allowed=false;return Response.json(posting());});
+  const response=await handler(request());
+  assert.equal(response.status,403);
+  assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+  assert.deepEqual(phases,[['requirements','admission'],['requirements','release']]);
+  assert.equal(calls.length,0);
+});
+
+test('Pilot rechecks general submit permission at upload, reservation, dispatch and receipt release',async t=>{
+  const order=['admission','read','reserve','dispatch','release'];
+  for (const [revokeAt,expectedStatus,lastPhase] of [
+    ['body',403,'read'],['scanner',403,'reserve'],['key',403,'reserve'],
+    ['dispatch',502,'dispatch'],['provider',403,'release'],['none',201,'release'],
+  ]) {
+    const {store,operator}=pilotSandbox(t);
+    assert.equal(operator.setPaused(false),true);
+    let allowed=true,scans=0,candidates=0,claims=0,sends=0;
+    const phases=[],keys=[],info=query(),form=packet(info.attempt);
+    form.set('proof',info.proof);
+    const handler=createLeverPilot({
+      store:{...store,claimDispatch:attempt=>{claims++;return store.claimDispatch(attempt);}},
+      grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+      lookup:()=>({postingId,title,step:'ready',fields}),
+      allow:async request=>{
+        if(request.operation==='submit'){
+          phases.push(request.phase);
+          keys.push(Object.keys(request).sort());
+        }
+        return allowed;
+      },
+      scan:async()=>{scans++;if(revokeAt==='scanner') allowed=false;return true;},
+      checkCandidate:()=>{candidates++;return true;},
+      authorizeDispatch:async()=>{if(revokeAt==='dispatch') allowed=false;return true;},
+      authorizeReceipt:()=>true,
+      getKey:async()=>{if(revokeAt==='key') allowed=false;return crypto.randomUUID();},
+      transport:async(url,init)=>{
+        if(init.method==='GET') return Response.json(posting());
+        sends++;
+        if(revokeAt==='provider') allowed=false;
+        return Response.json({ok:true,applicationId:'TEST-ACCEPT-01'});
+      },
+    });
+    // Simulate a slow upload completing after host permission changes.
+    const source=request(form), bytes=new Uint8Array(await source.arrayBuffer());
+    const body=new ReadableStream({pull(controller){
+      if(revokeAt==='body') allowed=false;
+      controller.enqueue(bytes);
+      controller.close();
+    }},{highWaterMark:0});
+    const response=await handler(new Request(destination,{method:'POST',headers:source.headers,duplex:'half',body}));
+    const committed=revokeAt==='provider' || revokeAt==='none';
+    assert.equal(response.status,expectedStatus,revokeAt);
+    if(revokeAt==='none') assert.equal((await response.json()).receipt,'TEST-ACCEPT-01');
+    else assert.deepEqual(await response.json(),{error:'Unable to verify this application.'});
+    assert.deepEqual(phases,order.slice(0,order.indexOf(lastPhase)+1));
+    for(const names of keys) assert.deepEqual(names,['headers','job','method','operation','phase','postingId','signal']);
+    assert.equal(scans,Number(revokeAt!=='body'));
+    assert.equal(candidates,Number(!['body','scanner','key'].includes(revokeAt)));
+    assert.equal(claims,Number(committed));
+    assert.equal(sends,Number(committed));
+    assert.equal(store.health().submitted,Number(committed));
+    assert.equal(store.health().unverified,Number(revokeAt==='dispatch'));
+    if(revokeAt==='provider'){
+      assert.equal((await handler(receiptRequest(info))).status,429);
+      allowed=true;
+      assert.equal((await (await handler(receiptRequest(info))).json()).receipt,'TEST-ACCEPT-01');
+      assert.equal((await handler(request(form))).status,409);
+      assert.equal(sends,1);
+    }
+  }
+});
+
 test('A receipt needs current host and read consent before lookup and before release, even while dispatch is paused',async t=>{
   const {store}=pilotSandbox(t);
   for(const revoked of ['general','read','none']) for(const during of ['body','lookup']) {
@@ -527,7 +620,11 @@ test('A receipt needs current host and read consent before lookup and before rel
     }
     const forbidden=()=>{unexpected++;throw new Error('Read only');};
     const handler=createLeverPilot({
-      store:{...store,getReceipt:async()=>{reads++;changed=true;return 'TEST-RECEIPT-01';}},
+      store:{...store,getReceipt:async()=>{
+        reads++;changed=true;
+        const start=Date.now();
+        return {receipt:'TEST-RECEIPT-01',start,end:start+86_400_000};
+      }},
       grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
       allow:r=>consent('general',r),authorizeReceipt:r=>consent('read',r),
       lookup:forbidden,scan:forbidden,checkCandidate:forbidden,authorizeDispatch:forbidden,
@@ -578,7 +675,7 @@ test('employer pilot binds independent candidate, dispatch and read permissions 
   };
   for(const field of ['allow','checkCandidate','authorizeDispatch','scan','lookup','store'])
     assert.throws(()=>createLeverPilot({...route,[field]:undefined}));
-  for(const field of ['beforeDispatch','record','reserve','getReceipt'])
+  for(const field of ['beforeDispatch','claimDispatch','record','reserve','getReceipt'])
     assert.throws(()=>createLeverPilot({...route,[field]:()=>true}));
   const handler=createLeverPilot(route);
   const info=query();
@@ -629,4 +726,49 @@ test('employer pilot binds independent candidate, dispatch and read permissions 
     assert.equal(sends,1);
   }
   assert.equal(store.health().unverified,3);
+});
+
+test('Lever discloses letter conversion and refuses missing, different or repeated processing before scanning',async()=>{
+  let scans=0;
+  const {handler,calls,attempts}=stub({scan:async()=>{scans++;return true;}});
+  const fields=await (await handler(request())).json();
+  assert.equal(fields.processing,'lever-comments-v1');
+  for (const variant of ['absent','different','duplicate']) {
+    const body=packet();
+    if(variant==='absent')body.delete('processing');
+    if(variant==='different')body.set('processing','employer-docx-v1');
+    if(variant==='duplicate')body.append('processing',fields.processing);
+    assert.equal((await handler(request(body))).status,400);
+  }
+  assert.equal(scans,0);
+  assert.equal(attempts.size,0);
+  assert.equal(calls.length,0);
+  assert.equal((await handler(request(packet()))).status,201);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].init.body.has('processing'),false);
+});
+
+test('a pilot refuses unbounded, malformed and overlong custom receipt windows and respects shorter retention',async t=>{
+  const {store}=pilotSandbox(t);
+  const now=Date.now(), receipt='SAMPLE-BOUNDED-43';
+  const unexpected=()=>assert.fail('Receipt checks cannot call an employer or provider');
+  for (const [result,expected] of [
+    [receipt,404],
+    [{receipt,start:now-1000,end:now+86_400_000},404],
+    [{receipt,start:now,end:now},404],
+    [{receipt,start:now-2000,end:now-1000},403],
+    [{receipt,start:now-1000,end:now+60_000},200],
+  ]) {
+    let bounded=false;
+    const handler=createLeverPilot({
+      store:{...store,getReceipt:q=>{bounded=q.withWindow;return result;}},
+      grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+      allow:()=>true,authorizeReceipt:()=>true,lookup:unexpected,scan:unexpected,checkCandidate:unexpected,
+      authorizeDispatch:unexpected,getKey:unexpected,transport:unexpected,
+    });
+    const response=await handler(receiptRequest(query()));
+    assert.equal(bounded,true);
+    assert.equal(response.status,expected);
+    assert.equal((await response.json()).receipt,expected===200?receipt:undefined);
+  }
 });

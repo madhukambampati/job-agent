@@ -2,7 +2,7 @@
 
 ## Future brief · CareerKit Auto Apply
 
-**Discovery notes only.** This is a possible later project. It grants no permission to implement, enable, send, change owner access or deploy. The current per-job Apply flow and existing scheduling policy are separate.
+**Local simulation only in 0.6.43. [Compare the four paths](AUTO_APPLY_GAPS.md).** The [practice workspace](AUTO_APPLY_SIMULATION.md) exercises these choices with fixed examples. The actual sending feature, public scheduler and live connections remain outside this approval. The current per-job Apply flow and existing scheduling policy are separate.
 
 ### Applicant goal
 
@@ -14,7 +14,7 @@ I want to see which jobs would qualify, decide what may be sent on my behalf, an
 - In the observed enabled search, the preview showed zero excellent matches. Runs reported no applications sent by Auto Apply yet and displayed 2 PM as the next run.
 - No actual run was observed. The display establishes neither execution nor the cause of any zero count. The scheduling logic, matching formula, submission mechanism and outcomes are unknown. The observed time and windows are examples, with no defaults decided for AspirantsForYou.
 
-### Proposed decisions to review before development
+### Decisions to review before any live version
 
 1. **Choose the jobs.** Reuse a saved search and filters. Make included and excluded keywords, match threshold and eligibility rules explicit. Explain why a preview result qualifies or is excluded. Label preview and run date windows separately.
 2. **Choose what to send.** Select the resume version and tailoring mode. Show the information that would leave the device, the recipient and the applicable sending permissions. Require evidence for claims. Route missing facts and declarations to the applicant.

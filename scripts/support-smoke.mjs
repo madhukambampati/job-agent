@@ -13,7 +13,7 @@ try {
     if (attempt >= 30) throw new Error('Preview failed to start.');
     await new Promise(resolve => setTimeout(resolve,100));
   }
-  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
   const page = await browser.newPage();
   page.setDefaultTimeout(12000);
   const errors = [], requests = [];

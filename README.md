@@ -2,7 +2,7 @@
 
 [Jobs](https://job-agent.madhukambampatiqat.workers.dev/) · [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) · [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/)
 
-**Local 0.6.41** · [Sandbox checklist](PILOT_CHECKLIST.md) · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
+**Local 0.6.44** · [Auto Apply limits](AUTO_APPLY_GAPS.md) · [Offline Auto Apply practice](AUTO_APPLY_SIMULATION.md) · [Sandbox checklist](PILOT_CHECKLIST.md) · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
 
 **Your Career. Zero Cost.**
 

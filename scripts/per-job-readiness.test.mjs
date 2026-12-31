@@ -120,6 +120,8 @@ test('static review blocks stale extension metadata, page references and mixed w
     await assert.rejects(auditArtifact(folder),pattern);
     await write(path,before);
   };
+  await change('assets/index-sample.js',s=>s+'document.getElementById("offline-auto-apply-v1")',/simulation/);
+  await change('apply/index.html',s=>s+'<main id="offline-auto-apply-v1"></main>',/simulation/);
   await change('_headers',s=>s.replace('greenhouse-worker-sample','greenhouse-worker-wrong'),/public reader/);
   await change('assets/index-sample.js',()=>'import("./apply-missing.js")',/referenced script/);
   await change('apply/index.html',s=>s.replace('index-sample.js','index-missing.js'),/referenced script/);

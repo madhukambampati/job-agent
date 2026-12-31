@@ -8,3 +8,6 @@ test-results/
 extension/generated/
 .wrangler/
 .dev.vars*
+
+# Offline-only practice build. Never copy into dist/.
+practice-local/

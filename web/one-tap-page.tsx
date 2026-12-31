@@ -56,7 +56,7 @@ const spots={jobs:'jobs',companies:'jobs',applications:'applications',applied:'a
 const spotNow=()=>{const spot=location.hash.slice(1);return Object.hasOwn(spots,spot)?spot:'';};
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
-const note=job=>job.attempted?'A check appeared after Submit. Look for a receipt before taking any further action. Automatic retry is blocked.':job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
+const note=job=>job.attempted?'A check appeared after Submit. Look for a receipt before taking any further action. Automatic retry is blocked.':job.stopped?'Auto-apply was changed or stopped before this was sent. Nothing was submitted. Open the form if you still want to apply.':job.laptop?onLaptop[job.state]??help[job.state]:help[job.state];
 
 
 

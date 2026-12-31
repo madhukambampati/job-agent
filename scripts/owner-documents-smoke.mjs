@@ -13,7 +13,7 @@ const upload='<fieldset><legend>Cover letter*</legend><input type="file" name="c
 const text='<div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title">Cover Letter</label><textarea name="coverLetter" required></textarea></div>';
 const reasons=[];
 const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
-  args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
+  args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
 async function exercise(scenario) {
   const file=scenario!=='text';
   const input={...request,resume,cover,url:file?greenhouse.url:ashby.url};

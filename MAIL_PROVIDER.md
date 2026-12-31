@@ -1,5 +1,15 @@
 # Optional Outlook import
 
+## 0.6.43 · Consent and import integrity
+
+A callback fragment is single-use and expires after 30 seconds, including time when popup timers cannot run. The sign-in and subsequent message-selection windows each last at most three minutes. A clock earlier than the window start cancels that operation. Each provider request must finish within 12 seconds, including reading the stream and any suspension. Each read phase remains bounded by 90 seconds. Late results are discarded. The worker snapshots the chosen positions before asynchronously reading their bodies. A fresh import of an already saved message must preserve the existing message and application link.
+
+Only synthetic provider responses have been tested. This is a user-initiated import. It does not send email, poll continuously or authorize a job submission.
+
+## 0.6.42 · Bounded reads
+
+A blocked popup clears both address and consent. Each header scan and selected message read has its own 90-second limit. The worker counts time spent waiting for work and parsing MIME. The page checks elapsed time again before displaying results if its timers were suspended. A timeout, clock rollback or expired grant discards the batch. The worker does not refresh the grant. Outlook remains disabled in the normal build.
+
 The standard build supports local email import without a mailbox connection. The Outlook adapter is **off by default**. It has only been exercised with synthetic fixtures. No account, credential, mailbox access or live provider test is bundled.
 
 ## Applicant flow when enabled

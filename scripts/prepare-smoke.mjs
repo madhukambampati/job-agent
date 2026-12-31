@@ -19,7 +19,7 @@ try {
     channel:'chromium',
     executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
     ignoreDefaultArgs:['--disable-extensions'],
-    args:['--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except=' + directory, '--load-extension=' + directory],
+    args:['--no-proxy-server','--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except=' + directory, '--load-extension=' + directory],
   });
   context.setDefaultTimeout(8_000);
   await context.route(/^https?:/, route => {

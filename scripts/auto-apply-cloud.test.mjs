@@ -22,7 +22,7 @@ function service(boards,step=()=>({state:'unavailable'})) {
   const call=async(path,body)=>{const reply=await queue.fetch(new Request('https://site.example/cloud/'+path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)}));return {status:reply.status,...await reply.json()};};
   // Brings the planned times forward instead of waiting for them.
   const run=async times=>{for(let i=0;i<times;i++){const auto=data.get('auto');if(auto)data.set('auto',{...auto,due:Date.now()});state.alarm=null;await queue.alarm();}};
-  return {data,state,forms,reads,call,run,boards};
+  return {data,state,forms,reads,call,run,boards,queue};
 }
 
 test('auto-apply matches software testing jobs in Canada only',()=>{
@@ -91,4 +91,137 @@ test('many companies are checked in short steps',async()=>{
   await s.call('auto',{on:true,...rules,companies:many,perDay:1,...person});
   await s.run(1);assert.equal(s.reads.length,4);assert.equal((await s.call('jobs')).jobs.length,0);
   await s.run(2);assert.equal(s.reads.length,9);assert.equal((await s.call('jobs')).jobs.length,1);assert.equal((await s.call('auto')).next.length,8);
+});
+
+// Only in-memory storage, a stubbed board, and a stubbed prepare/submit
+// boundary. Nothing below can open an employer page or schedule a real job.
+async function autoFixture() {
+  const s=service({a:[posting(1)],b:[]});
+  await s.call('auto',{on:true,...rules,...person});
+  await s.run(1);
+  const [job]=await s.queue.list();
+  assert.equal(job.state,'queued');
+  const calls=[];
+  s.queue.run=async phase=>{calls.push(phase);return {result:{state:'ready'}};};
+  return {...s,job,calls};
+}
+const controls={
+  pause:s=>s.call('auto/pause',{paused:true}),
+  stop:s=>s.call('auto',{on:false}),
+  update:s=>s.call('auto',{on:true,update:true,...rules,...person,places:['Vancouver']}),
+  async resume(s){await controls.pause(s);return s.call('auto/pause',{paused:false});},
+  async restart(s){await controls.stop(s);return s.call('auto',{on:true,...rules,...person});},
+};
+for(const [name,control] of Object.entries(controls)){
+  test('an owner '+name+' during automatic preparation invalidates that job before dispatch',async()=>{
+    const s=await autoFixture();
+    const run=s.queue.run;
+    s.queue.run=async phase=>{
+      if(phase==='prepare')await control(s);
+      return run(phase);
+    };
+    await s.queue.apply(s.job);
+    assert.deepEqual(s.calls,['prepare']);
+    assert.equal(s.data.has('sent:'+s.job.key),false);
+    assert.equal(s.data.has('data:'+s.job.id),false);
+    assert.notEqual(s.data.get('job:'+s.job.id)?.state,'queued');
+  });
+}
+test('obsolete queued work cannot start browser preparation, including unversioned jobs',async()=>{
+  for(const legacy of [true,false]){
+    const s=await autoFixture();
+    if(legacy)delete s.job.autoRevision;
+    else await controls.update(s);
+    await s.queue.apply(s.job);
+    assert.deepEqual(s.calls,[]);
+    assert.equal(s.data.has('sent:'+s.job.key),false);
+    assert.equal(s.data.has('data:'+s.job.id),false);
+  }
+});
+test('a busy result after a stop cannot put the job back in the queue',async()=>{
+  const s=await autoFixture();
+  s.queue.run=async()=>{await controls.stop(s);return {busy:31};};
+  assert.equal(await s.queue.apply(s.job),0);
+  assert.equal(s.data.has('data:'+s.job.id),false);
+  assert.notEqual(s.data.get('job:'+s.job.id)?.state,'queued');
+});
+test('stopping during the pre-dispatch reservation blocks submit and clears only the unused reservation',async()=>{
+  const s=await autoFixture();
+  const storage=s.queue.storage,put=storage.put;
+  storage.put=async(k,v)=>{
+    await put(k,v);
+    if(typeof k==='object' && k['sent:'+s.job.key])await controls.stop(s);
+  };
+  await s.queue.apply(s.job);
+  assert.deepEqual(s.calls,['prepare']);
+  assert.equal(s.data.has('sent:'+s.job.key),false);
+  assert.equal(s.data.get('job:'+s.job.id).stopped,true,'the record says why, instead of blaming the form');
+  assert.equal(s.data.has('data:'+s.job.id),false);
+});
+test('once dispatch starts, stopping preserves a matching receipt or an uncertain attempt without replay',async()=>{
+  for(const confirmed of [true,false]){
+    const s=await autoFixture();
+    const run=s.queue.run;
+    s.queue.run=async(phase,data)=>{
+      await run(phase);
+      if(phase==='prepare')return {result:{state:'ready'}};
+      await controls.stop(s);
+      if(!confirmed)throw Error('Synthetic lost response');
+      return {result:{state:'submitted',confirmation:{provider:data.provider,url:data.url}}};
+    };
+    await s.queue.apply(s.job);
+    assert.deepEqual(s.calls,['prepare','submit']);
+    assert.equal(s.data.get('job:'+s.job.id).state,confirmed?'submitted':'unconfirmed');
+    assert.equal(s.data.has('sent:'+s.job.key),true);
+    assert.equal(s.data.has('data:'+s.job.id),false);
+    assert.equal((await s.call('jobs',{...person,url:s.job.url,title:s.job.title,company:s.job.company,canada:true})).status,409);
+  }
+});
+test('a plan from before revision binding stays paused until an explicit owner resume',async()=>{
+  const s=service({a:[posting(1)],b:[]});
+  await s.call('auto',{on:true,...rules,...person});
+  delete s.data.get('auto').revision;
+  assert.equal((await s.call('auto')).paused,true);
+  await s.run(1);
+  assert.equal(s.reads.length,0);
+  const update=await controls.update(s);
+  assert.equal(update.paused,true);
+  await s.run(1);
+  assert.equal(s.reads.length,0);
+  assert.equal((await s.call('auto/pause',{paused:false})).paused,false);
+  await s.run(1);
+  assert.equal(s.reads.length,2);
+});
+test('a completed board scan cannot overwrite a replacement plan even when due times collide',async()=>{
+  const s=service({a:[posting(1)],b:[]});
+  await s.call('auto',{on:true,...rules,...person});
+  const check=s.queue.check.bind(s.queue);
+  s.queue.check=async(...args)=>{
+    const previous=s.data.get('auto').due;
+    const result=await check(...args);
+    await controls.update(s);
+    s.data.get('auto').due=previous;
+    return result;
+  };
+  await s.run(1);
+  assert.deepEqual(s.data.get('auto').places,['Vancouver']);
+  assert.equal((await s.queue.list()).length,0);
+  assert.deepEqual(s.data.get('auto:found'),[]);
+});
+
+test('saving changed settings releases waiting jobs to the new plan instead of losing them',async()=>{
+  const s=service({a:[posting(1)],b:[posting(2,'SDET')]},source=>source.includes('submitForm')
+    ? {state:'submitted',confirmation:{provider:'greenhouse',url:source.match(/"url":"([^"]+)"/)?.[1]}} : {state:'ready'});
+  await s.call('auto',{on:true,...rules,...person});await s.run(1);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['queued','queued']);
+  const old=s.data.get('auto').revision;
+  await s.call('auto',{on:true,update:true,...rules,perDay:2,...person,person:{...person.person,email:'new@example.com'}});
+  assert.notEqual(s.data.get('auto').revision,old);assert.equal(s.forms.length,0);
+  assert.equal((await s.call('jobs')).jobs.length,0,'nothing prepared under the old settings stays in line');
+  assert.ok(![...s.data.keys()].some(key=>/^(?:data|tried|sent):/.test(key)),'old details and unused slots are gone');
+  await s.run(1);
+  assert.equal([...s.data].filter(([key,value])=>key.startsWith('data:')&&value.person.email==='new@example.com').length,2);
+  await s.run(2);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['submitted','submitted']);
+  assert.equal(s.forms.length,4,'one preparation and one submit for each job');
 });

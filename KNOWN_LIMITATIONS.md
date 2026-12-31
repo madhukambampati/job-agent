@@ -1,5 +1,19 @@
 # Known limitations
 
+## 0.6.44 · Local only
+
+An automatic job that is already being prepared when the owner changes, pauses or stops the plan is not sent and is not chosen again. It moves to **Needs you** with the reason. Waiting jobs are released. All 0.6.43 limits below still apply.
+
+## 0.6.43 · Local only
+
+The pilot web client and employer host must upgrade together. Legacy ready offers and unlabelled uploads cannot proceed. Stop older ledger writers, migrate a consistent copy and resolve old pending attempts without resending. A dispatch claim is necessary for a new receipt, but only the employer can establish provider acceptance. An existing legacy owner plan without a revision will appear paused if this code is later released. An issued request cannot be recalled.
+
+Real provider behavior, sandbox eligibility, popup isolation on target browsers, administrator consent, hosted timing and cross-channel deduplication remain unverified. Both public pilots are disabled. See [validation gates](PILOT_CHECKLIST.md) and [Auto Apply gaps](AUTO_APPLY_GAPS.md).
+
+## 0.6.42 · Local only
+
+[Auto Apply practice](AUTO_APPLY_SIMULATION.md) accepts no real profiles or live job feeds. State is memory-only and advances on demand. Its mock attempts and messages have no production meaning. Ordinary ATS links remain manual. Direct employer submission and Outlook remain disabled until separately authorized pilots pass. No changes to private owner access.
+
 ## 0.6.41 · Pilot gates
 
 - Both public integrations remain disabled. A hidden requisition or different sandbox API host cannot pass the pinned anonymous Lever metadata check. An allowed employer needs independent identity and consent checks compatible with credential-free requests.

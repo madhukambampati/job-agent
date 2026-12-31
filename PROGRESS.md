@@ -2,6 +2,34 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.44 local only, on `a1cd386` restored from the verified handoff bundle.
+
+- **Fixed** lost automatic jobs after a settings save in the private owner queue. See [the changelog](CHANGELOG.md). The new test failed before the change. Revision checks, reservations and receipts are unchanged.
+- **Closed** two test gaps. Browser suites could reach real hosts through preconnects and popups, and the owner sign-in suite was in no package script.
+- **Verified** as recorded in [the test report](TEST_REPORT.md), including every browser suite. No hosted check, deployment, employer, mailbox or owner account was used.
+- **Next** owner decisions stay the same. Approve a release of the local work, then the separate [Lever and Outlook pilots](PILOT_CHECKLIST.md). Public Auto Apply stays deferred.
+
+## Previous local work
+
+December 31, 2026 UTC · 0.6.43 local only, isolated from the original checkout, on `c58a4db`.
+
+- **Completed** the Lever processing disclosure and changed-terms stop, dispatch evidence and migration safeguards, post-authorization receipt window check, and Outlook callback, request and selection protections.
+- **Fixed** a private owner pause/stop race using plan revisions. A pre-upgrade owner plan would remain paused until deliberate resumption. A request already issued cannot be recalled. Public Auto Apply remains [offline practice only](AUTO_APPLY_GAPS.md).
+- **Verified** 710/710 Node tests, TypeScript, nine targeted Chromium scripts, both local builds, ZIP and budget checks, and the repeated 347-file audit. See [evidence and scope](TEST_REPORT.md). No hosted test or deployment.
+- **Blocked** on separate [Lever and Outlook pilot authorizations](PILOT_CHECKLIST.md). Obtain independent administrative approval and controlled environments before external validation. No public employer or mailbox integration is enabled. No real receipt or Microsoft authorization is verified.
+
+## Previous local work
+
+December 30, 2026 · 0.6.42 local development from published `04d7392` in an isolated checkout.
+
+- **Completed** the [offline Auto Apply practice file](AUTO_APPLY_SIMULATION.md). It uses two sample resumes, 15 fictional listings, local scoring and drafting, explicit mock plan consent, a virtual schedule, caps, company holds, duplicate and resume checks, a simulated Tracker, categorized sample Inbox, and receipt recovery without retry.
+- **Fixed** the Lever host permission checks during long requests, synchronous shared dispatch claim, Outlook popup consent reset and worker read deadlines. The release check rejects the simulation UI in built website HTML or scripts.
+- **Decision** to keep live behavior separate. The fixture program cannot use actual jobs, profiles, accounts, storage, mail or submission services. Website Review queue stays draft-only. Existing per-job approvals, owner gates, limits, unverified reservations and manual fallback remain.
+- **Verification** passed TypeScript, 687 Node tests, 12 targeted Chromium scripts, static build, extension checksum, budget and repeated artifact audit. See [test scope](TEST_REPORT.md). No hosted checks run.
+- **Limits and next action** are the separate [employer and Outlook authorizations](PILOT_CHECKLIST.md). No live submission or mailbox read is verified. Keep both off until their independent pilots are authorized and validated. Live Auto Apply needs separate design and approval.
+
+## Previous release
+
 December 30, 2026 · 0.6.41 release checks for `careerkit/migration`. Auto Apply stays deferred.
 
 - **Completed.** Recheck host and receipt rights before ledger access and disclosure. Display verified evidence separately from Tracker write success. Keep the role, status and recovery controls readable on mobile. Allow an unsent external draft to reopen from Jobs and keep uncertain attempts on the history path. Use one build setting for Outlook UI, worker and callback generation.

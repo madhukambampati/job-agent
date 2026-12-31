@@ -1,13 +1,22 @@
 // Optional owner-only build. All identity, profile and browser traffic is
 // intercepted locally, and the browser cannot resolve external hosts.
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {build} from 'vite';
 import {PDFDocument} from 'pdf-lib';
 import {fixtureFeed,fixtureBrowser} from './one-tap-fixtures.mjs';
 import {chromium} from 'playwright';
 import worker,{ApplyQueue} from '../cloud/worker.mjs';
 
-const base='https://owner-site.example',dir=process.env.OWNER_TEST_BUILD||'dist';
+// The sign-in button exists only in a build with the owner switch on.
+const temporary=process.env.OWNER_TEST_BUILD ? null : await mkdtemp(join(tmpdir(),'aspirants-owner-'));
+if(temporary){
+  process.env.VITE_OWNER_SIGN_IN='true';
+  await build({logLevel:'error',build:{outDir:temporary,emptyOutDir:true}});
+}
+const base='https://owner-site.example',dir=process.env.OWNER_TEST_BUILD||temporary;
 const site=new URL(base);
 const {files}=fixtureFeed();
 const data=new Map(),requests=[],errors=[];
@@ -35,7 +44,7 @@ globalThis.fetch=async url=>{
   throw Error('Unexpected network request');
 };
 const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
-  args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
+  args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
 try {
   const {BROWSER,submits}=fixtureBrowser(browser);
   env.BROWSER=BROWSER;
@@ -228,4 +237,8 @@ try {
   assert.equal(submits.length,1);
   assert.deepEqual(errors,[]);
   console.log('Owner sign-in smoke passed. Wrong account, forged return, rate, expiry, capacity and unconfigured cases checked. One synthetic Greenhouse submission confirmed in Tracker.');
-} finally {globalThis.fetch=network;await browser.close();}
+} finally {
+  globalThis.fetch=network;
+  await browser.close();
+  if(temporary)await rm(temporary,{recursive:true,force:true});
+}

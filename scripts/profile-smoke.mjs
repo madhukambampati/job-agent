@@ -18,7 +18,7 @@ try {
     if(i>30) throw new Error('Profile preview failed to start.');
     await new Promise(resolve=>setTimeout(resolve,100));
   }
-  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
   const context=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block'});
   const page=await context.newPage();
   page.setDefaultTimeout(15000);

@@ -8,7 +8,7 @@ import {trackerEvidence} from '../web/lib/send-status.mjs';
 const job={sourceId:'test-101',company:'Example Workshop',title:'Test Analyst',applyUrl:'https://example.test/jobs/test-101'};
 const approval='TEST-WEB';
 const fields=['name','email','notice','start'];
-const good={version:2,job:job.sourceId,company:job.company,title:job.title,approval,step:'ready',fields};
+const good={version:2,job:job.sourceId,company:job.company,title:job.title,approval,step:'ready',processing:'employer-docx-v1',fields};
 const pack={title:job.title,company:job.company,sourceUrl:job.applyUrl,jobId:'review',baseId:'qa',template:'classic',
   at:new Date().toISOString(),resumeVersion:'QA',resumeText:'Fixture resume',letterText:'Fixture letter',answers:[],profile:{}};
 const profile={name:'Casey Example',email:'casey@example.test',notice:'Two weeks',city:'Private',authorization:'Withheld'};
@@ -28,8 +28,9 @@ test('allow only the exact published role, website permission and supported fact
     {url:'https://other.example.test'},{fields:[...fields,'citizenship']},{fields:[...fields,'consent']},
     {fields:[...fields,'verification']},{fields:[...fields,'email']},{fields:['name']},{step:'run'}])
     assert.throws(()=>parseCheck({...good,...patch},job,approval));
+  const {processing,...stopped}=good;
   for (const step of ['login','register','verification','questions','declaration','closed'])
-    assert.ok(parseCheck({...good,step},job,approval).stop);
+    assert.ok(parseCheck({...stopped,step},job,approval).stop);
 });
 test('only requested facts appear in the proposed application, without guessing missing answers',()=>{
   const proposed=suggestions(fields,profile,[{question:'When did you graduate?',value:'Do not reuse'}]);
@@ -175,4 +176,14 @@ test('an extension result cannot stand in for a pending employer or private serv
     assert.equal(update(row).matches,0);
     assert.equal(outstandingReview({...row,status:'Ready for review'}),false);
   }
+});
+
+test('a ready offer must declare recognized processing and cannot ask for extra Lever fields',()=>{
+  const {processing:ignored,...legacy}=good;
+  assert.throws(()=>parseCheck(legacy,job,approval));
+  const lever={...legacy,fields:['name','email','tel'],processing:'lever-comments-v1'};
+  assert.equal(parseCheck(lever,job,approval).processing,'lever-comments-v1');
+  for(const patch of [{processing:'unrecognized'},{processing:null},{processing:true},{step:'login'},
+    {fields:['name','email','notice']},{fields:['name','email','tel','city']}])
+    assert.throws(()=>parseCheck({...lever,...patch},job,approval));
 });

@@ -25,7 +25,7 @@ const fixtures=[
 const urls=fixtures.map(({name,path})=>'https://'+name+'.careerkit.test'+path);
 const browser=await chromium.launch({
   executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
-  args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND'],
+  args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND'],
 });
 const file=name=>({name:name+'.docx',type:'docx',bytes:Buffer.from('Synthetic '+name).toString('base64')});
 const profile={givenName:'Synthetic',city:'Ottawa',country:'Canada',answer:'4',resume:file('resume'),letter:file('cover')};

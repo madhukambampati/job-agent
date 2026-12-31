@@ -1,5 +1,23 @@
 # AspirantsForYou feature matrix
 
+## 0.6.43 · Local candidate
+
+| Area | Verified in synthetic tests | Still blocked |
+| --- | --- | --- |
+| Lever host | Processing disclosure, approved upload contract, stop and duplicate gates, ledger upgrade and bounded receipt recovery | Employer-controlled tenant, authorizations and independent provider receipt comparison |
+| Outlook | Callback expiry, scoped selection, timeout handling and repeat import preserving application links | Entra setup, tenant consent and controlled mailbox exercise |
+| Automatic work | Offline examples and private queue cancellation checks | No public scheduler or unattended authorization. A real approved per-job send remains separate from practice |
+
+[Independent pilot checklist](PILOT_CHECKLIST.md) · [Auto Apply gaps](AUTO_APPLY_GAPS.md)
+
+## 0.6.42 · Local candidate
+
+| Area | Locally exercised | Still excluded |
+| --- | --- | --- |
+| Auto Apply | [Interactive simulation](AUTO_APPLY_SIMULATION.md), saved plans, rules, sample clock, drafts, mock receipts, history and Inbox | Live jobs, real data, durable schedule and unattended sending |
+| Lever adapter | Revocation during intake, final dispatch claim, receipt recovery and duplicate guard using stubs | Public intake, ordinary Lever pages and real delivery |
+| Outlook | Consent reset, header and selected MIME deadlines, failure isolation with stubs | Entra grant, mailbox read and background sync |
+
 ## 0.6.39 · One job with explicit approval
 
 | Area | Local evidence and availability |

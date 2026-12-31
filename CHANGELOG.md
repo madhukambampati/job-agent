@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.44 · Local only
+
+- Fixed a 0.6.43 regression in the private owner queue. Saving changed settings stopped every waiting automatic job, blamed the employer's form and kept the job marked as tried, so it was never chosen again. Waiting jobs are now released to the new plan. Nothing prepared from old settings is sent.
+- Show why an automatic job was stopped after a pause, stop or settings change.
+- Blocked host lookup and proxies in all browser suites. Request interception alone let preconnects and popups leave for real employer and job board hosts.
+- Run the owner sign-in suite with the other browser suites. It builds its own temporary owner site.
+
+## 0.6.43 · Local only
+
+- Made the employer's handling of the resume and letter visible before approval. Added receipt lifetime, dispatch-claim and paused-upgrade checks for the optional Lever host.
+- Bounded delayed Outlook callback and provider reads, preserved selection consent and checked repeat imports against linked Inbox records.
+- Prevented stale private owner decisions from advancing after pause, stop or replacement. Documented the gap between offline practice and real applications. No public integration was activated.
+
+## 0.6.42 · Local only
+
+- Added the separate [offline Auto Apply rehearsal](AUTO_APPLY_SIMULATION.md) and checks excluding it from website releases.
+- Rechecked Lever host authorization at upload, reservation, dispatch and receipt release. Direct custom adapters now need a synchronous final dispatch claim.
+- Enforced Outlook read deadlines even when a tab is delayed. Clear address and consent if a popup cannot open.
+- Kept all public employer and Outlook connections disabled.
+
 ## 0.6.41
 
 - Restore document preparation on an unsent job board draft. Keep uncertain outcomes on the application history path.

@@ -197,17 +197,26 @@ try {
   assert.ok(await submit.isDisabled());
   await dialog.locator('.answer-review summary').click();
   await button('Include reviewed answers').click();
+  // Including contact details revokes the first approval and moves focus to
+  // the preview on the next frame. Wait for that handoff before reapproving.
+  // Never click the export button to poll for readiness.
+  const review=dialog.getByRole('region',{name:'Application preview'});
+  await review.getByText(contact.email,{exact:true}).waitFor();
+  await dialog.locator('[data-review-step="preview"]:focus').waitFor();
+  assert.ok(!await accurate.isChecked());
   assert.ok(await submit.isDisabled());
   await accurate.check();
-  assert.ok(await submit.isEnabled());
+  await submit.and(page.locator(':enabled')).waitFor({timeout:5000});
+  assert.ok(await accurate.isChecked() && await submit.isEnabled());
   await dialog.getByLabel('Cover letter').fill('Reviewed test letter');
+  assert.ok(!await accurate.isChecked());
   assert.ok(await submit.isDisabled());
   await accurate.check();
   assert.deepEqual(await tracker(),[]);
   const paired=button('Open review in extension');
-  await paired.waitFor();
-  assert.ok(await paired.isEnabled());
-  const preview=await dialog.getByRole('region',{name:'Application preview'}).textContent();
+  await paired.and(page.locator(':enabled')).waitFor({timeout:5000});
+  assert.ok(await accurate.isChecked() && await paired.isEnabled());
+  const preview=await review.textContent();
   assert.ok(preview.includes(contact.email) && !preview.includes(marker));
   const downloads=[];
   page.on('download',()=>downloads.push('file'));

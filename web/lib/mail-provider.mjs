@@ -7,6 +7,11 @@ export const graphMe='https://graph.microsoft.com/v1.0/me';
 export const callbackPath='/mail-provider-return/';
 const scopes='https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.Read';
 const deadline=180000;
+function currentWindow(saved) {
+  const now=Date.now();
+  return saved && now>=saved.issuedAt && now-saved.issuedAt<deadline;
+}
+export const mailReadMs=90_000;
 export const messages=Object.freeze({
   consent:'Allow one read and choose a folder, time range and expected email address.',
   denied:'Microsoft sign-in was cancelled or denied. No messages imported.',
@@ -51,7 +56,7 @@ export async function beginMail(config,selection) {
     prompt:'select_account',scope:scopes,state,code_challenge_method:'S256',code_challenge:encode([...new Uint8Array(digest)]),
   });
   const login=Object.freeze({url:authorizeEndpoint+'?'+args});
-  pending.set(login,{config,account,folder,days,count,verifier,state,expires:Date.now()+deadline});
+  pending.set(login,{config,account,folder,days,count,verifier,state,issuedAt:Date.now()});
   return login;
 }
 
@@ -65,12 +70,24 @@ function readGrant(fragment,state) {
   return fields.get('code');
 }
 
-async function request(url,options,mime=false) {
+async function request(url,options,remaining,mime=false) {
   const limit=mime ? MAX_MESSAGE_BYTES : 32768;
-  const signal=AbortSignal.timeout(12000);
-  try {
+  // AbortSignal.timeout counts active time only. If a tab or worker was
+  // suspended, never accept a late response just because its timer paused.
+  const started=Date.now(),budget=Math.min(12000,remaining);
+  const signal=AbortSignal.timeout(budget);
+  const expired=()=>{
+    const elapsed=Date.now()-started;
+    return signal.aborted || elapsed<0 || elapsed>=budget;
+  };
+  let bytes;
+  async function readResponse() {
     const response=await fetch(url,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store',
       referrerPolicy:'no-referrer',mode:'cors'});
+    if (expired()) {
+      await response.body?.cancel();
+      stop('timeout');
+    }
     const type=response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase();
     if (response.status!==200 || response.redirected || response.url!==url || !response.body ||
         !(mime ? ['text/plain','message/rfc822','application/octet-stream'].includes(type) : type==='application/json')) {
@@ -88,11 +105,13 @@ async function request(url,options,mime=false) {
       if (mime) return null;
       stop();
     }
-    const reader=response.body.getReader(), bytes=new Uint8Array(limit);
+    const reader=response.body.getReader();
+    bytes=new Uint8Array(limit);
     let size=0;
     try {
       for (;;) {
         const {done,value}=await reader.read();
+        if (expired()) stop('timeout');
         if (done) break;
         if (size+value.length>limit) {
           if (mime) return null;
@@ -104,9 +123,19 @@ async function request(url,options,mime=false) {
     if (mime) return size ? bytes.slice(0,size) : null;
     try {return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)));}
     catch {stop();}
+  }
+  try {
+    const data=await readResponse();
+    if (expired()) {
+      if (mime) data?.fill(0);
+      stop('timeout');
+    }
+    return data;
   } catch (error) {
-    if (signal.aborted) stop('timeout');
+    if (expired()) stop('timeout');
     stop(errorCode(error));
+  } finally {
+    bytes?.fill(0);
   }
 }
 
@@ -121,12 +150,22 @@ function bearer(result,requestedAt) {
     expires:requestedAt+Math.min(result.expires_in,3600)*1000};
 }
 
-// A grant can expire before the selection window ends. Do not start a new
-// page or message read after expiry, refresh access, or silently sign in.
-async function graph(url,grant,mime=false) {
-  if(Date.now()>=grant.expires) stop('expired');
-  const data=await request(url,{headers:grant.headers},mime);
-  if(Date.now()>=grant.expires) stop('expired');
+// Page timers can be delayed by tab suspension. Count time in the worker
+// queue against the same 90 seconds and fail closed on clock rollback.
+function remainingReadMs(startedAt,grant) {
+  const now=Date.now();
+  if (!Number.isSafeInteger(startedAt) || now<startedAt || now-startedAt>=mailReadMs) stop('timeout');
+  if (grant && now>=grant.expires) stop('expired');
+  return mailReadMs-(now-startedAt);
+}
+
+async function graph(url,grant,startedAt,mime=false) {
+  const data=await request(url,{headers:grant.headers},remainingReadMs(startedAt,grant),mime);
+  try {remainingReadMs(startedAt,grant);}
+  catch(error) {
+    if (mime) data?.fill(0);
+    throw error;
+  }
   return data;
 }
 
@@ -147,17 +186,17 @@ function continuation(url,root,query) {
 // Exactly one sign-in and header scan per in-memory challenge. Only display
 // text and received times are exposed. Opaque item IDs stay in the worker.
 
-export async function collectMail(login,fragment) {
+export async function collectMail(login,fragment,startedAt=Date.now()) {
   const saved=pending.get(login);
   pending.delete(login);
-  if (!saved || Date.now()>=saved.expires) stop('state');
+  if (!currentWindow(saved)) stop('state');
   const {config,verifier,account,folder,days,state,count}=saved;
   const code=readGrant(fragment,state);
   const body=new URLSearchParams({client_id:config.client,redirect_uri:config.redirect,
     grant_type:'authorization_code',code_verifier:verifier,scope:scopes,code});
   const requestedAt=Date.now();
-  const grant=bearer(await request(tokenEndpoint,{method:'POST',body}),requestedAt);
-  const me=await graph(graphMe+'?$select=id,mail,userPrincipalName',grant);
+  const grant=bearer(await request(tokenEndpoint,{method:'POST',body},remainingReadMs(startedAt)),requestedAt);
+  const me=await graph(graphMe+'?$select=id,mail,userPrincipalName',grant,startedAt);
   if (typeof me?.id!=='string' || !/^[a-z0-9-]{8,128}$/i.test(me.id) ||
       ![me.mail,me.userPrincipalName].some(v=>accountKey(v)===account)) stop('account');
   const now=Date.now(),cutoff=now-days*86400000;
@@ -169,7 +208,7 @@ export async function collectMail(login,fragment) {
   let page=root+'?'+query, last=now, more=false;
   while(page && visited.size<3 && ids.size+10<=count && !visited.has(page)){
     visited.add(page);
-    const index=await graph(page,grant);
+    const index=await graph(page,grant,startedAt);
     if (!Array.isArray(index?.value)||index.value.length>10) stop();
     for(const item of index.value){
       const time=typeof item?.receivedDateTime==='string'?Date.parse(item.receivedDateTime):NaN;
@@ -195,24 +234,28 @@ export async function collectMail(login,fragment) {
     more=!!index['@odata.nextLink'];
     page=continuation(index['@odata.nextLink'],root,query);
   }
+  remainingReadMs(startedAt,grant);
   const result={previews,more,skipped:ids.size-previews.length};
-  if (choices.length) selections.set(result,{grant,root,choices,expires:Date.now()+deadline});
+  if (choices.length) selections.set(result,{grant,root,choices,issuedAt:Date.now()});
   return result;
 }
 
 // Consume one explicit selection of up to ten unique positions in the
 // worker's list. Nothing from the UI can supply an item ID or URL.
-export async function collectSelected(list,indexes) {
+export async function collectSelected(list,indexes,startedAt=Date.now()) {
   const saved=selections.get(list);
   selections.delete(list);
-  if(!saved || Date.now()>=saved.expires)stop('state');
+  if (!currentWindow(saved)) stop('state');
   const {grant,root,choices}=saved;
-  if(!Array.isArray(indexes)||!indexes.length||indexes.length>10||new Set(indexes).size!==indexes.length||
-      !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<choices.length))stop('consent');
+  if(!Array.isArray(indexes)||!indexes.length||indexes.length>10)stop('consent');
+  // The authorized set cannot grow or change while earlier reads are pending.
+  const approved=Array.from(indexes);
+  if(approved.length!==indexes.length||new Set(approved).size!==approved.length||
+      !approved.every(n=>Number.isSafeInteger(n)&&n>=0&&n<choices.length))stop('consent');
   const items=[];
-  for (const index of indexes) {
+  for (const index of approved) {
     const selected=choices[index];
-    const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,true);
+    const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,startedAt,true);
     if (!bytes) continue;
     // Keep raw headers, HTML, attachments and discarded parts in this
     // short-lived worker. Only local text previews reach the page.
@@ -222,5 +265,7 @@ export async function collectSelected(list,indexes) {
     } catch { /* Include malformed or unsupported messages in the skipped count. */ }
     finally { bytes.fill(0); }
   }
-  return {items,skipped:indexes.length-items.length,more:list.more};
+  // MIME parsing is asynchronous. Discard the whole batch if time ran out.
+  remainingReadMs(startedAt,grant);
+  return {items,skipped:approved.length-items.length,more:list.more};
 }

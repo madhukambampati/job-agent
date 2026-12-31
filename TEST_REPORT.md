@@ -1,5 +1,56 @@
 # AspirantsForYou · Application verification
 
+## 0.6.44 · Local synthetic checks, December 31, 2026 UTC
+
+Separate container and worktree, restored from the 0.6.43 bundle at `a1cd386` after matching its checksums and full commit. Node 24.24.0, existing locked dependencies, synthetic data only. No push, deployment, credentials, real applications or mail.
+
+| Check | Result |
+| --- | --- |
+| 0.6.43 as received | 710/710 Node tests, type check and build passed. All 39 browser suites passed. Two needed the right setup. `laptop` had met another suite on port 4173 and passed alone. `owner-login` needs an owner build and passed with one. |
+| Settings regression | The new test in `scripts/auto-apply-cloud.test.mjs` failed on the 0.6.43 worker and passed after the fix. It checks that a settings save releases waiting jobs, removes old details and submits each job once with the new details. |
+| Final Node, type check and build | 713/713. Zero failures, cancellations or skips. Type check, extension checksum and asset budgets passed. |
+| Final browser suites | 39/39, including both groups that could not start Chromium for the 0.6.41 handoff. `one-tap` now checks the wording for a stopped job. |
+| Browser isolation | Chromium with the shared flags could not resolve Greenhouse, Ashby or the production site. Before the change, `cloud-form` and `autopilot` tried to connect to real Greenhouse, Ashby, hCaptcha and Workday hosts. A sandbox proxy refused them. |
+| Static release audit | Passed with zero public employers and Outlook off. Artifact `c87f30556855d9c481ea76cb93e09ef5ce800be9f46d700df904e1525a3df281`. |
+
+These are fixtures. Hosted CI for this commit, live owner access, employer acceptance and Microsoft consent remain unverified.
+
+## 0.6.43 · Local synthetic checks, December 31, 2026 UTC
+
+Isolated worktree at `c58a4db2be6afc4e2b6a1af6fce178cf7e9f822c`, Node 24.22.3 and existing dependencies. No dependency install or feed refresh. Builds consumed the existing static snapshot. Application, owner and mailbox inputs were synthetic. No real credentials, grants, applications or mail.
+
+| Check | Result |
+| --- | --- |
+| Baseline and final `npm test` | 687/687 before, 710/710 after. Zero failures, cancellations and skips. |
+| Focused Node reruns | Lever intake, store and single delivery 53/53. Outlook, Inbox and folder 59/59. Private queue and cloud 46/46. These overlap the 710 tests. |
+| Type and package | `npm run typecheck` passed. `npm run build` passed for both loopback and offline production-mode settings including ZIP checksum and asset budgets. Used `WORKERS_CI=1 WORKERS_CI_BRANCH=careerkit/migration` for local origin selection only. |
+| Static release check | `node scripts/per-job-readiness.mjs --release --json` found 347 files, zero published or matching employers, zero active website grants and Outlook off. Recheck with `--expect-sha256` matched artifact `1408167265da2f4b7b34ccf8e44bb8ec7bc2a61057e63d6da36e6b05c56cef6d`. |
+| Chromium · partner-export | 17 single-application cases in a fixture build, plus website form and extension export/import. A changed processor yielded two GETs, zero upload POSTs, zero file scans and zero dispatches. The Lever cases use a real local SQLite ledger with stubbed provider and policies. Wrong, lost and later recovered receipts test the Tracker boundary. |
+| Chromium · mail-provider, inbox, inbox-folder, tracker | Stubbed popup, identity and message endpoints. A second import with fresh consent kept one linked item and left Tracker unchanged. Covered cancellation, 401/403/429 handling, local imports, manual links, backup, deletion, private data checks and handoff states. The last three scripts use local loopback fixtures. |
+| Chromium · owner-documents, cloud-form, dispatch | Mock portal forms, challenge stops and operator-controlled ZIP fixtures only. Pause and restart behavior of the Worker was tested separately with an in-memory service in Node. |
+| Chromium · `npm run test:simulation` | File-only demo `32c88311bf6e0ab1a934ef4cc2c566bb1f7169eb98d583e8939a1469f2d7c765` passed review, virtual time, caps, missing answers, mock receipt recovery, no resend, pause, automatic simulation consent and reset. Checked widths 320, 390, 768, 1280 and 1366 in dark and light layouts. No non-file request or storage write observed. |
+
+**Repeat-run finding.** After one passing run, another partner test passed all 17 single-application cases but saw a disabled export button immediately after reapproval. The test had no synchronization with the preview handoff. It now waits for preview focus and the included email, explicitly checks that inclusion and editing each reset consent, and observes enabled state with a five-second bound. No product gate changed. The final complete script and three extra isolated approval probes passed. The exact cause of the intermittent observation was not independently established.
+
+These nine targeted Chromium scripts do not cover all workflows, browsers or devices. Hosted CI, provider acceptance, independent authorization, live transport, Microsoft consent, real mailbox behavior and automated delivery remain unverified. The manual and unverified paths remain necessary. See the [pilot gates](PILOT_CHECKLIST.md).
+
+## 0.6.42 · Local synthetic checks, December 30, 2026
+
+A detached full checkout at `04d7392` used Node 24.22.3 and installed project dependencies. No feed refresh, employer contact, mailbox account, production access, permission grant or deployment. The static build used the existing release snapshot. All application scenarios used fixtures.
+
+| Check | Result |
+| --- | --- |
+| Baseline and final `npm test` | 662/662 before. 687/687 after. Zero failures, cancellations and skips. The final total includes 17 simulation tests. |
+| TypeScript and builds | `npm run typecheck` passed. Local and production-mode `npm run build` passed with ZIP and budget checks. The latter used WORKERS_CI=1 and WORKERS_CI_BRANCH=careerkit/migration for local origin selection only. No hosted build command ran. |
+| Static verification | `node scripts/per-job-readiness.mjs --release --json` checked 347 files. Rechecking the digest with `--expect-sha256` matched. No active public delivery grants, employers or Outlook. SHA-256 `eda98c53be4cd9e83a48fea47c4d2bf7e56beaa335198caee55e70168562ca97`. |
+| Simulation | `npm run test:simulation` passed in Chromium. Run only by explicit actions. Two QA attempts, one lookup and two mock receipts. An unmatched result stayed unverified. Five attempts, three receipts, one unknown, one rejection and two lookups at the cap. Subsequent slot approval after midnight succeeded. Two automatic development mocks stayed at two on rerun. |
+| Isolation | HTML SHA-256 `2187a0fa6ecad3a75c9e45d509e3bbc2140d9e355caad4d161a510d3a4cee4a0`. The practice UI stayed inactive outside file mode. No non-file request, popup, external link or Web Storage write observed. Checked for horizontal overflow at 320, 390, 768, 1280 and 1366 CSS pixels, light and dark layouts. |
+| Delivery and owner regressions | `dispatch`, `partner-export`, `owner-documents`, `cloud-form` passed. Partner workflow covered 16 single-application scenarios including lost response, wrong receipt, blocked storage, concurrent records and recovery. Synthetic forms, in-memory service and temporary fixture overrides only. |
+| Mail and existing website | `mail-provider`, `inbox-folder`, `inbox`, `review`, `tracker`, `autopilot`, `reset` passed. Intercepted Microsoft endpoints, selected synthetic MIME, delayed read and 401/403/429 stops, loopback pages and controlled files. Queue prepares drafts. |
+| Limits | Twelve targeted Chromium scripts including the practice runner. No exhaustive browser matrix, real device, hosted CI, sandbox tenant, provider receipt or Microsoft authorization. The existing release remains unchanged. |
+
+The named browser scripts above run as `node scripts/<name>-smoke.mjs`. The original saved-search selector failed in Chromium. Giving select controls explicit names fixed the issue. A legacy local port filter was unavailable on this kernel. The loopback cases ran under the project Chromium wrapper with external DNS disabled and Playwright request guards. Provider fixtures and the file rehearsal ran under the existing IP-blocking harness.
+
 ## 0.6.41 · Release checks, December 30, 2026
 
 The isolated release worktree includes the production refresh marker from `4587355`, the Inbox HTTP repair and the fixes below. The initial run exposed an external draft regression. The rebuilt round-three, direct-employer and owner Apply tests passed. Each of the 25 website scripts has a passing result across that run and the targeted reruns. The separate simulated owner sign-in test also passed.
