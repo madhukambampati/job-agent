@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.52. Ashby submit fix found on a real form.
+
+- **Fixed** the submit check in `cloud/form.mjs`. It accepts the one field panel directly beside Ashby's button. The shared Ashby fixture now has the real layout, and the old code fails on it.
+- **Tried** one real owner-authorized application. It was prepared correctly, Submit was pressed once, and the employer's image CAPTCHA stopped it. Nothing was confirmed as sent.
+- **Next** a confirmed real application.
+
+## 0.6.51
+
 December 31, 2026 UTC · 0.6.51. Job descriptions in the owner's Apply sheet.
 
 - **Added** the private `/cloud/posting` route in `cloud/posting.mjs`. It reads one Greenhouse or Ashby posting for the owner's review and stores nothing. The text cleaner moved to `web/lib/posting-text.mjs`, shared with the Greenhouse import.

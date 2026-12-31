@@ -1,11 +1,20 @@
 # AspirantsForYou · Application verification
 
+## 0.6.52 · December 31, 2026 UTC
+
+736/736 Node tests, type check, build, static release audit and all 40 browser suites passed.
+
+- The Apply flow ran on a local copy of this build and service, with one real Ashby posting and the owner's permission. The resume uploaded, all required fields were correct and Submit was pressed once. The employer's image CAPTCHA appeared, so the run stopped. **No real application is confirmed as received.**
+- Three public Ashby forms were checked. All place the Submit button beside the field panel. The corrected fixture fails on the old code and passes on the new code.
+- A real Greenhouse form was read with Submit off. It paused at a required data consent, as designed.
+- The deployed private service was not used. It accepts only the owner's paired device.
+
 ## 0.6.51 · December 31, 2026 UTC
 
 736/736 Node tests, type check, build, static release audit and all 40 browser suites passed.
 
 - The Apply flow ran on this build against two real public postings with Submit switched off. One Ashby description loaded and was used for the draft. No application was sent.
-- The dry run stopped at the Ashby file upload, because the test machine cannot reach that host. A real submission is still unverified.
+- The dry run stopped before the Ashby upload because a cover letter was included and that form has no field for one. A real submission is still unverified.
 - The direct employer suite timed out once while many suites shared the machine. It passed on a rerun without changes.
 - Chromium only.
 

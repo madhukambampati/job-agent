@@ -270,7 +270,9 @@ export async function submitForm(page, data, {interruption,postingPage,formStamp
   // A reload at the same URL can replace the prepared form. Only the form
   // we scanned has marked controls. Ashby may use a panel instead of a form.
   const destination = await button.evaluate((el,ashby) => {
-    const root = el.form || (ashby && el.closest('.ashby-application-form-container'));
+    // Ashby puts its button beside the one field panel, not inside it.
+    const panels = ashby && el.parentElement.querySelectorAll(':scope > .ashby-application-form-container');
+    const root = el.form || (ashby && (el.closest('.ashby-application-form-container') || (panels.length === 1 && panels[0])));
     if (!root || !root.querySelector('[data-afy]')) return '';
     const action = el.hasAttribute('formaction') ? el.formAction : el.form?.action;
     return action || location.href;

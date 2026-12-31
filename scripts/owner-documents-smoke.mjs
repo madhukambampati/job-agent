@@ -19,7 +19,7 @@ async function exercise(scenario) {
   const input={...request,resume,cover,url:file?greenhouse.url:ashby.url};
   const html=file?greenhouse.html({extra:scenario==='absent'?'':upload})
     .replace('<form ',scenario==='foreign'?'<form action="https://unrelated.example/test" ':'<form ')
-    :ashby.html().replace('<button class="ashby-application-form-submit-button"',text+'<button class="ashby-application-form-submit-button"');
+    :ashby.html().replace('</div><button class="ashby-application-form-submit-button"',text+'</div><button class="ashby-application-form-submit-button"');
   const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage(),writes=[];
   await context.route('**/*',route=>{
     const req=route.request();

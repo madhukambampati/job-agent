@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.52
+
+- Fixed 1-tap Apply for Ashby. On real Ashby forms the Submit button sits beside the fields, not inside their panel, so every prepared application stopped with "the form changed" before Submit was pressed.
+
 ## 0.6.51
 
 - On a connected device, Apply now loads the job description by itself. The sheet opens with a match score, an honestly tailored resume and a cover letter written for that posting. Before, jobs from company lists had only a title.

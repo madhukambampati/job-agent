@@ -1,5 +1,11 @@
 # Known limitations
 
+## 0.6.52
+
+- Ashby can show an image CAPTCHA after Submit. The service stops there and never tries to solve it. The applicant must finish that form on the employer's page.
+- A cover letter is sent only when the form has a field for one. Otherwise the application stops, and it can be approved again without the letter.
+- Some employers require consent to process personal data. The "privacy notices" option does not cover it, so the application pauses and asks.
+
 ## 0.6.51
 
 - The description loads only for Greenhouse and Ashby postings that are still public. The employer name in a letter can come from the job page address, such as "vClusterLabs". Check it before you approve.
