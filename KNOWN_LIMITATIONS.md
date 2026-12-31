@@ -8,7 +8,7 @@
 
 ## 0.6.51
 
-- The description loads only for Greenhouse and Ashby postings that are still public. The employer name in a letter can come from the job page address, such as "vClusterLabs". Check it before you approve.
+- The description loads only for Greenhouse and Ashby postings that are still public. The employer name in a letter can come from the job page address, such as "ExampleLabsInc". Check it before you approve.
 
 ## 0.6.50
 
