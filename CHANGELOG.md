@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.58
+
+- Apply asks fewer repeat questions. Approved details now also fill English and French contact labels, a combined city, province and country field, more wordings for start date and notice, and yearly pay when the saved answer names the same period.
+- Legal names, skills, experience and declarations are still asked. A different pay period or country is never filled from a saved answer.
+
 ## 0.6.57
 
 - Apply → Jobs now lists companies on supported forms that are hiring testers in Canada today, with their openings. Add one or all of them. Jobs already applied to are left out, and no company is added by itself.

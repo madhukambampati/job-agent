@@ -102,8 +102,8 @@ export function decideAnswers(fields, data) {
   const labels = [
     ['givenName',/^(?:first|given) name$|^prénom$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
     ['givenName',/^preferred (?:first )?name$/],
-    ['name',/^(?:full name|name|your full name|first and last name|nom complet)$/],
-    ['email',/^(?:email|e mail|courriel)(?: address)?$/],['tel',/^(?:phone|telephone|mobile|cell|téléphone)(?: number)?$/],
+    ['name',/^(?:(?:preferred )?full name|name|your full name|first (?:and )?last name|nom complet)$/],
+    ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel)$/],['tel',/^(?:phone|telephone|mobile|cell|téléphone)(?: number)?$/],
     ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],
@@ -111,6 +111,12 @@ export function decideAnswers(fields, data) {
     ['province',/^(?:state|province|state province|province state|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
     ['country',/^(?:what is your )?(?:current )?country(?: of residence)?$/],
   ];
+  // A bilingual contact label, such as "First name | Prénom", counts only when
+  // both halves name the same detail.
+  const contact = label => {
+    const keys = (label ?? '').split('|').map(part => labels.find(([,test]) => test.test(plain(part)))?.[0]);
+    return keys.length <= 2 && keys.every(key => key === keys[0]) ? keys[0] : undefined;
+  };
   // Another country in the wording means a saved answer about Canada is not an answer.
   const elsewhere = /\b(?:u\.?s\.?a?|united states|america|u\.?k|united kingdom|europe|european union|e\.?u|india|ireland|australia|germany|france|mexico|singapore)\b/i;
   // A composite declaration is never covered by a standalone fact or
@@ -137,7 +143,7 @@ export function decideAnswers(fields, data) {
     // A restricted Canadian permit is not evidence of the right to work
     // full time, for a named employer, or for every employer.
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled|permitted) to work in canada$/.test(plain(label))) return 'workCanada';
-    if (/^(?:do|will) you (?:currently |now or in the future )?(?:require|need) (?:immigration |visa |work permit |employment )?sponsorship (?:to work )?in canada$/.test(plain(label))) return 'sponsorship';
+    if (/^(?:do|will) you (?:currently |now or in the future )?(?:require|need) (?:immigration |visa |work permit |employment )?sponsorship (?:for (?:an )?employment visa(?: status)? )?(?:to work )?in canada$/.test(plain(label))) return 'sponsorship';
     if (data.canada===true && /^(?:do|will) you (?:require|need) sponsorship to work in the country you are applying in$/.test(plain(label))) return 'sponsorship';
     // "Authorized to work in Canada without sponsorship" is true only when the owner saved both facts.
     if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' && !elsewhere.test(label) && !/\b(?:citizen|permanent resident)\b/i.test(label) &&
@@ -155,11 +161,13 @@ export function decideAnswers(fields, data) {
     if (/^are you (?:at least (?:18|eighteen)(?: years (?:old|of age))?|(?:18|eighteen)(?: years (?:old|of age))? or (?:older|over))$/.test(plain(label))) return 'adult';
     // No implicit currency, hourly/annual conversion or weeks-to-days conversion.
     // Explicit units must appear in the approved text before we can reuse it.
-    const pay = phrase.replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|monthly|hour|month|year)\b/g,
-      text => plain(facts.salary).split(' ').includes(text.split(' ').at(-1)) ? '' : text).replace(/\s+/g,' ').trim();
-    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect)$/.test(pay)) return 'salary';
+    const unit = text => text.replace(/^(?:annual|annually|yearly)$/,'year').replace(/^(hour|month)ly$/,'$1');
+    const units = plain(facts.salary).split(' ').map(unit);
+    const pay = phrase.replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|yearly|monthly|hour|month|year)\b/g,
+      text => units.includes(unit(text.split(' ').at(-1))) ? '' : text).replace(/\s+/g,' ').trim();
+    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect|what are you looking for as a (?:base )?salary)$/.test(pay)) return 'salary';
     const notice = phrase.replace(/ (?:in )?(days?|weeks?|months?)$/, (text,unit) => plain(facts.start).split(' ').includes(unit) ? '' : text);
-    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:what is )?(?:your )?earliest (?:available )?start date|available to start)$/.test(notice)) return 'start';
+    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:what is )?(?:your )?earliest (?:available )?start date|available to start|(?:what is )?your availability to start(?: work)?|how much notice (?:would|do) you need to give(?: your current employer)?(?: before starting(?: in this role)?)?)$/.test(notice)) return 'start';
     return '';
   };
   const consent = label => /^(?:i (?:agree to|acknowledge|accept) (?:the )?(?:candidate |applicant )?privacy (?:policy|notice)|i (?:certify|confirm) (?:that )?(?:my answers|the information i provided) (?:are|is) (?:true and )?accurate)$/.test(plain(label));
@@ -178,7 +186,7 @@ export function decideAnswers(fields, data) {
     ...(field.options && {options:field.options.slice(0,80)})});
   for (const field of fields) {
     const label = plain(field.label), exact = saved.get(label);
-    const key = labels.find(([,test]) => test.test(label))?.[0] ??
+    const key = contact(field.label) ??
       (Object.hasOwn(named,field.name) && !label ? named[field.name] : '');
     // An option such as "Yes" is not a question. Saving an answer to it would leak into other forms.
     if (field.kind === 'radio' && !label) { unread ||= field.required; continue; }
@@ -200,7 +208,9 @@ export function decideAnswers(fields, data) {
     // A typed "where are you" question takes the saved place. A fixed list still goes to the applicant.
     const where = !key && exact === undefined && ['text','textarea'].includes(field.kind) &&
       /^(?:where are you (?:currently )?(?:located|based|living)|(?:what|which|in what|in which) city(?: (?:and )?(?:country|province|state))? (?:are you|do you) (?:currently )?(?:located|based|living|live|reside)(?: in)?)$/.test(label);
-    let value = where ? person.location : typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
+    const wherePlace = where || (!key && exact === undefined && ['text','textarea','combo'].includes(field.kind) &&
+      /^city (?:and )?(?:province|state|province state|state province) (?:and )?country$/.test(label) && person.city && person.province && person.country);
+    let value = wherePlace ? person.location : typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);
     if (fact==='salary' && value && (
       field.kind==='number' && ((field.minimum && Number(value)<Number(field.minimum)) || (field.maximum && Number(value)>Number(field.maximum))) ||
       field.options && !field.options.includes(value) ||
@@ -236,7 +246,7 @@ export function decideAnswers(fields, data) {
       else if (field.required) ask(field);
       continue;
     }
-    actions.push({n:field.n,kind:field.kind === 'combo' ? ['location','city'].includes(key) ? 'place' : 'combo' : 'text',value:value.trim(),
+    actions.push({n:field.n,kind:field.kind === 'combo' ? wherePlace || ['location','city'].includes(key) ? 'place' : 'combo' : 'text',value:value.trim(),
       label:field.label,required:field.required,...(/\b(?:salary|compensation|pay|wages?|salaire)\b/i.test(label)&&{checkPay:true})});
   }
   // An employer who asks about automated applications gets a person, not a script.

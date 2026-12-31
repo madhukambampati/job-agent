@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.58 · December 31, 2026 UTC
+
+741/741 Node tests, type check, build and all 40 browser suites passed.
+
+- The form reader was run against 25 public Greenhouse and Ashby testing jobs in Canada with synthetic details held on the test machine. Nothing was typed, uploaded or sent. Every form was read.
+- Required questions left for the applicant across those forms fell from 89 to 72. One question was filled because the test details also included the optional data consent.
+- This check covers reading only. **No real application is confirmed as received.**
+
 ## 0.6.57 · December 31, 2026 UTC
 
 740/740 Node tests, type check, build and all 40 browser suites passed.

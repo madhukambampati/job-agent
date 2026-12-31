@@ -90,3 +90,23 @@ test('answers for one employer reach only that employer',async()=>{
   await queue.autoQueue(data.get('auto'),[['maple','Maple'],['cedar','Cedar']].map(([board,company])=>({key:'greenhouse:'+board+':1',url:'u',title:'QA',company,canada:true})));
   assert.deepEqual(sent.map(item=>item.answers.length),[2,1]);assert.ok(sent.every(item=>!('employers' in item)));
 });
+
+test('approved details fill common wordings, and nothing close to them',async()=>{
+  const {decideAnswers}=await import('../extension/form-reader.mjs');
+  const person={givenName:'Alex',familyName:'Example',name:'Alex Example',email:'alex@example.com',tel:'4165550100',city:'Ottawa',province:'Ontario',country:'Canada',location:'Ottawa, Ontario, Canada'};
+  const facts={salary:'95000 CAD per year',start:'2 weeks',sponsorship:'No'};
+  const ask=(label,data={},kind='text')=>decideAnswers([{n:0,name:'q',label,kind,required:true}],{person,facts,...data});
+  for(const [label,value] of [['First & Last Name','Alex Example'],['Preferred Full Name','Alex Example'],['First Name | Prénom','Alex'],['Last Name | Nom de famille *','Example'],
+    ['Email | Adresse courriel','alex@example.com'],['Personal Email','alex@example.com'],['City, Province/State, Country','Ottawa, Ontario, Canada'],
+    ['What is your availability to start?','2 weeks'],['How much notice would you need to give your current employer before starting in this role?','2 weeks'],
+    ['What are your salary expectations (annually)?','95000 CAD per year'],['What are you looking for as a base salary?','95000 CAD per year']])
+    assert.equal(ask(label).actions[0]?.value,value,label);
+  for(const label of ['Legal Full Name','First Name | Nom de famille','Email | Prénom | Courriel','Work email of your manager','What are your salary expectations (hourly)?',
+    'What is your availability to start interviews?','Company, Province/State, Country']) assert.equal(ask(label).missing.length,1,label);
+  assert.equal(ask('City, Province/State, Country',{person:{...person,province:''}}).missing.length,1);
+  assert.equal(ask('City, Province/State, Country',{},'combo').actions[0].kind,'place');
+  assert.equal(ask('What are your salary expectations (annually)?',{facts:{salary:'95000'}}).missing.length,1);
+  const choice=label=>decideAnswers([{n:0,name:'q',label,kind:'radio',options:['Yes','No'],required:true}],{person,facts});
+  assert.deepEqual(choice('Will you now or in the future require sponsorship for employment visa status to work in Canada?').actions[0]?.picks,[1]);
+  assert.equal(choice('Will you now or in the future require sponsorship for employment visa status to work in the US?').missing.length,1);
+});

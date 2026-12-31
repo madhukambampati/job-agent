@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.58. Fewer repeat questions on employer forms.
+
+- **Changed** `decideAnswers` in `extension/form-reader.mjs`, shared by the private service and the extension.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.57
+
 December 31, 2026 UTC · 0.6.57. More testing jobs within one tap.
 
 - **Built** `hiringRole` in `web/lib/one-tap-boards.mjs` and its list in `web/one-tap-companies.tsx`. It reads the site's own Canada feed after the followed companies have loaded.
