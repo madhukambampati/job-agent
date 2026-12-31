@@ -1,5 +1,10 @@
 # Known limitations
 
+## 0.6.49
+
+- The wider Canadian list holds the most recent remote openings and a few technical searches, not every job on Himalayas. Applying continues on Himalayas, as its terms require. 1-tap Apply is unavailable for these jobs.
+- Some of these jobs accept applicants from many countries. The card lists Canada first.
+
 ## 0.6.48
 
 - The free public version prepares documents and answers. The applicant submits on the employer’s own form. Automatic submission is limited to the site owner.

@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.49. More jobs in Canada.
+
+- **Added** a bounded catalog of recent Canadian remote jobs to the existing Himalayas source, with full descriptions. The testing searches stay complete and run first.
+- **Protected** the release. An interrupted catalog keeps earlier listings and an oversized feed drops the oldest jobs outside Canada.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** one real owner application, then local and on-site job sources with clear republication rights.
+
+## 0.6.48
+
 December 31, 2026 UTC · 0.6.48. Redesign and free public launch.
 
 - **Redesigned** the website and extension. Shared colours, type and the band and ticket edges are in `web/style.css`. The home page, job list and motion are in `web/jobs.css` and `web/hero.tsx`. Routes, storage and applying are unchanged.

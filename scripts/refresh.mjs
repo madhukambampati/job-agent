@@ -435,6 +435,31 @@ async function writeEmployerPages(folder, release, jobs) {
   return employerPages;
 }
 
+// Stay below the page budget and the hosting limit for a single file. Drop
+// the oldest listings outside Canada first instead of failing the release.
+export const indexBudget = { rows:5800, bytes:22_500_000 };
+export function trimToBudget(jobs, limits = indexBudget) {
+  const size = job => {
+    const { description, ...rest } = job;
+    const criteria = description?.trim() && !job.metadataOnly ? JSON.stringify(compileMatchCriteria(description)).length : 0;
+    return Buffer.byteLength(JSON.stringify(rest)) + criteria + 160;
+  };
+  const sizes = new Map(jobs.map(job => [job, size(job)]));
+  let rows = jobs.length, bytes = [...sizes.values()].reduce((sum, value) => sum + value, 0);
+  if (rows <= limits.rows && bytes <= limits.bytes) return jobs;
+  const dropped = new Set();
+  // The input is ordered with the newest listing first.
+  for (const canada of [false, true]) {
+    for (let i = jobs.length - 1; i >= 0 && (rows > limits.rows || bytes > limits.bytes); i--) {
+      const job = jobs[i];
+      if (job.countries.includes('canada') !== canada) continue;
+      dropped.add(job); rows--; bytes -= sizes.get(job);
+    }
+  }
+  console.warn('Left out %d older listings to stay within the site size limit.', dropped.size);
+  return jobs.filter(job => !dropped.has(job));
+}
+
 export async function writeSegments(folder, release, jobs) {
   // Every published snapshot must fit the same 150-page restore budget.
   if (jobs.length>150*40) throw new Error('Worldwide job page budget exceeded');
@@ -615,7 +640,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     try {
       // Commit a provider only after all its pages validate.
       const report = {};
-      collected.push(...await collect(source, fetcher, now, previous, pause, started + 180_000, report));
+      collected.push(...await collect(source, fetcher, now, previous, pause, started + 260_000, report));
       if (report.rejected) rejected[name]=report.rejected;
       sourceChecks[name] = now;
       successes++;
@@ -647,7 +672,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   }
   // Check the window before deduplication so an aged mirror cannot displace
   // a current listing. This also prunes rows held during a partial outage.
-  const jobs = deduplicate(collected.filter(job=>withinPublicationWindow(job,time)),time).sort(newestFirst).map(attachAtsUrl);
+  const jobs = trimToBudget(deduplicate(collected.filter(job=>withinPublicationWindow(job,time)),time).sort(newestFirst)).map(attachAtsUrl);
   if (!jobs.length) throw new Error('No active listings to publish from ' + sourceSet.map(source=>source.name).join(', '));
   const release = releaseId(now, jobs);
   const files = await writeSegments(folder, release, jobs);

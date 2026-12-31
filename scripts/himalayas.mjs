@@ -4,14 +4,17 @@ import { salaryFields } from './feed-salary.mjs';
 // A fixed public catalog, independent of any visitor's search or profile.
 // Search uses page numbers. Short pages and totalCount do not imply the end.
 const topics = ['sdet','software development engineer in test','software developer in test','software engineer in test','tests automatisés'];
-export function canadianTopic(term, page) {
-  const params = new URLSearchParams({ country:'CA', q:term, exclude_worldwide:'true' });
+// The newest remote openings in Canada across every occupation, then a few
+// common technical searches that reach further back than the first list.
+const catalog = [['',16],['software engineer',2],['data analyst',2],['quality assurance',2],['devops',2],['product manager',2]];
+export function canadianTopic(term, page, sort) {
+  const params = new URLSearchParams({ country:'CA', ...(term ? {q:term} : {}), exclude_worldwide:'true', ...(sort ? {sort} : {}) });
   if (page > 1) params.set('page',String(page));
   return 'https://himalayas.app/jobs/api/search?' + params;
 }
 export const himalayasSource = {
   id:'himalayas', name:'Himalayas', host:'himalayas.app', endpoint:canadianTopic(topics[0],1),
-  rights:'https://himalayas.app/terms#api', minMinutes:230, maxPages:25, spacing:2200,
+  rights:'https://himalayas.app/terms#api', minMinutes:230, maxPages:45, spacing:2200,
 };
 const iso = seconds => Number.isSafeInteger(seconds) && seconds > 0 && seconds < 253402300800
   ? new Date(seconds * 1000).toISOString() : undefined;
@@ -46,14 +49,51 @@ export function normalizeHimalayas(raw, { source, now, previous, normalize }) {
   return { ...row, ...salaryFields(row, { min, max, interval, currency }) };
 }
 
+function checkPage(data, page) {
+  if (!Array.isArray(data?.jobs) || data.jobs.length > 20 || data.limit !== 20 || data.offset !== (page-1)*20)
+    throw new Error('Invalid Himalayas search page');
+}
+
+// The wider catalog is a bounded sample, unlike the complete testing topics.
+// A failure here keeps what has been read and the last known listings, so
+// it can never remove the testing roles or empty the Canadian list.
+async function collectCatalog(context, jobs) {
+  const started = Date.now();
+  let rejected = 0;
+  try {
+    for (const [term,pages] of catalog) {
+      for (let page = 1; page <= pages; page++) {
+        // Leave time in the shared collection window for the other sources.
+        if (Date.now()-started > 100_000) throw new Error('Himalayas catalog time limit reached');
+        const data = await context.read(canadianTopic(term,page,'recent'));
+        checkPage(data,page);
+        if (!data.jobs.length) break;
+        let valid = 0;
+        for (const raw of data.jobs) {
+          const job = normalizeHimalayas(raw,context);
+          if (!job) { rejected++; continue; }
+          valid++;
+          if (!jobs.has(job.id)) jobs.set(job.id,job);
+        }
+        if (valid*2 < data.jobs.length) throw new Error('Invalid Himalayas catalog listings');
+      }
+    }
+  } catch (error) {
+    console.warn('Himalayas catalog stopped early (' + error.message + '). Keeping earlier listings.');
+    for (const job of context.previous?.values() ?? []) {
+      if (job.source===context.source.name && !jobs.has(job.id)) jobs.set(job.id,job);
+    }
+  }
+  if (rejected) console.warn('Skipped %d unusable Himalayas catalog listings.', rejected);
+}
+
 export async function collectHimalayas(context) {
   const jobs = new Map();
   for (const topic of topics) {
     const seen = new Set();
     for (let page = 1; ; page++) {
       const data = await context.read(canadianTopic(topic,page));
-      if (!Array.isArray(data?.jobs) || data.jobs.length > 20 || data.limit !== 20 || data.offset !== (page-1)*20)
-        throw new Error('Invalid Himalayas search page');
+      checkPage(data,page);
       if (!data.jobs.length) break;
       const before = seen.size;
       for (const raw of data.jobs) {
@@ -65,5 +105,6 @@ export async function collectHimalayas(context) {
       if (before === seen.size) throw new Error('Repeated Himalayas page');
     }
   }
+  await collectCatalog(context,jobs);
   return [...jobs.values()];
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.49
+
+- Added recent remote jobs in Canada from every occupation, through the permitted Himalayas API. A trial collection raised the Canadian list from 275 to 715 openings and those with a listed salary from 61 to 296. Each new job has a full description.
+- The testing searches run first and stay complete. If the wider list stops early, earlier listings are kept.
+- When the feed nears the site size limit, the oldest listings outside Canada are left out instead of failing the update.
+
 ## 0.6.48
 
 - Redesigned every page around one idea, a job as a ticket. Each page opens on a coloured band, each job is a ticket, and the tear-off stub holds its next action. New typeface, colours, icon and share image, in light and dark.

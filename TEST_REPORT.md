@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.49 · December 31, 2026 UTC
+
+728/728 Node tests, type check, build, static release audit and all 40 browser suites passed.
+
+- The collector ran once against the real Himalayas API and a copy of the live feed. It made 38 requests in 98 seconds. Canada went from 275 to 715 openings, and from 61 to 296 with a listed salary. Other sources were kept from the copy.
+- The new list was opened on desktop and phone sizes and searched for three job titles. No page was wider than the screen.
+- Chromium only. No application was opened or sent.
+
 ## 0.6.48 · December 31, 2026 UTC
 
 725/725 Node tests, type check, build, static release audit and all 40 browser suites passed on the redesign.

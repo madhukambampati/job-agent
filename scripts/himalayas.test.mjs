@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { refresh, normalizeRemotive } from './refresh.mjs';
+import { refresh, normalizeRemotive, trimToBudget } from './refresh.mjs';
 import { canadianTopic, collectHimalayas, himalayasSource as source, normalizeHimalayas } from './himalayas.mjs';
 import { matchesJob, isExpired } from '../web/lib/jobs.mjs';
 
@@ -66,6 +66,7 @@ test('Himalayas follows short pages to the end, de-duplicates across topics and 
     calls.push(url);
     const params = new URL(url).searchParams;
     const n=Number(params.get('page')||1);
+    if (params.get('sort')) return page([],n);
     return page(n===1 ? [listing(1)] : n===2 && params.get('q')==='sdet' ? [listing(2)] : [],n);
   }});
   assert.equal(jobs.length,2);
@@ -74,6 +75,52 @@ test('Himalayas follows short pages to the end, de-duplicates across topics and 
   assert.ok(calls.every(u=>u.startsWith('https://himalayas.app/jobs/api/search?country=CA&') && u.includes('exclude_worldwide=true')));
   await assert.rejects(collectHimalayas({...context,read:async ()=>page([listing(1)],2)}),/Invalid/);
   await assert.rejects(collectHimalayas({...context,read:async url=>page([listing(1)],+new URL(url).searchParams.get('page')||1)}),/Repeated/);
+});
+
+test('the wider Canadian catalog is bounded, skips unusable rows and never displaces testing roles',async () => {
+  const calls=[];
+  const read=async url=>{
+    calls.push(url);
+    const params=new URL(url).searchParams, n=Number(params.get('page')||1);
+    if (!params.get('sort')) return page(n===1 && params.get('q')==='sdet' ? [listing(1)] : [],n);
+    if (params.get('q')) return page(n===1 ? [listing(1),listing(900,{title:'Data Analyst'})] : [],n);
+    // Every general page is full. One row per page has no Canadian evidence.
+    return page(Array.from({length:20},(_,i)=>listing(n*100+i,{title:'Office Manager',...(i ? {} : {locationRestrictions:['France']})})),n);
+  };
+  const jobs=await collectHimalayas({...context,read});
+  assert.equal(jobs.length,1+16*19+1);
+  assert.equal(jobs[0].sourceId,listing(1).guid);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,jobs.length);
+  assert.ok(jobs.every(job=>job.countries.includes('canada')));
+  assert.ok(calls.length<=source.maxPages);
+  assert.ok(calls.every(url=>url.startsWith('https://himalayas.app/jobs/api/search?country=CA&') && url.includes('exclude_worldwide=true')));
+});
+
+test('an interrupted wider catalog keeps testing roles, new rows and earlier Himalayas listings only',async () => {
+  const old=normalizeHimalayas(listing(700,{title:'Payroll Specialist'}),context);
+  const previous=new Map([[old.id,old],['x',{...old,id:'x',source:'Another board'}]]);
+  const run=broken=>collectHimalayas({...context,previous,read:async url=>{
+    const params=new URL(url).searchParams, n=Number(params.get('page')||1);
+    if (!params.get('sort')) return page(n===1 && params.get('q')==='sdet' ? [listing(1)] : [],n);
+    if (n===1 && !params.get('q')) return page([listing(2,{title:'Accountant'})],n);
+    return broken(n);
+  }});
+  const titles=jobs=>jobs.map(job=>job.title).sort();
+  const expected=['Accountant','Payroll Specialist','Software Development Engineer in Test 1'];
+  assert.deepEqual(titles(await run(()=>{throw new Error('HTTP 429');})),expected);
+  assert.deepEqual(titles(await run(n=>page([{},{},listing(3)],n))).filter(x=>expected.includes(x)),expected);
+  // A complete walk lets a closed listing disappear.
+  assert.deepEqual(titles(await run(n=>page([],n))),expected.filter(x=>x!=='Payroll Specialist'));
+});
+
+test('the site size limit removes the oldest listings outside Canada first',() => {
+  const jobs=Array.from({length:10},(_,i)=>({...normalizeHimalayas(listing(i),context),countries:[i%2 ? 'canada' : 'germany']}));
+  assert.equal(trimToBudget(jobs),jobs);
+  const names=rows=>rows.map(job=>jobs.indexOf(job));
+  assert.deepEqual(names(trimToBudget(jobs,{rows:7,bytes:1e9})),[0,1,2,3,5,7,9]);
+  assert.deepEqual(names(trimToBudget(jobs,{rows:3,bytes:1e9})),[1,3,5]);
+  const kept=trimToBudget(jobs,{rows:10,bytes:4000});
+  assert.ok(kept.length>0 && kept.length<10 && kept.every(job=>job.countries[0]==='canada'));
 });
 
 test('complete Canadian index includes SDET on later pages, removes expired listings and survives a failed refresh',async t=>{
