@@ -7,6 +7,10 @@ export const graphMe='https://graph.microsoft.com/v1.0/me';
 export const callbackPath='/mail-provider-return/';
 const scopes='https://graph.microsoft.com/User.Read https://graph.microsoft.com/Mail.Read';
 const deadline=180000;
+function currentWindow(saved) {
+  const now=Date.now();
+  return saved && now>=saved.issuedAt && now-saved.issuedAt<deadline;
+}
 export const mailReadMs=90_000;
 export const messages=Object.freeze({
   consent:'Allow one read and choose a folder, time range and expected email address.',
@@ -52,7 +56,7 @@ export async function beginMail(config,selection) {
     prompt:'select_account',scope:scopes,state,code_challenge_method:'S256',code_challenge:encode([...new Uint8Array(digest)]),
   });
   const login=Object.freeze({url:authorizeEndpoint+'?'+args});
-  pending.set(login,{config,account,folder,days,count,verifier,state,expires:Date.now()+deadline});
+  pending.set(login,{config,account,folder,days,count,verifier,state,issuedAt:Date.now()});
   return login;
 }
 
@@ -68,10 +72,22 @@ function readGrant(fragment,state) {
 
 async function request(url,options,remaining,mime=false) {
   const limit=mime ? MAX_MESSAGE_BYTES : 32768;
-  const signal=AbortSignal.timeout(Math.min(12000,remaining));
-  try {
+  // AbortSignal.timeout counts active time only. If a tab or worker was
+  // suspended, never accept a late response just because its timer paused.
+  const started=Date.now(),budget=Math.min(12000,remaining);
+  const signal=AbortSignal.timeout(budget);
+  const expired=()=>{
+    const elapsed=Date.now()-started;
+    return signal.aborted || elapsed<0 || elapsed>=budget;
+  };
+  let bytes;
+  async function readResponse() {
     const response=await fetch(url,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store',
       referrerPolicy:'no-referrer',mode:'cors'});
+    if (expired()) {
+      await response.body?.cancel();
+      stop('timeout');
+    }
     const type=response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase();
     if (response.status!==200 || response.redirected || response.url!==url || !response.body ||
         !(mime ? ['text/plain','message/rfc822','application/octet-stream'].includes(type) : type==='application/json')) {
@@ -89,11 +105,13 @@ async function request(url,options,remaining,mime=false) {
       if (mime) return null;
       stop();
     }
-    const reader=response.body.getReader(), bytes=new Uint8Array(limit);
+    const reader=response.body.getReader();
+    bytes=new Uint8Array(limit);
     let size=0;
     try {
       for (;;) {
         const {done,value}=await reader.read();
+        if (expired()) stop('timeout');
         if (done) break;
         if (size+value.length>limit) {
           if (mime) return null;
@@ -105,9 +123,19 @@ async function request(url,options,remaining,mime=false) {
     if (mime) return size ? bytes.slice(0,size) : null;
     try {return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)));}
     catch {stop();}
+  }
+  try {
+    const data=await readResponse();
+    if (expired()) {
+      if (mime) data?.fill(0);
+      stop('timeout');
+    }
+    return data;
   } catch (error) {
-    if (signal.aborted) stop('timeout');
+    if (expired()) stop('timeout');
     stop(errorCode(error));
+  } finally {
+    bytes?.fill(0);
   }
 }
 
@@ -161,7 +189,7 @@ function continuation(url,root,query) {
 export async function collectMail(login,fragment,startedAt=Date.now()) {
   const saved=pending.get(login);
   pending.delete(login);
-  if (!saved || Date.now()>=saved.expires) stop('state');
+  if (!currentWindow(saved)) stop('state');
   const {config,verifier,account,folder,days,state,count}=saved;
   const code=readGrant(fragment,state);
   const body=new URLSearchParams({client_id:config.client,redirect_uri:config.redirect,
@@ -208,7 +236,7 @@ export async function collectMail(login,fragment,startedAt=Date.now()) {
   }
   remainingReadMs(startedAt,grant);
   const result={previews,more,skipped:ids.size-previews.length};
-  if (choices.length) selections.set(result,{grant,root,choices,expires:Date.now()+deadline});
+  if (choices.length) selections.set(result,{grant,root,choices,issuedAt:Date.now()});
   return result;
 }
 
@@ -217,12 +245,15 @@ export async function collectMail(login,fragment,startedAt=Date.now()) {
 export async function collectSelected(list,indexes,startedAt=Date.now()) {
   const saved=selections.get(list);
   selections.delete(list);
-  if(!saved || Date.now()>=saved.expires)stop('state');
+  if (!currentWindow(saved)) stop('state');
   const {grant,root,choices}=saved;
-  if(!Array.isArray(indexes)||!indexes.length||indexes.length>10||new Set(indexes).size!==indexes.length||
-      !Array.from(indexes).every(n=>Number.isSafeInteger(n)&&n>=0&&n<choices.length))stop('consent');
+  if(!Array.isArray(indexes)||!indexes.length||indexes.length>10)stop('consent');
+  // The authorized set cannot grow or change while earlier reads are pending.
+  const approved=Array.from(indexes);
+  if(approved.length!==indexes.length||new Set(approved).size!==approved.length||
+      !approved.every(n=>Number.isSafeInteger(n)&&n>=0&&n<choices.length))stop('consent');
   const items=[];
-  for (const index of indexes) {
+  for (const index of approved) {
     const selected=choices[index];
     const bytes=await graph(root+'/'+encodeURIComponent(selected.id)+'/$value',grant,startedAt,true);
     if (!bytes) continue;
@@ -236,5 +267,5 @@ export async function collectSelected(list,indexes,startedAt=Date.now()) {
   }
   // MIME parsing is asynchronous. Discard the whole batch if time ran out.
   remainingReadMs(startedAt,grant);
-  return {items,skipped:indexes.length-items.length,more:list.more};
+  return {items,skipped:approved.length-items.length,more:list.more};
 }

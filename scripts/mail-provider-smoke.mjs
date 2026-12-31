@@ -192,6 +192,29 @@ try {
   assert.equal(await page.locator('output').textContent(),'local-1');
   assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
   assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:inbox')),/fixture-only|applicant@example.test|Personal reminder|unrelated|replaced|MIME-private-marker|Changed fixture/);
+  // Repeat a previously saved selection after fresh consent. The linked
+  // record and local read flag must survive without another review or save.
+  const savedMail=()=>page.evaluate(()=>localStorage.getItem('careerkit:inbox'));
+  const saved=await savedMail();
+  assert.equal(JSON.parse(saved).length,1);
+  assert.equal(JSON.parse(saved)[0].applicationId,'local-1');
+  await click('Sync messages');
+  await dialog.getByLabel('Expected Microsoft email').fill('applicant@example.test');
+  await dialog.getByLabel('Headers to list').selectOption('20');
+  await dialog.getByRole('checkbox').check();
+  await go.click();
+  await dialog.getByText(/No message bodies fetched yet/).waitFor();
+  assert.equal(mime,2);
+  await dialog.getByRole('checkbox',{name:/Interview fixture/}).check();
+  await click('Read selected (1)');
+  await dialog.getByText(/No new messages\. 1 already in Inbox or repeated/).waitFor();
+  assert.equal(await dialog.getByLabel('Include this message').count(),0);
+  assert.equal(await savedMail(),saved);
+  assert.deepEqual(await snapshot(),[before[0],0,['careerkit:inbox','careerkit:tracker']]);
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:6,mime:3,invalid:0});
+  assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true,true]);
+  await click('Close sync');
+  await dialog.waitFor({state:'detached'});
   // A clear in another tab discards the pending selection and removes the
   // saved message from the UI. No follow-up body fetch is allowed.
   await click('Sync messages');
@@ -210,7 +233,7 @@ try {
   await page.getByText('No messages yet',{exact:true}).waitFor();
   assert.doesNotMatch(await page.locator('body').innerText(),/Interview fixture|Personal reminder|applicant@example.test/);
   assert.deepEqual(await snapshot(),before);
-  assert.deepEqual({auth,profile,list,mime,invalid},{auth:4,profile:4,list:5,mime:2,invalid:0});
+  assert.deepEqual({auth,profile,list,mime,invalid},{auth:5,profile:5,list:7,mime:3,invalid:0});
   // A denial must end before exchange. If a later body fails, even the first
   // valid message must stay inside the worker and the next read needs consent.
   await click('Sync messages');
@@ -240,7 +263,7 @@ try {
     assert.equal(await address.inputValue(),'');
     assert.ok(!await consent.isChecked() && await go.isDisabled());
     assert.doesNotMatch(await dialog.innerText(),/Interview fixture|Changed fixture|invitation to interview|Save selected/);
-    assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true]);
+    assert.deepEqual(await page.evaluate(()=>window.cleanPreviews),[true,true]);
     assert.deepEqual(await snapshot(),before);
   }
   failure=0;
@@ -259,5 +282,5 @@ try {
   assert.ok(!await consent.isChecked() && await go.isDisabled());
   assert.doesNotMatch(await dialog.innerText(),/Personal reminder|Interview fixture|Save selected/);
   assert.deepEqual(await snapshot(),before);
-  console.log('Outlook mock passed. Consent, popup blocking, delayed selection timeout, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link, cross-tab clearing, denial and mid-read 401/403/429 without partial import or Tracker mutation.');
+  console.log('Outlook mock passed. Consent, popup blocking, delayed selection timeout, account mismatch, paged headers, cancellation, mismatched message skipped, worker-only MIME, reviewed text, application link, repeat import, cross-tab clearing, denial and mid-read 401/403/429 without partial import or Tracker mutation.');
 } finally {await browser.close();}
