@@ -23,7 +23,7 @@ try{
     if(i>40||preview.exitCode!==null)throw Error('No preview');
     await new Promise(done=>setTimeout(done,100));
   }
-  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
   const context=await browser.newContext({viewport:{width:390,height:840},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];
   context.setDefaultTimeout(13000);

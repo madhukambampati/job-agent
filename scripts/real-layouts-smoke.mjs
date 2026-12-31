@@ -55,7 +55,7 @@ const layouts=[
     keys:['name','givenName','familyName','email','tel','resume','linkedin'],manual:['Location','Are you authorized to work here?']},
 ];
 const style='<style>.hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}</style>';
-const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
+const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
 const errors=[];
 try {
   const context=await browser.newContext({serviceWorkers:'block'});

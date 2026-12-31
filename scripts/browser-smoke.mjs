@@ -21,7 +21,7 @@ try {
   }
   const executable = process.env.CAREERKIT_CHROMIUM;
   if (executable) await access(executable);
-  browser = await chromium.launch({ executablePath: executable || undefined, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ executablePath: executable || undefined, args: ['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox'] });
   const page = await browser.newPage({ viewport:{ width:390, height:844 } });
   // Check the local snapshot as of its recorded refresh, independent of
   // checkout age. Publication-window tests separately advance this clock.

@@ -55,7 +55,7 @@ try {
     if (i > 30) throw new Error('Local preview failed to start.');
     await new Promise(resolve => setTimeout(resolve,100));
   }
-  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+  browser = await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   context.setDefaultTimeout(8000);
   const errors = [], opened = [];

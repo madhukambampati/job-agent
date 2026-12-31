@@ -33,7 +33,7 @@ try {
     channel:'chromium',
     ignoreDefaultArgs:['--disable-extensions'],
     executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
-    args:['--enable-unsafe-extension-debugging','--disable-extensions-except=' + directory, '--load-extension=' + directory],
+    args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--enable-unsafe-extension-debugging','--disable-extensions-except=' + directory, '--load-extension=' + directory],
   });
   context.setDefaultTimeout(10_000);
   const page = await context.newPage();

@@ -4,7 +4,7 @@ import {browserScript} from '../cloud/form.mjs';
 import {validateRequest} from '../cloud/request.mjs';
 import {ashby,facts,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
-const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
 const compile=source=>(0,eval)('('+source+')');
 async function open(form,options,answers=[]) {
   const context=await browser.newContext(),page=await context.newPage(),writes=[];

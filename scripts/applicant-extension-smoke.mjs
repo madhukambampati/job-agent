@@ -40,7 +40,7 @@ let context;
 try {
   context=await chromium.launchPersistentContext(folder,{
     channel:'chromium',ignoreDefaultArgs:['--disable-extensions'],executablePath:process.env.CAREERKIT_CHROMIUM || undefined,
-    args:['--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except='+directory,'--load-extension='+directory],
+    args:['--no-proxy-server','--enable-unsafe-extension-debugging','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except='+directory,'--load-extension='+directory],
   });
   context.setDefaultTimeout(10000);
   let unexpected=0;
