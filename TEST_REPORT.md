@@ -13,7 +13,9 @@ Separate container and worktree, restored from the 0.6.43 bundle at `a1cd386` af
 | Browser isolation | Chromium with the shared flags could not resolve Greenhouse, Ashby or the production site. Before the change, `cloud-form` and `autopilot` tried to connect to real Greenhouse, Ashby, hCaptcha and Workday hosts. A sandbox proxy refused them. |
 | Static release audit | Passed with zero public employers and Outlook off. Artifact `c87f30556855d9c481ea76cb93e09ef5ce800be9f46d700df904e1525a3df281`. |
 
-These are fixtures. Hosted CI for this commit, live owner access, employer acceptance and Microsoft consent remain unverified.
+**Hosted CI finding.** The check on release commit `5e6b71f` failed in the newly added `owner-login` suite. It skipped the extension and paired suites that follow. Its fixture answered the sign-in callback with a redirect whose target the test could not intercept. Full Chromium hid this by reloading its error page. The headless shell used on GitHub does not. The old test failed locally on that shell and the corrected one passed. All 29 suites that launch it then passed on the shell. The remaining ten passed on full Chromium. No website or service code changed.
+
+These are fixtures. Hosted CI after this correction, live owner access, employer acceptance and Microsoft consent remain unverified.
 
 ## 0.6.43 · Local synthetic checks, December 31, 2026 UTC
 

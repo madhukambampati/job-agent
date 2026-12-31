@@ -67,11 +67,20 @@ try {
         requests.push(path);
         const body=req.postData();
         if(req.method()==='POST'&&path.startsWith('/cloud/owner/')) assert.equal(body,'{}');
-        const headers=await req.allHeaders();
+        const sent=await req.allHeaders();
         // Interception happens before Chromium computes the transfer length.
-        if(body)headers["content-length"]=String(Buffer.byteLength(body));
-        const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers,body}),env);
-        return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+        if(body)sent["content-length"]=String(Buffer.byteLength(body));
+        const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers:sent,body}),env);
+        const headers=Object.fromEntries(response.headers), next=response.headers.get('location');
+        if(next){
+          // The browser does not route the target of a fulfilled redirect, so
+          // it would leave the fixture. Keep the cookie and move on in the page.
+          assert.equal(response.status,303);
+          assert.ok(next.startsWith(base+'/profile/#owner-'));
+          delete headers.location;
+          return route.fulfill({headers:{...headers,'content-type':'text/html'},body:'<script>location.replace('+JSON.stringify(next)+')</script>'});
+        }
+        return route.fulfill({status:response.status,headers,body:await response.text()});
       }
       if(['/one-tap/','/profile/','/jobs/','/application-tracker/'].includes(path))return route.fulfill({contentType:'text/html',body:await readFile(dir+'/index.html')});
       if(/^\/(assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(path))return route.fulfill({path:dir+path});
