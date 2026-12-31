@@ -2,7 +2,7 @@
 
 ## Future brief · CareerKit Auto Apply
 
-**Local simulation only in 0.6.42.** The [practice workspace](AUTO_APPLY_SIMULATION.md) exercises these choices with fixed examples. The actual sending feature, public scheduler and live connections remain outside this approval. The current per-job Apply flow and existing scheduling policy are separate.
+**Local simulation only in 0.6.43. [Compare the four paths](AUTO_APPLY_GAPS.md).** The [practice workspace](AUTO_APPLY_SIMULATION.md) exercises these choices with fixed examples. The actual sending feature, public scheduler and live connections remain outside this approval. The current per-job Apply flow and existing scheduling policy are separate.
 
 ### Applicant goal
 

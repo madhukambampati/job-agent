@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.43 local only, isolated from the original checkout, on `c58a4db`.
+
+- **Completed** the Lever processing disclosure and changed-terms stop, dispatch evidence and migration safeguards, post-authorization receipt window check, and Outlook callback, request and selection protections.
+- **Fixed** a private owner pause/stop race using plan revisions. A pre-upgrade owner plan would remain paused until deliberate resumption. A request already issued cannot be recalled. Public Auto Apply remains [offline practice only](AUTO_APPLY_GAPS.md).
+- **Verified** 710/710 Node tests, TypeScript, nine targeted Chromium scripts, both local builds, ZIP and budget checks, and the repeated 347-file audit. See [evidence and scope](TEST_REPORT.md). No hosted test or deployment.
+- **Blocked** on separate [Lever and Outlook pilot authorizations](PILOT_CHECKLIST.md). Obtain independent administrative approval and controlled environments before external validation. No public employer or mailbox integration is enabled. No real receipt or Microsoft authorization is verified.
+
+## Previous local work
+
 December 30, 2026 · 0.6.42 local development from published `04d7392` in an isolated checkout.
 
 - **Completed** the [offline Auto Apply practice file](AUTO_APPLY_SIMULATION.md). It uses two sample resumes, 15 fictional listings, local scoring and drafting, explicit mock plan consent, a virtual schedule, caps, company holds, duplicate and resume checks, a simulated Tracker, categorized sample Inbox, and receipt recovery without retry.

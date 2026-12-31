@@ -1,5 +1,24 @@
 # AspirantsForYou · Application verification
 
+## 0.6.43 · Local synthetic checks, December 31, 2026 UTC
+
+Isolated worktree at `c58a4db2be6afc4e2b6a1af6fce178cf7e9f822c`, Node 24.22.3 and existing dependencies. No dependency install or feed refresh. Builds consumed the existing static snapshot. Application, owner and mailbox inputs were synthetic. No real credentials, grants, applications or mail.
+
+| Check | Result |
+| --- | --- |
+| Baseline and final `npm test` | 687/687 before, 710/710 after. Zero failures, cancellations and skips. |
+| Focused Node reruns | Lever intake, store and single delivery 53/53. Outlook, Inbox and folder 59/59. Private queue and cloud 46/46. These overlap the 710 tests. |
+| Type and package | `npm run typecheck` passed. `npm run build` passed for both loopback and offline production-mode settings including ZIP checksum and asset budgets. Used `WORKERS_CI=1 WORKERS_CI_BRANCH=careerkit/migration` for local origin selection only. |
+| Static release check | `node scripts/per-job-readiness.mjs --release --json` found 347 files, zero published or matching employers, zero active website grants and Outlook off. Recheck with `--expect-sha256` matched artifact `1408167265da2f4b7b34ccf8e44bb8ec7bc2a61057e63d6da36e6b05c56cef6d`. |
+| Chromium · partner-export | 17 single-application cases in a fixture build, plus website form and extension export/import. A changed processor yielded two GETs, zero upload POSTs, zero file scans and zero dispatches. The Lever cases use a real local SQLite ledger with stubbed provider and policies. Wrong, lost and later recovered receipts test the Tracker boundary. |
+| Chromium · mail-provider, inbox, inbox-folder, tracker | Stubbed popup, identity and message endpoints. A second import with fresh consent kept one linked item and left Tracker unchanged. Covered cancellation, 401/403/429 handling, local imports, manual links, backup, deletion, private data checks and handoff states. The last three scripts use local loopback fixtures. |
+| Chromium · owner-documents, cloud-form, dispatch | Mock portal forms, challenge stops and operator-controlled ZIP fixtures only. Pause and restart behavior of the Worker was tested separately with an in-memory service in Node. |
+| Chromium · `npm run test:simulation` | File-only demo `32c88311bf6e0ab1a934ef4cc2c566bb1f7169eb98d583e8939a1469f2d7c765` passed review, virtual time, caps, missing answers, mock receipt recovery, no resend, pause, automatic simulation consent and reset. Checked widths 320, 390, 768, 1280 and 1366 in dark and light layouts. No non-file request or storage write observed. |
+
+**Repeat-run finding.** After one passing run, another partner test passed all 17 single-application cases but saw a disabled export button immediately after reapproval. The test had no synchronization with the preview handoff. It now waits for preview focus and the included email, explicitly checks that inclusion and editing each reset consent, and observes enabled state with a five-second bound. No product gate changed. The final complete script and three extra isolated approval probes passed. The exact cause of the intermittent observation was not independently established.
+
+These nine targeted Chromium scripts do not cover all workflows, browsers or devices. Hosted CI, provider acceptance, independent authorization, live transport, Microsoft consent, real mailbox behavior and automated delivery remain unverified. The manual and unverified paths remain necessary. See the [pilot gates](PILOT_CHECKLIST.md).
+
 ## 0.6.42 · Local synthetic checks, December 30, 2026
 
 A detached full checkout at `04d7392` used Node 24.22.3 and installed project dependencies. No feed refresh, employer contact, mailbox account, production access, permission grant or deployment. The static build used the existing release snapshot. All application scenarios used fixtures.

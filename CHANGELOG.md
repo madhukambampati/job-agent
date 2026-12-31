@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.43 · Local only
+
+- Made the employer's handling of the resume and letter visible before approval. Added receipt lifetime, dispatch-claim and paused-upgrade checks for the optional Lever host.
+- Bounded delayed Outlook callback and provider reads, preserved selection consent and checked repeat imports against linked Inbox records.
+- Prevented stale private owner decisions from advancing after pause, stop or replacement. Documented the gap between offline practice and real applications. No public integration was activated.
+
 ## 0.6.42 · Local only
 
 - Added the separate [offline Auto Apply rehearsal](AUTO_APPLY_SIMULATION.md) and checks excluding it from website releases.

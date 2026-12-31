@@ -196,7 +196,7 @@ function App(){
   const filters=['All',...new Set(mails.map(m=>m.category))];
   return <>
     <header><div className="wrap heading"><div className="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#2153ef" d="M2 30 28 2 34 33 21 29 25 14Z"/><path fill="#163297" d="M12 33 25 14 21 29Z"/></svg>AspirantsFor<span>You</span></div>
-      <span className="lab"><FlaskConical/>Offline simulation · v0.6.42</span></div></header>
+      <span className="lab"><FlaskConical/>Offline simulation · v0.6.43</span></div></header>
     <main className="wrap" id="offline-auto-apply-v1">
       <div className="heading title"><div><small className="eyebrow">Practice workspace</small><h1>Auto Apply <span className="badge">{state.phase==='summary'?'Reviewing':state.phase}</span></h1></div>
       <button onClick={()=>reset(!confirmReset)}><RotateCcw/>Reset demo</button></div>

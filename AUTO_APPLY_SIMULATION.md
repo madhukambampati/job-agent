@@ -1,4 +1,4 @@
-# Auto Apply practice · local 0.6.42
+# Auto Apply practice · local 0.6.43
 
 **Fictional jobs, documents, attempts, mail and receipts only.** There is no live send path in this file. Use only the supplied examples. Reloading the file or choosing **Reset demo** clears searches, approvals and history. The website, its Review queue, the private owner service and this practice session are separate.
 

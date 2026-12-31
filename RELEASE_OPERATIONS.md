@@ -4,6 +4,12 @@
 
 ## Preflight and change detection
 
+### Preparing a future 0.6.43 pilot
+
+Follow the [Lever upgrade procedure](LEVER_INTAKE.md#pilot-compatibility-from-0643). Drain older writers first. Check a paused test copy, retained receipts, blocked legacy slots, duplicate guards, throttle and the new processing contract before an operator authorizes a test window. An old backup cannot replace a ledger that has newer attempts.
+
+Separately, any future deployment of the private Worker will show legacy automatic plans without revisions as paused. Stale jobs require manual attention. Explicit owner action would be required to resume. Never reactivate a plan as part of a test or rollback. A pause after dispatch cannot recall a request.
+
 ### Upgrading the employer pilot from 0.6.39
 
 For an approved host only, stop every writer, retain the operator pause, take a transactionally consistent private snapshot and test its restoration offline. Reopening the earlier control table upgrades it paused and consumes unused pending dispatches. Reconcile unresolved attempts and verify retained receipts, candidate exclusions, cross-process pause and read-only recovery in the authorized sandbox before an operator enables anything. A throttle on metadata or submission requires investigation across all clients of that employer.

@@ -1,5 +1,11 @@
 # Architecture
 
+## 0.6.43 · Authorization boundaries
+
+- The website binds a fixed [processing label](EMPLOYER_PROTOCOL.md#processing-disclosure-from-0643) to both requirements reads and the reviewed multipart upload. The employer checks it before scanning. The [Lever ledger](LEVER_INTAKE.md) separates an invalidated slot from a dispatch claim. Its pilot wrapper verifies the receipt window again after the host finishes authorizing the read.
+- The Outlook callback enforces single pickup within 30 seconds. The worker rejects clock rollback before a sign-in or selection began, copies approved message indices before asynchronous reads and checks elapsed time during responses. [Outlook](MAIL_PROVIDER.md) remains absent from the public build configuration.
+- Private automatic jobs reference the specific revision of the owner's decision. They need that same active revision through preparation and reservation. The independent [offline rehearsal](AUTO_APPLY_GAPS.md) has no integration with that service.
+
 ## 0.6.42 · Isolated practice and expiring permissions
 
 - `simulation/` has a dedicated file-only entry point. The normal website and extension do not import it. `scripts/simulate-auto.mjs` builds one HTML file outside `dist/`, substitutes an empty publication registry and rejects transport and storage APIs. Only bundled fixtures, selected settings and explicit clicks enter the in-memory reducer. The virtual clock never wakes itself. Run history stores frozen plan snapshots. Mock receipts bind to the posting and attempt. The Inbox derives messages from fixtures and cannot confirm a submission.
