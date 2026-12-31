@@ -1,4 +1,5 @@
 import {fetchBoard,fetchQuestions,validBoard,validIds} from './boards.mjs';
+import {fetchPosting} from './posting.mjs';
 import {matchJob,validateRules} from './match.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
@@ -92,6 +93,10 @@ export class ApplyQueue {
       if (method === 'POST' && pathname === '/cloud/board') {
         const input = await request.json();
         return validBoard(input) ? reply(200,{jobs:await fetchBoard(input)}) : reply(400,{error:'Invalid company page.'});
+      }
+      if (method === 'POST' && pathname === '/cloud/posting') {
+        const {url} = await request.json();
+        return cloudTarget(url) ? reply(200,{posting:await fetchPosting(url)}) : reply(400,{error:'Invalid job link.'});
       }
       if (method === 'POST' && pathname === '/cloud/questions') {
         const input = await request.json();

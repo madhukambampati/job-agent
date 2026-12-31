@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.51 · December 31, 2026 UTC
+
+736/736 Node tests, type check, build, static release audit and all 40 browser suites passed.
+
+- The Apply flow ran on this build against two real public postings with Submit switched off. One Ashby description loaded and was used for the draft. No application was sent.
+- The dry run stopped at the Ashby file upload, because the test machine cannot reach that host. A real submission is still unverified.
+- The direct employer suite timed out once while many suites shared the machine. It passed on a rerun without changes.
+- Chromium only.
+
 ## 0.6.50 · December 31, 2026 UTC
 
 735/735 Node tests, type check, build, static release audit and all 40 browser suites passed.

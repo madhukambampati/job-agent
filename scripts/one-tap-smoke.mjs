@@ -23,6 +23,8 @@ const posting=(id,title,location,host='https://job-boards.greenhouse.io/fixturec
 globalThis.fetch=async(input,options)=>{
   const url=String(input?.url??input);
   if(!/^https:\/\/(?:boards-api\.greenhouse\.io|api\.ashbyhq\.com)\//.test(url)) return network(input,options);
+  if(url==='https://boards-api.greenhouse.io/v1/boards/fixtureco/jobs/4000001') return Response.json({id:4000001,title:'QA Engineer',
+    content:'&lt;p&gt;You will own Playwright and SQL automation tests for our payment service. Kubernetes experience is required.&lt;/p&gt;'});
   boardCalls.push(url);
   if(!(everyone&&url.includes('greenhouse'))&&url!=='https://boards-api.greenhouse.io/v1/boards/fixtureco/jobs') return new Response('{}',{status:404});
   const detailed={...posting(4000003,'Senior SDET','Toronto, Ontario, Canada'),
@@ -209,6 +211,15 @@ try {
     assert.ok(await deliver.isEnabled(),'non-user clicks do not authorize cloud delivery');
     await deliver.click();
   };
+  // A posting that arrives with only a title loads its public description
+  // through the private service. The draft may use it but cannot claim more.
+  await send.click();
+  await sheet.getByText(/Estimated resume match · \d+%/).waitFor();
+  assert.match(await sheet.getByLabel('Job description').inputValue(),/^You will own Playwright and SQL/);
+  assert.equal(await sheet.getByRole('button',{name:'Honest',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.doesNotMatch(await sheet.locator('pre').first().innerText(),/Kubernetes/,'an unproven requirement never enters the resume');
+  assert.equal(cloudCalls.includes('POST /cloud/jobs'),false,'reading a posting sends nothing');
+  await sheet.getByRole('button',{name:'Close review'}).click();
   try {
     await startOriginal(send);
     assert.equal(await send.isDisabled(),true);

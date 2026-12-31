@@ -178,6 +178,8 @@ Browser Run rechecks the destination before sending personal data and before Sub
 
 Jobs, 1-tap and Tracker use a shared status observer per page. It checks when opened and on returning, then polls while work is active and the tab is visible. Status checks never replay an application. Tracker reads outcomes without uploading Tracker history. Confirmed outcomes use the service completion date. An older status response cannot erase a newer submission.
 
+A paired device can ask `/cloud/posting` for the title and plain-text description of one posting it is reviewing. `cloud/posting.mjs` accepts only links that 1-tap Apply accepts, matches the posting ID and stores nothing.
+
 A paired device can also ask `/cloud/board` for one employer's public job list. `cloud/boards.mjs` allows two fixed API hosts, refuses redirects, bounds size and time, and returns bounded listing fields without storing the response. Explicit work mode, employment type and a single unambiguous pay range can be used for search. Greenhouse edit dates remain available to the unchanged scheduling logic. They never serve as publication dates in browsing.
 
 On paired devices, Jobs requests the followed boards at most three at a time. Changing search words or region reuses the same in-memory results. Reopening Jobs or checking for updates requests current data. Board lookups send the board identifier and provider. Existing paired history sync is separate. Public search and successful boards survive other board failures. Browsing on Jobs does not mark openings seen on the 1-tap page or modify the Auto-apply schedule.

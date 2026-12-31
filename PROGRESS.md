@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.51. Job descriptions in the owner's Apply sheet.
+
+- **Added** the private `/cloud/posting` route in `cloud/posting.mjs`. It reads one Greenhouse or Ashby posting for the owner's review and stores nothing. The text cleaner moved to `web/lib/posting-text.mjs`, shared with the Greenhouse import.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** one real owner application.
+
+## 0.6.50
+
 December 31, 2026 UTC · 0.6.50. Local jobs from Canadian employer boards.
 
 - **Added** the Open-Apply dataset as a metadata-only source. The collector is `scripts/open-apply-collector.mjs`, link checks are in `scripts/open-apply.mjs` and reviewed employers in `scripts/open-apply-employers.mjs`. An employer that is not listed is skipped.

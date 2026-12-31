@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.51
+
+- On a connected device, Apply now loads the job description by itself. The sheet opens with a match score, an honestly tailored resume and a cover letter written for that posting. Before, jobs from company lists had only a title.
+- If the description cannot be read, or its title does not match, the sheet works as before and you can paste the text.
+
 ## 0.6.50
 
 - Added recent on-site, hybrid and remote jobs in Canada from about 780 reviewed employer boards on Greenhouse, Ashby, Lever, Workday and SmartRecruiters. Each job links to the employer's own form. In a trial, the Canadian list went from 275 to about 1,550 openings before the new Himalayas searches.

@@ -1,5 +1,9 @@
 # Known limitations
 
+## 0.6.51
+
+- The description loads only for Greenhouse and Ashby postings that are still public. The employer name in a letter can come from the job page address, such as "vClusterLabs". Check it before you approve.
+
 ## 0.6.50
 
 - Jobs from the new open list carry a title, employer, place and direct link, and sometimes a salary. They have no description until one can be read from Greenhouse, so matching is based on less text.

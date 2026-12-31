@@ -92,7 +92,7 @@ export async function fetchQuestions({board}, ids, get = fetch) {
 }
 
 export const fetchBoard = ({provider,board}, get = fetch) => load(sources[provider](board),body => readBoard(provider,body,board),get);
-async function load(url, read, get) {
+export async function load(url, read, get = fetch) {
   let response;
   try { response = await get(url,{headers:{accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(15_000)}); }
   catch { throw new Error('The employer list did not respond. Try again later.'); }

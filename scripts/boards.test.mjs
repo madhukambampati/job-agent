@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {fetchBoard,readBoard,validBoard} from '../cloud/boards.mjs';
+import {fetchPosting} from '../cloud/posting.mjs';
 import {boardFit,boardGuesses,boardListing,pastBoards,tapReady} from '../web/lib/one-tap-boards.mjs';
 import {decideAnswers} from '../cloud/form.mjs';
 
@@ -131,4 +132,23 @@ test('Ashby pay requires one explicit salary range, and remote eligibility needs
   for(const range of [[pay,pay],[{...pay,interval:''}],[{...pay,compensationType:'Bonus'}],[{...pay,maxValue:20}]]) assert.equal(job(range).salary,undefined);
   assert.equal(boardListing(company,opening({location:{name:'Toronto, Canada (not remote)'}}),stamp).workplace,'');
   assert.equal(boardListing(company,opening({location:{name:'Remote, Canada'}}),stamp).workplace,'remote');
+});
+
+test('a reviewed job loads one exact public description and nothing else',async()=>{
+  const seen=[],text='Build reliable Playwright checks for our public API every day.';
+  const get=body=>async url=>{seen.push(url);return Response.json(body);};
+  const green='https://job-boards.greenhouse.io/Example/jobs/123', id='11111111-2222-4333-8444-555555555555';
+  const post={id:123,title:' Senior  SDET ',content:'&lt;p&gt;'+text+'&lt;/p&gt;&lt;script&gt;bad()&lt;/script&gt;'};
+  assert.deepEqual(await fetchPosting(green+'?gh_src=x',get(post)),{title:'Senior SDET',description:text});
+  await fetchPosting('https://job-boards.greenhouse.io/embed/job_app?for=Example&token=123',get(post));
+  assert.deepEqual(new Set(seen),new Set(['https://boards-api.greenhouse.io/v1/boards/Example/jobs/123']));
+  assert.equal(await fetchPosting(green,get({...post,id:124})),null,'another posting is never used');
+  seen.length=0;
+  const ashby='https://jobs.ashbyhq.com/CaseName/'+id, row={id,title:'SDET',descriptionHtml:'<p>'+text+'</p>'};
+  assert.equal((await fetchPosting(ashby,get({jobs:[{...row,id:'x'},row]}))).description,text);
+  assert.deepEqual(seen,['https://api.ashbyhq.com/posting-api/job-board/CaseName'],'Ashby names keep their case');
+  assert.equal(await fetchPosting(ashby,get({jobs:[{...row,isListed:false}]})),null);
+  assert.equal(await fetchPosting('https://jobs.lever.co/a/'+id,get({})),null);
+  assert.equal(await fetchPosting(green,async()=>new Response('',{status:404})),null);
+  await assert.rejects(fetchPosting(green,get({...post,content:'short'})));
 });

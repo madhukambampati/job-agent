@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
-import {cloudTarget,oneTapKey,readSetup,readResume,reusable,resumeFile} from './lib/one-tap.mjs';
+import {call,cloudTarget,oneTapKey,readSetup,readResume,reusable,resumeFile} from './lib/one-tap.mjs';
 import {documentBinding} from './lib/reviewed-send.mjs';
 import {getFeedFile} from './lib/public-feed';
 import {extractResume} from './lib/documents';
@@ -14,6 +14,9 @@ async function docx(text:string,kind:'resume'|'letter') {
   const blob=await exportApplicationDocx(text,kind);
   return resumeFile(new File([blob],kind==='resume'?'Resume.docx':'Cover-Letter.docx'));
 }
+
+const plain=(text:unknown)=>String(text??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const sameTitle=(a:unknown,b:unknown)=>!!plain(a) && plain(a)===plain(b);
 
 // This path is mounted only for an authenticated owner who explicitly chose
 // review. Parse the actual approved file, even if Jobs is scoring a different CV.
@@ -28,6 +31,12 @@ async function load(job,signal:AbortSignal) {
     const row=rows.find(item=>item.id===job.id && item.applyUrl===job.applyUrl && item.company===job.company && item.title===job.title);
     if(!row) throw new Error('This posting changed. Reopen the job to review it.');
     posting=row.description || '';
+  }
+  // Company lists and direct links carry only a title. Read this one public
+  // posting. Without it, the owner can still paste the text or continue.
+  if(!posting) {
+    const found=await call('POST','posting',{url:job.applyUrl},signal).then(reply=>reply.posting,()=>null);
+    if(typeof found?.description==='string' && sameTitle(found.title,job.title)) posting=found.description;
   }
   const extras=setup.binding ? savedAnswers().answers.map(({question,value})=>({question,answer:value}))
     .filter(entry=>reusable(entry)&&!setup.answers.some(a=>a.question.trim().toLowerCase()===entry.question.trim().toLowerCase())) : [];
@@ -50,7 +59,9 @@ export default function OwnerReview({job,send,close,again}) {
     const root=dialog.current!,ctl=new AbortController();
     root.showModal();
     load(job,ctl.signal).then(value=>{
-      if(!ctl.signal.aborted){setData(value);setInput(value.posting);setDescription(value.posting);}
+      if(ctl.signal.aborted) return;
+      setData(value);setInput(value.posting);setDescription(value.posting);
+      if(value.posting) setMode('honest');
     }).catch(reason=>{if(!ctl.signal.aborted)setError(reason.message);});
     return ()=>{ctl.abort();root.close();};
   },[]);
