@@ -191,6 +191,15 @@ test('consent covers required accuracy and privacy statements only',()=>{
   assert.equal(decide({...box('I consent to marketing newsletters'),required:false,checked:true}).missing.length,1);
   assert.deepEqual(decide({...box('I acknowledge the privacy policy'),required:false}),{actions:[],missing:[],manual:false});
 });
+test('data consent is a separate choice for the current application only',()=>{
+  const box=label=>field(label,{kind:'checkbox',options:[label]});
+  const real='By checking this box, I agree to allow Fixture Co to store and process my data for the purpose of considering my eligibility regarding my current application for employment.';
+  assert.equal(decide(box(real)).missing.length,1,'the older privacy tick does not cover it');
+  assert.equal(decide(box(real),{facts:{dataConsent:true}}).actions.length,1);
+  for(const label of [real.replace('Fixture Co','Fixture Co and its partners'),real.replace('my current application for employment','future openings'),
+    'By checking this box, I agree to allow Fixture Co to retain my data for future opportunities for up to 730 days.','I consent to marketing newsletters'])
+    assert.equal(decide(box(label),{facts:{dataConsent:true}}).missing.length,1,label);
+});
 test('one-tap batches personal declarations without inferring them from contact details, work rights or consent',()=>{
   const labels=['Are you authorized to work in Canada and fluent in French?',
     'Have you or a relative ever worked for Example?', 'Do you hold a valid licence?',

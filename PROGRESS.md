@@ -2,11 +2,19 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.53. Real confirmation pages and a way to finish stopped forms.
+
+- **Changed** the receipt check. `receiptState` in `cloud/form.mjs` reads the employer's message inside the confirmation panel instead of one exact line. A failure phrase, a hidden message or a different job still gives "unverified".
+- **Added** the approved files, "Open form" and "Try again without the cover letter" for stopped forms in `web/one-tap-page.tsx`, and the separate `dataConsent` choice.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** a confirmed real application.
+
+## 0.6.52
+
 December 31, 2026 UTC · 0.6.52. Ashby submit fix found on a real form.
 
 - **Fixed** the submit check in `cloud/form.mjs`. It accepts the one field panel directly beside Ashby's button. The shared Ashby fixture now has the real layout, and the old code fails on it.
 - **Tried** one real owner-authorized application. It was prepared correctly, Submit was pressed once, and the employer's image CAPTCHA stopped it. Nothing was confirmed as sent.
-- **Next** a confirmed real application.
 
 ## 0.6.51
 

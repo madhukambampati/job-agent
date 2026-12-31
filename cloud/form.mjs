@@ -258,7 +258,39 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
 }
 
 // Second run, once per job. The caller records the attempt before it starts.
-export async function submitForm(page, data, {interruption,postingPage,formStamp}) {
+// What the employer's page says after Submit. Ashby replaces the form with its
+// own success panel. Greenhouse opens the posting's confirmation page, whose
+// wording belongs to the employer. A changed address alone proves nothing: one
+// clear acknowledgement must be visible, and nothing may say that it failed.
+export function receiptState({ashby,receipt,jobId}) {
+  const seen = selector => [...document.querySelectorAll(selector)].find(el => el.getClientRects().length);
+  const page = document.body.innerText;
+  if (seen('.ashby-application-form-failure-container') || /flagged as possible spam/i.test(page)) return 'refused';
+  if (seen('[aria-invalid="true"],.helper-text--error,.error-message,.ashby-application-form-input-error-label')) return 'invalid';
+  if (!ashby && !receipt) return '';
+  const panels = ashby ? document.querySelectorAll('.ashby-application-form-success-container') : [document.querySelector('.confirmation__content') ?? document.body];
+  if (!panels.length) return '';
+  const panel = panels[0];
+  const visible = el => el.getClientRects().length && !el.closest('[aria-hidden=true],[hidden],[inert],script,style') &&
+    el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+  if (panels.length !== 1 || !visible(panel) || seen('[data-afy]') ||
+      [...document.querySelectorAll('[data-job-id]')].some(el => el.dataset.jobId !== jobId)) return 'unconfirmed';
+  // "If you are not selected" is ordinary wording. "Not received" is a failure.
+  const failed = /\b(?:could(?: not|n.t)|can(?:not| not|.t)|unable to|did(?: not|n.t)|was(?: not|n.t)|has(?: not|n.t)|have(?: not|n.t)|not|never)(?: [\w']+){0,3}? (?:submit|submitted|receive|received|process|processed|complete|completed|save|saved|sent|accepted)\b|\b(?:errors?|failed|failure|unsuccessful(?:ly)?|rejected|pending|invalid|incomplete|already (?:applied|submitted)|try again)\b/i;
+  if (failed.test(page.replace(/\s+/g,' '))) return 'unconfirmed';
+  const lines = [], walker = document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (visible(walker.currentNode.parentElement)) lines.push(walker.currentNode.data);
+  const said = lines.join(' ').replace(/\s+/g,' ').trim();
+  // Ashby writes this heading itself, whatever message the employer chose.
+  if (ashby && lines.some(line => line.trim() === 'Success')) return 'submitted';
+  return [/\bthank(?:s| you)(?: so much| very much)? for (?:applying|(?:submitting )?your application)\b/i,
+    /\bapplication (?:(?:has|was|have) )?(?:been )?(?:successfully |now )?(?:been )?(?:received|submitted)\b/i,
+    /\b(?:we.ve|we have) (?:successfully )?(?:received|got) your (?:application|submission|information)\b/i,
+    /\bmerci d.avoir postulé|\breçu votre candidature|\bcandidature a (?:bien )?été (?:bien )?(?:reçue|soumise|envoyée|transmise)/i]
+    .some(pattern => pattern.test(said)) ? 'submitted' : 'unconfirmed';
+}
+
+export async function submitForm(page, data, {interruption,postingPage,formStamp,receiptState}) {
   page.setDefaultTimeout(5000);
   if (postingPage(page.url(),data) !== 'form') return {state:'changed'};
   const ashby = data.provider === 'ashby';
@@ -281,7 +313,7 @@ export async function submitForm(page, data, {interruption,postingPage,formStamp
   if (data.stamp && await page.evaluate(formStamp) !== data.stamp) return {state:'changed'};
   await button.click();
   const until = Date.now() + 35000;
-  let rejected = 0;
+  let rejected = 0, unclear = 0;
   while (Date.now() < until) {
     await page.waitForTimeout(700);
     let found = '';
@@ -290,43 +322,21 @@ export async function submitForm(page, data, {interruption,postingPage,formStamp
       if (!current) return {state:'unconfirmed'};
       const target = new URL(data.url);
       const jobId = target.searchParams.get('token') || target.pathname.split('/').at(ashby ? -2 : -1);
-      found = await page.evaluate(interruption) || await page.evaluate(({ashby,receipt,jobId}) => {
-        const seen = selector => [...document.querySelectorAll(selector)].find(el => el.getClientRects().length);
-        if (seen('.ashby-application-form-failure-container') || /flagged as possible spam/i.test(document.body.innerText)) return 'refused';
-        if (seen('[aria-invalid="true"],.helper-text--error,.error-message,.ashby-application-form-input-error-label')) return 'invalid';
-        if (!ashby && !receipt) return '';
-        const panels = ashby ? document.querySelectorAll('.ashby-application-form-success-container') : [document.body];
-        if (!panels.length) return '';
-        const panel = panels[0];
-        // Neither a changed route nor a success class proves receipt. Check
-        // the whole page for conflicting signals, then visible text only.
-        const visible = el => el.getClientRects().length && !el.closest('[aria-hidden=true],[hidden],[inert]') &&
-          el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
-        if (panels.length!==1 || !visible(panel) || seen('[data-afy]') ||
-            [...document.querySelectorAll('[data-job-id]')].some(el=>el.dataset.jobId!==jobId) ||
-            /\b(?:no|not|never|cannot|couldn.t|wasn.t|wasn’t|didn.t|haven.t|hasn.t|unsuccessful(?:ly)?|errors?|failed|failure|unable|invalid|rejected|pending|try again)\b/i.test(document.body.innerText))
-          return 'unconfirmed';
-        const ack = /^(?:thank(?:s| you) for (?:applying|your application)|(?:your )?application (?:has been |was )?(?:successfully )?(?:received|submitted)(?: successfully)?|we(?:['’]ve| have)? received your application)[.!]?$/i;
-        const walker = document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node=walker.currentNode;
-          if (ack.test(node.data.replace(/\s+/g,' ').trim()) && visible(node.parentElement) &&
-              node.parentElement.innerText.split(/\n/).some(line=>ack.test(line.trim()))) return 'submitted';
-        }
-        return 'unconfirmed';
-      },{ashby,receipt:current==='receipt',jobId});
+      found = await page.evaluate(interruption) || await page.evaluate(receiptState,{ashby,receipt:current==='receipt',jobId});
       if (page.url() !== url) continue;
       if (found==='submitted') return {state:found,confirmation:{provider:data.provider,url:data.url}};
     } catch { continue; /* The page is moving to its next address. */ }
     // A field can look invalid for a moment while the page sends the form.
     if (found === 'invalid') { if (++rejected < 5) continue; }
     else rejected = 0;
+    // The address can change just before its message is drawn.
+    if (found === 'unconfirmed' && ++unclear < 4) continue;
     if (found) return ['captcha','code','login','invalid'].includes(found) ? {state:found,clicked:true} : {state:found};
   }
   return {state:'unconfirmed'};
 }
 
-const library = {scanForm,decideAnswers,interruption,postingPage,reviewedPlan,formStamp};
+const library = {scanForm,decideAnswers,interruption,postingPage,reviewedPlan,formStamp,receiptState};
 export function browserScript(step, data) {
   const parts = Object.entries(library).map(([name,fn]) => 'const ' + name + ' = ' + fn + ';').join('\n');
   return 'async ({page}) => {\nconst __name = value => value;\n' + parts + '\nconst run = ' + (step === 'submit' ? submitForm : prepareForm) +

@@ -284,6 +284,35 @@ try {
   await page.locator('article[data-state=submitted]').waitFor();
   const waiting=page.locator('article[data-state=questions]');
   await waiting.getByText(/Needs input/).waitFor();
+  // A stopped form can be finished by hand with the approved files, or sent without the letter.
+  {
+    const saved=structuredClone(data.get('job:'+waitingJob.id)),kept=await page.evaluate(()=>JSON.stringify({...sessionStorage}));
+    const show=async change=>{data.set('job:'+waitingJob.id,{...saved,questions:undefined,...change});await page.reload();};
+    await show({state:'attachment'});
+    const refused=page.locator('article[data-state=attachment]');
+    assert.equal(await refused.getByRole('button',{name:'Try again',exact:true}).count(),0);
+    // The changed file above must still block this. Put the approved one back first.
+    const rename=name=>page.evaluate(name=>{const key='careerkit:oneTapResume';localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),name}));},name);
+    await rename('alex-example.pdf');
+    const tracker=await page.evaluate(()=>localStorage.getItem('careerkit:tracker')),before=new Map(data),alarmBefore=alarmAt;
+    await refused.getByRole('button',{name:'Try again without the cover letter'}).click();await refused.waitFor({state:'detached'});
+    const again=(await queue.list()).find(job=>job.reviewedDocuments&&job.state==='queued'),sent=data.get('data:'+again.id);
+    assert.ok(sent.resume.bytes===reviewed.resume.bytes);assert.equal(sent.cover,undefined);assert.equal(sent.coverText,undefined);
+    data.clear();for(const [key,value] of before)data.set(key,value);alarmAt=alarmBefore;
+    await page.evaluate(items=>{sessionStorage.clear();for(const [key,value] of Object.entries(JSON.parse(items)))sessionStorage.setItem(key,value);},kept);
+    await show({state:'captcha',attempted:true});
+    const stopped=page.locator('article[data-state=captcha]');
+    await stopped.getByText(/human check after Submit, so this was probably not sent/).waitFor();
+    assert.equal(await stopped.getByRole('link',{name:'Open form'}).getAttribute('href'),ashby.url+'/application');
+    assert.equal(await stopped.getByRole('button',{name:/Try again/}).count(),0,'a submitted form is never retried');
+    const [file]=await Promise.all([page.waitForEvent('download'),stopped.getByRole('button',{name:'Download this resume'}).click()]);
+    assert.equal(file.suggestedFilename(),'Resume.docx');await stopped.getByRole('button',{name:'Download this cover letter'}).waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');await shot('human-check');
+    data.clear();for(const [key,value] of before)data.set(key,value);data.set('job:'+waitingJob.id,saved);await rename('updated-example.pdf');
+    await page.evaluate(value=>localStorage.setItem('careerkit:tracker',value),tracker);
+    await page.evaluate(items=>{sessionStorage.clear();for(const [key,value] of Object.entries(JSON.parse(items)))sessionStorage.setItem(key,value);},kept);
+    await page.reload();
+  }
   await waiting.getByLabel(/impediments to travelling/).selectOption('No');await shot('needs-you');
   await waiting.getByRole('button',{name:'Approve answers and send'}).click();
   await waiting.getByText(/profile, resume or connection changed/).waitFor();

@@ -98,7 +98,7 @@ export function profileSetup(profile, facts = {}, approved = false) {
   const {bank}=profile;
   const person=contacts(bank);
   if (facts.province) person.province=facts.province;
-  const confirmed=fields(facts,['source','workCanada','sponsorship','livesCanada','adult','workedBefore','anyEmployer','referred','employer','consent']);
+  const confirmed=fields(facts,['source','workCanada','sponsorship','livesCanada','adult','workedBefore','anyEmployer','referred','employer','consent','dataConsent']);
   if (bank.salary) confirmed.salary=bank.salary;
   if (bank.notice) confirmed.start=bank.notice;
   const binding=profileBinding(profile), saved=savedSetup();

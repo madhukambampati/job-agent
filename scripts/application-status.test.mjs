@@ -105,6 +105,8 @@ test('missing, cleared, expired or finished reviews cannot fall back to the regu
     rememberReview(job.key,docs);
     pruneReviews([job]);
     assert.equal(recallReview(job).coverText,docs.coverText);
+    pruneReviews([{...job,state:'captcha',attempted:true}]);
+    assert.equal(recallReview(job).coverText,docs.coverText,'kept to finish the form by hand');
     pruneReviews([{...job,state:'submitted'}]);
     assert.throws(()=>recallReview(job));
     rememberReview(job.key,docs);

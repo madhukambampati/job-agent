@@ -11,5 +11,6 @@ export function OwnerFacts({facts,setFacts}) {
     {tick('workedBefore','No','I have never worked for the employers I apply to')}
     {tick('referred','No','Nobody at these employers referred me')}
     {tick('consent',true,'Accept required privacy notices and “my answers are accurate” statements for me')}
+    {tick('dataConsent',true,'When a form requires it, agree that the employer may store and process my data for that application')}
   </>;
 }

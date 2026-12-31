@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.53
+
+- 1-tap Apply now recognises the confirmation pages that employers really use. On 60 public Greenhouse confirmation pages, the old check knew 32 and the new one knows 57. Before, a sent application could be shown as "unverified". Unclear pages still stay unverified.
+- When an employer asks for a human check, Applications shows "Open form" and lets you download the tailored resume and cover letter you approved, so you can finish the form yourself. The files stay in that tab for up to an hour.
+- When a form has no place for a cover letter, "Try again without the cover letter" sends the rest of what you approved.
+- Added an optional choice, off by default: agree that the employer may store and process your data for that one application, when its form requires it. Keeping data for future jobs, sharing it and marketing are still asked every time.
+
 ## 0.6.52
 
 - Fixed 1-tap Apply for Ashby. On real Ashby forms the Submit button sits beside the fields, not inside their panel, so every prepared application stopped with "the form changed" before Submit was pressed.

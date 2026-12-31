@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.53 · December 31, 2026 UTC
+
+737/737 Node tests, type check, build, static release audit and all 40 browser suites passed.
+
+- The confirmation page of 60 public Greenhouse postings, one per employer, was opened read-only. The old receipt check recognised 32 and the new one 57. Two never say that an application was received and one has no confirmation message. All three stay unverified.
+- Ashby's public page code was read for its success panel. No real Ashby receipt has been seen.
+- 20 real public forms, 12 Greenhouse and 8 Ashby, were opened without entering anything. Each has one Submit button that the pre-submit check accepts.
+- Failure wording, a hidden message, a message about another job and an already-applied message still give "unverified" in the synthetic tests.
+- No application was sent in this release. **No real application is confirmed as received.**
+
 ## 0.6.52 · December 31, 2026 UTC
 
 736/736 Node tests, type check, build, static release audit and all 40 browser suites passed.

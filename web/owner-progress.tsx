@@ -15,7 +15,7 @@ const help:Record<string,string>={
   captcha:'A human check stopped this attempt. Complete the form on the employer site.',
   code:'A verification code is required. Complete verification and the application on the employer site.',
   manual:'The employer requires a personal decision or an unsupported field. Review the form yourself.',
-  attachment:'The form could not accept the selected documents. Check the file requirements on the employer site.',
+  attachment:'The form could not accept the selected documents. It may have no place for a cover letter. Open Applications to try again without it.',
   unavailable:'Could not open this form. Check the employer listing for availability.',
   refused:'The employer refused this application. Contact the employer if you need clarification.',
   changed:'The form changed. Check the new requirements on the employer site.',
@@ -36,7 +36,8 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
   const stopped=!active(record.state)&&!confirmed&&!unknown;
   const needsAnswers=stopped&&record.state==='questions'&&!error&&record.questions?.length>0 &&
     !record.questions.some(q=>q.type==='file');
-  const manual=stopped&&!needsAnswers&&target?.key===record.key&&
+  const checked=unknown&&record.attempted&&record.state==='captcha';
+  const manual=(stopped||checked)&&!needsAnswers&&target?.key===record.key&&
     ['questions','captcha','login','manual','attachment','code','changed','invalid','unavailable'].includes(record.state);
   useEffect(()=>{
     const element=dialog.current!;
@@ -55,6 +56,7 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
       <h3 ref={heading} tabIndex={-1}>{error?'Status unavailable':sendStatus(record)}</h3>
       {error?<p>Check the status again before taking action. Closing this window does not cancel a send.</p>
         :confirmed?<p><CheckCircle size={18}/> Receipt page observed on {target?.provider==='ashby'?'Ashby':'Greenhouse'} · <time>{new Date(record.updated).toLocaleString()}</time></p>
+        :checked?<p>The employer asked for a human check after Submit, so this was probably not sent. Check your email for a confirmation. If there is none, open the form and finish it yourself.</p>
         :unknown?<p>We could not verify receipt for this posting. Check the employer portal or your email. This attempt will not be repeated.</p>
         :<p>{record.state==='questions'&&!needsAnswers?'An additional file or unsupported answer is required. Complete the form yourself.':help[record.state]}</p>}
     </section>

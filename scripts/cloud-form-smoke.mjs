@@ -78,12 +78,23 @@ try {
       // Isolate receipt checks from form preparation. Each simulation
       // uses a fresh synthetic form on a locally intercepted page.
       const run=await open(greenhouse);
-      for(const [provider,html] of [
+      for(const [provider,html,state='unconfirmed'] of [
         ['ashby','Done'],['ashby','<div style="opacity:0">Application received</div>'],
         ['ashby','<div data-job-id="another">Application received</div>'],
         ['ashby','<h1>Application received</h1><p>We could not submit.</p>'],
         ['greenhouse','<h1>Thank you for applying</h1><p>Error processing.</p>'],
-        ['greenhouse','Your application has not been received']
+        ['greenhouse','Your application has not been received'],
+        ['greenhouse','Thank you for applying. We couldn’t process your application.'],
+        ['greenhouse','Thank you for applying. You have already applied.'],
+        ['greenhouse','<p>Thank you for your interest in Fixture. Keep an eye on your inbox.</p>'],
+        ['greenhouse','<div style="opacity:0">Your application has been received.</div>'],
+        ['ashby','<h1>Success</h1><p>Your application was not submitted.</p>'],
+        // Wordings employers really use, with a made-up name.
+        ['greenhouse','<div class="confirmation"><div class="confirmation__content"><p>Thank you for applying to <b>Fixture</b>! Your application has been received. If you are not selected, we will keep it on file.</p></div></div>','submitted'],
+        ['greenhouse','<div class="confirmation__content">Thanks for your interest. We’ve successfully received your application.</div>','submitted'],
+        ['greenhouse','<p>Bonjour ! Nous avons bien reçu votre candidature.</p>','submitted'],
+        ['ashby','<div role="status"><h2>Success</h2><p>The Fixture team says hello.</p></div>','submitted'],
+        ['ashby','<div role="status"><h2>Success</h2><p>Your application was successfully submitted. We\'ll contact you if there are next steps.</p></div>','submitted']
       ]) {
         const url=provider==='ashby'?ashby.url+'/application':greenhouse.url;
         await run.page.goto(url);
@@ -95,7 +106,7 @@ try {
             document.body.innerHTML=provider==='ashby'?'<div class="ashby-application-form-success-container">'+html+'</div>':html;
           };
         },{provider,html});
-        assert.deepEqual(await compile(browserScript('submit',{provider,url}))({page:run.page}),{state:'unconfirmed'},html);
+        assert.deepEqual(await compile(browserScript('submit',{provider,url}))({page:run.page}),state==='submitted'?{state,confirmation:{provider,url}}:{state},html);
       }
       assert.deepEqual(run.writes,[]);await run.close();done.push('ambiguous receipts');
     })(),

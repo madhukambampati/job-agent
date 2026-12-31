@@ -1,10 +1,16 @@
 # Known limitations
 
+## 0.6.53
+
+- A Greenhouse employer writes its own confirmation message. If it never says that the application was received, the result stays "unverified" and is not sent again. Check your email. This was the case for 2 of 60 public pages.
+- The approved files can be downloaded for one hour, only in the tab where they were approved. After that, use Resume Studio.
+- The data consent choice covers one known Greenhouse wording. Any other wording is asked.
+
 ## 0.6.52
 
 - Ashby can show an image CAPTCHA after Submit. The service stops there and never tries to solve it. The applicant must finish that form on the employer's page.
-- A cover letter is sent only when the form has a field for one. Otherwise the application stops, and it can be approved again without the letter.
-- Some employers require consent to process personal data. The "privacy notices" option does not cover it, so the application pauses and asks.
+- A cover letter is sent only when the form has a field for one. Otherwise the application stops, and it can be sent again without the letter.
+- Some employers require consent to process personal data. The "privacy notices" option does not cover it. Without the separate choice added in 0.6.53, the application pauses and asks.
 
 ## 0.6.51
 

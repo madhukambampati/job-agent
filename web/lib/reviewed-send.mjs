@@ -54,7 +54,7 @@ export function pruneReviews(jobs=[]) {
     for(const name of Object.keys(sessionStorage).filter(name=>name.startsWith(prefix))) {
       const key=name.slice(prefix.length);
       const record=jobs.find(item=>item.key===key);
-      if(record && !['queued','running','submitting','questions','repeat','unavailable','attachment','expired'].includes(record.state)) {
+      if(record && !['queued','running','submitting','questions','repeat','unavailable','attachment','expired','captcha','login','manual','changed','invalid'].includes(record.state)) {
         sessionStorage.removeItem(name);
       } else read(key);
     }

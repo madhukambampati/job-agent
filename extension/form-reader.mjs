@@ -162,6 +162,8 @@ export function decideAnswers(fields, data) {
     return '';
   };
   const consent = label => /^(?:i (?:agree to|acknowledge|accept) (?:the )?(?:candidate |applicant )?privacy (?:policy|notice)|i (?:certify|confirm) (?:that )?(?:my answers|the information i provided) (?:are|is) (?:true and )?accurate)$/.test(plain(label));
+  // Only this application. Keeping data for other jobs, sharing it or marketing is a different question.
+  const dataConsent = label => /^by checking this box i (?:agree|consent) to allow (?!.*\b(?:partners?|affiliates?|third|share|sell|marketing|retain|future)\b)[^.]{1,120}? to store and process my data for the purpose of considering my eligibility regarding my current application for employment$/.test(plain(label));
   const choose = (options,answer) => {
     const wanted = plain(answer);
     const same = options.map((o,i) => [plain(o),i]);
@@ -211,7 +213,7 @@ export function decideAnswers(fields, data) {
     if (field.kind === 'checkbox' || field.kind === 'radio' || field.kind === 'buttons') {
       if (field.kind === 'checkbox' && field.options.length === 1 && value === undefined) {
         const option = plain(field.options[0]);
-        if (field.required && facts.consent === true && consent(field.label) &&
+        if (field.required && ((facts.consent === true && consent(field.label)) || (facts.dataConsent === true && dataConsent(field.label))) &&
             (option===label || ['yes','i agree','i consent','i acknowledge','i accept'].includes(option))) value = field.options[0];
       }
       const list = (Array.isArray(value) ? value : value === undefined || value === '' ? [] : [value]).map(item => choose(field.options,item));
