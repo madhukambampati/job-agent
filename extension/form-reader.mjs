@@ -100,14 +100,15 @@ export function decideAnswers(fields, data) {
     'candidate-location':'location',location:'location'};
   const labels = [
     ['givenName',/^(?:first|given) name$|^prénom$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
+    ['givenName',/^preferred (?:first )?name$/],
     ['name',/^(?:full name|name|your full name|first and last name|nom complet)$/],
     ['email',/^(?:email|e mail|courriel)(?: address)?$/],['tel',/^(?:phone|telephone|mobile|cell|téléphone)(?: number)?$/],
-    ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?$/],
+    ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],
     ['location',/^(?:current )?location(?: city)?$/],['city',/^(?:current )?city$/],
-    ['province',/^(?:state|province|state province|province state)$/],
-    ['country',/^(?:current )?country(?: of residence)?$/],
+    ['province',/^(?:state|province|state province|province state|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
+    ['country',/^(?:what is your )?(?:current )?country(?: of residence)?$/],
   ];
   // Another country in the wording means a saved answer about Canada is not an answer.
   const elsewhere = /\b(?:u\.?s\.?a?|united states|america|u\.?k|united kingdom|europe|european union|e\.?u|india|ireland|australia|germany|france|mexico|singapore)\b/i;
@@ -117,6 +118,19 @@ export function decideAnswers(fields, data) {
   const factFor = label => {
     const phrase = plain(label);
     if (label.length > 400 || declaration.test(phrase.normalize('NFD').replace(/\p{M}/gu,''))) return '';
+    // A Canadian posting that says "the country you are applying in" means Canada.
+    const here = (data.canada === true ? phrase.replace(/\bthe country (?:(?:in|of|for|to) which you (?:are applying|applied)(?: to| for| in)?|you (?:are applying|applied) (?:in|to|for)|(?:where |in which )?(?:this|the) (?:job|role|position)(?: you are applying (?:for|to))? is (?:primarily )?(?:located|based)(?: in)?)(?= |$)/,'canada') : phrase)
+      .replace(/\bin the canada\b/,'in canada');
+    const mayWork = '^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled|permitted) to work ';
+    // Only the owner's separate "any employer" statement covers an unrestricted right.
+    if (new RegExp(mayWork + '(?:for any employer in canada|in canada for any employer|in canada i e citizen pr or open work permit)$').test(here) ||
+      /^do you have (?:the|an) unrestricted (?:legal )?right to work in canada$/.test(here)) return 'anyEmployer';
+    if (new RegExp(mayWork + 'in canada$').test(here) || (facts.livesCanada === 'Yes' && new RegExp(mayWork + 'in the country (?:in which |where )?you (?:currently )?(?:reside|live)(?: in)?$').test(phrase))) return 'workCanada';
+    if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' &&
+      new RegExp(mayWork + 'in canada without (?:requiring |needing |the need for )(?:any )?sponsorship(?: or employment authorization(?: from)?)?$').test(here)) return 'workCanada';
+    if (data.canada === true && /^(?:do|will) you (?:now (?:or )?|will you |at any time |in the future |or |currently )*(?:require|need) (?:sponsorship|(?:[a-z\d]+ ){1,4}to sponsor you for (?:work )?authorization to work in canada|(?:immigration |visa |employment )?sponsorship to work (?:at|for) [a-z\d]+(?: [a-z\d]+)? in canada)$/.test(here)) return 'sponsorship';
+    if (/^(?:(?:are|were) you|have you been) referred by (?:an? )?(?:(?:existing |current )?employee|someone)(?: (?:of|at) [a-z\d ]{1,60})?$/.test(phrase)) return 'referred';
+    if (/^(?:who is your current or most recent employer|(?:please provide the )?(?:name of your )?current or most recent (?:employer|company))(?: name)?$/.test(phrase)) return 'employer';
     // The right to work in Canada answers "in Canada or the US". Sponsorship in either country does not follow.
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
     // A restricted Canadian permit is not evidence of the right to work

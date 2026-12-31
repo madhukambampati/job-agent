@@ -60,7 +60,7 @@ export {laptopTarget};
 const line = (value,max) => typeof value === 'string' && value.length <= max && !/[\p{Cc}\p{Cf}]/u.test(value);
 const prose = (value,max) => typeof value === 'string' && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const personKeys = ['givenName','familyName','name','email','tel','linkedin','github','portfolio','city','province','country','location'];
-const factKeys = {workCanada:['Yes'],sponsorship:['No'],workedBefore:['No'],adult:['Yes'],livesCanada:['Yes'],source:null,salary:null,start:null,consent:[true]};
+const factKeys = {workCanada:['Yes'],sponsorship:['No'],workedBefore:['No'],adult:['Yes'],livesCanada:['Yes'],anyEmployer:['Yes'],referred:['No'],employer:null,source:null,salary:null,start:null,consent:[true]};
 const only = (value,keys) => value && Object.getPrototypeOf(value) === Object.prototype && Object.keys(value).every(key => keys.includes(key));
 const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 function validFile(file,limit) {
@@ -75,6 +75,9 @@ function validFile(file,limit) {
   return size <= limit && atob(bytes.slice(0,8)).startsWith(pdf ? '%PDF' : 'PK\x03\x04');
 }
 
+const validAnswers = answers => Array.isArray(answers) && answers.length <= 200 && answers.every(item => only(item,['question','answer']) && line(item.question,1000) && item.question.trim() &&
+  (prose(item.answer,5000) || (Array.isArray(item.answer) && item.answer.length <= 40 && item.answer.every(value => line(value,500)))));
+
 export function validateRequest(input) {
   const fail = message => { throw new Error(message); };
   if (!only(input,['url','title','company','canada','person','facts','answers','resume','again','reviewedDocuments','cover','coverText']) ||
@@ -87,8 +90,7 @@ export function validateRequest(input) {
   if (!person.givenName?.trim() || !person.familyName?.trim() || !person.name?.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(person.email ?? '') || !person.tel?.trim())
     fail('Add your first name, last name, email and phone.');
   if (!only(facts,Object.keys(factKeys)) || Object.entries(facts).some(([key,value]) => factKeys[key] ? !factKeys[key].includes(value) : !line(value,240))) fail('Check your saved facts.');
-  if (!Array.isArray(answers) || answers.length > 200 || answers.some(item => !only(item,['question','answer']) || !line(item.question,1000) || !item.question.trim() ||
-    !(prose(item.answer,5000) || (Array.isArray(item.answer) && item.answer.length <= 40 && item.answer.every(value => line(value,500)))))) fail('Check your saved answers.');
+  if (!validAnswers(answers)) fail('Check your saved answers.');
   if (!validFile(resume,maxResumeBytes)) fail('Add a PDF or DOCX resume under 1 MB.');
   if ((cover !== undefined || coverText !== undefined) && !reviewedDocuments) fail('Review the documents before sending.');
   if (reviewedDocuments && !cloudTarget(input.url)) fail('Reviewed documents require a direct Greenhouse or Ashby form.');
@@ -106,6 +108,22 @@ export function validateRequest(input) {
   const data = {url:target.url,provider:target.provider,canada,person,facts,answers,resume,hasResume:true,
     ...(reviewedDocuments && {reviewedDocuments}),...(cover && {cover}),...(coverText && {coverText})};
   return {target,job,data};
+}
+
+// Answers the owner gave to one employer's own questions. They are used only for that employer.
+export function validateEmployers(input, companies) {
+  if (input === undefined) return {};
+  const known = new Set(companies.map(({provider,board}) => provider + ':' + board.toLowerCase()));
+  if (!only(input,[...known]) || Object.values(input).some(list => !validAnswers(list)) ||
+      new TextEncoder().encode(JSON.stringify(input)).length > 400_000) throw new Error('Check your answers for employers.');
+  return input;
+}
+
+// The employer's own answers come first. A saved general answer never replaces them.
+const asked = value => value.normalize('NFKC').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N}+#']+/gu,' ').trim();
+export function answersAt(employers, key, answers) {
+  const own = employers?.[(key ?? '').split(':').slice(0,2).join(':').toLowerCase()] ?? [], known = new Set(own.map(item => asked(item.question)));
+  return [...own,...answers.filter(item => !known.has(asked(item.question)))].slice(0,200);
 }
 
 // What the laptop may report, and what each report can follow.

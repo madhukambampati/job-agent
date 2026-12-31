@@ -1,5 +1,10 @@
 # Known limitations
 
+## 0.6.47
+
+- **Employer questions** covers Greenhouse only, from up to five matching jobs per employer. Ashby has no public question list, so its questions appear after the first Apply. Required demographic questions and extra files are still asked per application.
+- An answer that was true when saved can change. Review saved answers when your situation changes.
+
 ## 0.6.45
 
 - **Find hiring manager** opens searches. It does not identify a person, find an email address or send a message. LinkedIn may require sign-in.

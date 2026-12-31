@@ -1,10 +1,10 @@
-import {fetchBoard,validBoard} from './boards.mjs';
+import {fetchBoard,fetchQuestions,validBoard,validIds} from './boards.mjs';
 import {matchJob,validateRules} from './match.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
 import {mergeReplies,readReplies} from './replies.mjs';
-import {active,cloudTarget,laptopReport,linkTitle,maxRequestBytes,states,validateRequest} from './request.mjs';
+import {active,cloudTarget,laptopReport,linkTitle,maxRequestBytes,states,answersAt,validateEmployers,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
 const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queueLimit = 25, deviceLimit = 5;
@@ -92,6 +92,10 @@ export class ApplyQueue {
       if (method === 'POST' && pathname === '/cloud/board') {
         const input = await request.json();
         return validBoard(input) ? reply(200,{jobs:await fetchBoard(input)}) : reply(400,{error:'Invalid company page.'});
+      }
+      if (method === 'POST' && pathname === '/cloud/questions') {
+        const input = await request.json();
+        return validBoard(input) && input.provider === 'greenhouse' && validIds(input.ids) ? reply(200,{forms:await fetchQuestions(input,input.ids)}) : reply(400,{error:'Invalid company page.'});
       }
       if (method === 'POST' && pathname === '/cloud/link') {
         const code = secret().slice(0,20);
@@ -299,9 +303,9 @@ export class ApplyQueue {
     }
     // A saved change on one device must not turn a stopped service on again.
     if (input.update && !auto?.on) return reply(409,{error:'Auto-apply is off.'});
-    const {person,facts,answers,resume} = input, rules = validateRules(input);
+    const {person,facts,answers,resume} = input, rules = validateRules(input), employers = validateEmployers(input.employers,rules.companies);
     validateRequest({url:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x',canada:true,person,facts,answers,resume});
-    await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume},'auto:found':[]});
+    await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume,employers},'auto:found':[]});
     // Waiting work was prepared from the old settings and can no longer run.
     // Release it, as a pause does, so the new plan can choose those jobs again.
     await this.dropAuto(true);
@@ -350,8 +354,9 @@ export class ApplyQueue {
   }
 
   async autoQueue(auto,found) {
-    const data = await this.storage.get('auto:data'), now = Date.now();
-    if (!data) return;
+    const saved = await this.storage.get('auto:data'), now = Date.now();
+    if (!saved) return;
+    const {employers = {},...data} = saved;
     const past = [...(await this.storage.list({prefix:'tried:'})).values()].filter(item => item.company && item.at > now - week);
     let left = auto.perDay - past.filter(item => item.at > now - day).length;
     for (const {key,url,title,company,canada} of (await this.open(found)).jobs) {
@@ -361,7 +366,7 @@ export class ApplyQueue {
       // A pause or stop during this loop ends it.
       const current = await this.storage.get('auto');
       if (!currentAuto(current,auto.revision)) break;
-      const [status] = await this.enqueue({url,title,company,canada,...data},{auto:true,autoRevision:auto.revision});
+      const [status] = await this.enqueue({url,title,company,canada,...data,answers:answersAt(employers,key,data.answers)},{auto:true,autoRevision:auto.revision});
       if (status === 429) break;
       // A refused repeat is not marked. If the first job closes, this one gets its turn.
       if (status === 202) { await this.storage.put('tried:' + key,mark); past.push(mark); left--; }

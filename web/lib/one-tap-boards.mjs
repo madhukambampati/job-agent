@@ -1,7 +1,7 @@
 import {classifyLocation,matchesJob,matchesListing,postedTime,safeHttps} from './jobs.mjs';
 import {employmentOptions,employmentType} from './employment.mjs';
 import {readLocal,saveLocal} from './local.mjs';
-import {call,cloudTarget,pastJobs,requestFor} from './one-tap.mjs';
+import {call,cloudTarget,pastJobs,readSetup,requestFor} from './one-tap.mjs';
 import {companyLimit,dailyChoices,defaultSkips} from '../../cloud/match.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
 
@@ -190,7 +190,9 @@ export const autoRules = () => {
 };
 const autoBody = rules => {
   const {person,facts,answers,resume} = requestFor({applyUrl:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x'});
-  return {on:true,...rules,companies:companies(),person,facts,answers,resume};
+  const list = companies(), ids = new Set(list.map(companyId));
+  const employers = Object.fromEntries(Object.entries(readSetup().employers ?? {}).filter(([id]) => ids.has(id)));
+  return {on:true,...rules,companies:list,person,facts,answers,resume,...(Object.keys(employers).length && {employers})};
 };
 export const autoStatus = () => call('GET','auto');
 export const autoPreview = rules => call('POST','auto/preview',{...rules,companies:companies()});

@@ -48,3 +48,7 @@
  .ot-page .ot-tabs{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
  .ot-page .ot-tabs button{font-size:.86rem;gap:4px}
 }
+.ot-employers details{border-top:1px solid var(--line);padding:4px 0}
+.ot-employers summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-weight:600}
+.ot-employers summary b{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:.88rem;font-weight:600;color:var(--muted)}
+.ot-employers .ot-questions{margin:8px 0 14px}

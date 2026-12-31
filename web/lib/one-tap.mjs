@@ -7,7 +7,7 @@ import {resolveAtsUrl} from '../../scripts/ats-url.mjs';
 import {manualQuestion} from '../../extension/validation.mjs';
 import {isTracked,recordOneTap} from './track-job.mjs';
 import {entryId,historyKey,matcher,readHistoryFile} from '../../cloud/history.mjs';
-import {active,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
+import {active,answersAt,applyTarget,cloudTarget,final,laptopTarget,linkTitle,maxResumeBytes,states,validateRequest} from '../../cloud/request.mjs';
 
 // Private one-tap Apply. This browser keeps the resume and answers. A copy goes
 // to the owner's service only when they tap Apply, and is deleted after the attempt.
@@ -50,6 +50,8 @@ export function reusable(entry) {
 }
 const savedSetup = () => object(readLocal('oneTap',{}));
 const answersFor = saved => Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [];
+// Kept apart from reusable answers, so a declaration made to one employer never reaches another.
+const employersOf = saved => Object.keys(object(saved.employers)).length ? {employers:saved.employers} : {};
 const fields = (source,keys) => Object.fromEntries(keys.flatMap(key => source[key] ? [[key,source[key]]] : []));
 const contacts = bank => fields(bank,['givenName','familyName','email','tel','linkedin','github','portfolio','city','province','country']);
 
@@ -96,11 +98,12 @@ export function profileSetup(profile, facts = {}, approved = false) {
   const {bank}=profile;
   const person=contacts(bank);
   if (facts.province) person.province=facts.province;
-  const confirmed=fields(facts,['source','workCanada','sponsorship','livesCanada','adult','workedBefore','consent']);
+  const confirmed=fields(facts,['source','workCanada','sponsorship','livesCanada','adult','workedBefore','anyEmployer','referred','employer','consent']);
   if (bank.salary) confirmed.salary=bank.salary;
   if (bank.notice) confirmed.start=bank.notice;
   const binding=profileBinding(profile), saved=savedSetup();
-  return {binding,person,facts:confirmed,answers:sameBinding(binding,saved.binding) ? answersFor(saved) : [],approved:approved===true};
+  return {binding,person,facts:confirmed,answers:sameBinding(binding,saved.binding) ? answersFor(saved) : [],approved:approved===true,
+    ...(sameBinding(binding,saved.binding) && employersOf(saved))};
 }
 
 export function readSetup() {
@@ -110,7 +113,7 @@ export function readSetup() {
     try { person=contacts(activeProfile(readProfiles()).bank); } catch { /* no usable profile */ }
     return {person,facts:{},answers:[],approved:false};
   }
-  return {person:object(saved.person),facts:object(saved.facts),answers:answersFor(saved),approved:saved.approved===true,
+  return {person:object(saved.person),facts:object(saved.facts),answers:answersFor(saved),approved:saved.approved===true,...employersOf(saved),
     ...(saved.binding && {binding:saved.binding})};
 }
 export const readResume = () => {
@@ -154,7 +157,7 @@ export function requestFor(job, setup = readSetup(), resume = readResume()) {
   const facts = Object.fromEntries(Object.entries(setup.facts).filter(([,value]) => value === true || (typeof value === 'string' && value.trim())));
   const countries = job.countries ?? [];
   const request = {url:job.applyUrl ?? job.url,title:job.title.slice(0,240),company:job.company.slice(0,240),
-    canada:job.canada ?? (countries.length === 1 && countries[0] === 'canada'),person,facts,answers:setup.answers,resume};
+    canada:job.canada ?? (countries.length === 1 && countries[0] === 'canada'),person,facts,answers:answersAt(setup.employers,cloudTarget(job.applyUrl ?? job.url)?.key,setup.answers),resume};
   validateRequest(request);
   return request;
 }

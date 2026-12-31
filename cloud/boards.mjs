@@ -75,12 +75,29 @@ async function bounded(response) {
   return JSON.parse(await new Blob(chunks).text());
 }
 
-export async function fetchBoard({provider,board}, get = fetch) {
+// The questions on one public Greenhouse form, in the shape the form reader uses.
+const kinds = {input_text:'text',textarea:'textarea',input_file:'file',multi_value_single_select:'combo',multi_value_multi_select:'checkbox'};
+export function readQuestions(body) {
+  if (!Array.isArray(body?.questions)) throw new Error('The employer form has an unexpected format.');
+  return body.questions.slice(0,100).flatMap((item,n) => {
+    const field = item?.fields?.find?.(row => row?.type !== 'textarea') ?? item?.fields?.[0], label = text(item?.label,1000);
+    if (!label || !kinds[field?.type]) return [];
+    const options = (Array.isArray(field.values) ? field.values : []).map(row => text(row?.label,500)).filter(Boolean).slice(0,80);
+    return [{n,label,name:text(field.name,200),required:item.required === true,kind:kinds[field.type],...(options.length && {options})}];
+  });
+}
+export const validIds = ids => Array.isArray(ids) && ids.length > 0 && ids.length <= 5 && ids.every(id => typeof id === 'string' && /^\d{1,20}$/.test(id));
+export async function fetchQuestions({board}, ids, get = fetch) {
+  return (await Promise.all(ids.map(id => load(sources.greenhouse(board) + '/' + id + '?questions=true',readQuestions,get)))).filter(Boolean);
+}
+
+export const fetchBoard = ({provider,board}, get = fetch) => load(sources[provider](board),body => readBoard(provider,body,board),get);
+async function load(url, read, get) {
   let response;
-  try { response = await get(sources[provider](board),{headers:{accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(15_000)}); }
+  try { response = await get(url,{headers:{accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(15_000)}); }
   catch { throw new Error('The employer list did not respond. Try again later.'); }
   if (response.status === 404) return null;
   if (response.status !== 200) throw new Error('The employer list is unavailable. Try again later.');
-  try { return readBoard(provider,await bounded(response),board); }
+  try { return read(await bounded(response)); }
   catch (error) { throw error instanceof SyntaxError ? new Error('The employer list has an unexpected format.') : error; }
 }

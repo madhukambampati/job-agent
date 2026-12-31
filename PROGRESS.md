@@ -2,9 +2,10 @@
 
 ## Current phase
 
-December 31, 2026 UTC · 0.6.46. Hiring manager follow-up and Gmail reply alerts.
+December 31, 2026 UTC · 0.6.47. Hiring manager follow-up, Gmail reply alerts and employer questions.
 
 - **Added** the two missing steps of the owner's goal, both free and without a new account or company access to mail. See [the changelog](CHANGELOG.md).
+- **Measured** 89 public Greenhouse forms from 16 followed or suggested employers. With complete saved facts, 4 needed nothing more. After one round of answers per employer, 84 did. The wording of all 126 required questions on 12 live forms matched the public list.
 - **Unverified** the Gmail script in a real Google account. It was run against a synthetic mailbox only.
 - **Next** one real owner application, then more job sources. Sending for other applicants needs a decision on running costs and on holding their resumes.
 

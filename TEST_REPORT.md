@@ -1,5 +1,9 @@
 # AspirantsForYou · Application verification
 
+## 0.6.47 · December 31, 2026 UTC
+
+725/725 Node tests, type check, build, static release audit and all 40 browser suites passed. Form coverage was measured on 89 public question lists with placeholder answers. Twelve live forms were opened and read with every request except page loads blocked. Nothing was filled in or sent.
+
 ## 0.6.46 · December 31, 2026 UTC
 
 721/721 Node tests, type check, build, static release audit and all 40 browser suites passed. The 26 suggested employers were read once from their public job boards with the site's own reader. Each had open Canadian jobs on a supported form. No application was opened or sent.

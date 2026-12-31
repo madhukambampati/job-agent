@@ -1,4 +1,5 @@
 import {Questions} from './owner-questions';
+import {EmployerQuestions} from './employer-questions';
 import {sendStatus} from './lib/send-status.mjs';
 import {recallReview,discardReview} from './lib/reviewed-send.mjs';
 import React,{useEffect,useState} from 'react';
@@ -130,7 +131,8 @@ function Setup({saved:finished}) {
     {(profile.salary||profile.notice)&&<p>Profile · {[profile.salary,profile.notice].filter(Boolean).join(' · ')}. Check your answers before saving.</p>}
     <div className="ot-fields"><label>Salary expectation<input maxLength={240} placeholder="Example: 95000 CAD" value={facts.salary??''} onChange={e=>setFacts({...facts,salary:e.target.value})}/></label>
       <label>When can you start?<input maxLength={240} placeholder="Example: 2 weeks notice" value={facts.start??''} onChange={e=>setFacts({...facts,start:e.target.value})}/></label>
-      <label>How did you hear about jobs?<input maxLength={240} placeholder="Example: Job board" value={facts.source??''} onChange={e=>setFacts({...facts,source:e.target.value})}/></label></div>
+      <label>How did you hear about jobs?<input maxLength={240} placeholder="Example: Job board" value={facts.source??''} onChange={e=>setFacts({...facts,source:e.target.value})}/></label>
+      <label>Current or most recent employer<input maxLength={240} value={facts.employer??''} onChange={e=>setFacts({...facts,employer:e.target.value})}/></label></div>
     <label className="check ot-approve"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span>After I approve a job, fill the employer’s form and press Submit for me. My resume and answers go through my private Cloudflare service for that job and are deleted from it after the attempt.</span></label>
     <button className="primary">Save</button><p role="status">{message}</p>
   </form>;
@@ -226,7 +228,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <CompanySettings from={from} open={tab==='settings'}/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
+      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

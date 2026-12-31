@@ -70,10 +70,14 @@ try {
   assert.ok(await wide(page)<=0);assert.deepEqual(calls,[]);await context.close();
 
   // The owner's connected browser also shows the replies.
+  const asked=[];
   let replies=[{id:'b'.repeat(64),company:'Maple Example',kind:'Interview',at}];
   const owner=await open(devices['Pixel 7'],{oneTapKey:key,tracker:[tracked],
     oneTap:{person:{givenName:'Alex',familyName:'Example',email:'alex@example.com',tel:'4165550100'},facts:{},answers:[],approved:true},
-    oneTapResume:{name:'resume.pdf',type:'application/pdf',bytes:'JVBERi0='},oneTapCompanies:[]},{
+    oneTapResume:{name:'resume.pdf',type:'application/pdf',bytes:'JVBERi0='},oneTapCompanies:[{provider:'greenhouse',board:'maple',name:'Maple Example'}]},{
+    'POST board':{jobs:[{title:'QA Engineer',location:'Toronto, Ontario, Canada',url:'https://job-boards.greenhouse.io/maple/jobs/77',posted:new Date(at).toISOString()}]},
+    'POST questions':request=>{asked.push(request.postDataJSON());return {forms:[[{n:0,label:'First Name',name:'first_name',required:true,kind:'text'},
+      {n:1,label:'Have you been convicted of a crime?',name:'question_1',required:true,kind:'combo',options:['Yes','No']},{n:2,label:'Why us?',name:'question_2',required:true,kind:'textarea'}]]};},
     'GET jobs':{jobs:[job],laptop:0,past:0},'GET history':{past:[],turn:0},'POST history':{added:0,total:0},'GET auto':{on:false},
     'GET replies':()=>({on:true,checked:at,replies}),'POST replies/done':()=>{replies=[];return {};},'POST replies/key':{key:'r'.repeat(43)},
   });
@@ -86,9 +90,23 @@ try {
   if(shots) await owner.page.screenshot({path:shots+'/replies.png'});
   await panel.getByRole('button',{name:'Done'}).click();await panel.getByText('No replies yet.').waitFor();
   await owner.page.getByRole('button',{name:'Settings'}).click();
+  // Employer questions are read on request, answered once and kept for that employer.
+  assert.equal(asked.length,0);
+  await owner.page.getByRole('button',{name:'Find questions'}).click();
+  await owner.page.getByText('1 employer needs answers.').waitFor();assert.deepEqual(asked,[{provider:'greenhouse',board:'maple',ids:['77']}]);
+  const employer=owner.page.locator('.ot-employers details');
+  await employer.locator('summary').click();
+  assert.equal(await employer.getByText('First Name').count(),0,'saved contact details are not asked again');
+  assert.equal(await employer.getByLabel('Have you been convicted of a crime?').inputValue(),'','nothing is preselected');
+  await employer.getByLabel('Have you been convicted of a crime?').selectOption('No');
+  await employer.getByRole('button',{name:'Save for Maple Example'}).click();await employer.getByText('1 question',{exact:true}).waitFor();
+  await employer.getByLabel('Why us?').fill('Testing payments.');if(shots) await owner.page.locator('.ot-employers').screenshot({path:shots+'/questions.png'});
+  await employer.getByRole('button',{name:'Save for Maple Example'}).click();await employer.getByText('Ready').waitFor();await owner.page.getByText('All ready.').waitFor();
+  const setup=await owner.page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTap')));
+  assert.deepEqual(Object.keys(setup.employers),['greenhouse:maple']);assert.equal(setup.employers['greenhouse:maple'].length,2);assert.deepEqual(setup.answers,[],'declarations never join the reusable answers');assert.equal(setup.approved,true);
   // Suggestions never join the list by themselves.
   await owner.page.getByText('More employers hiring in Canada').click();await owner.page.getByRole('button',{name:'Cohere',exact:true}).waitFor();
-  assert.deepEqual(await owner.page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTapCompanies'))),[]);assert.ok(!owner.calls.includes('POST board'));
+  assert.equal(await owner.page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTapCompanies')).length),1);assert.equal(owner.calls.filter(call=>call==='POST board').length,1);
   if(shots) await owner.page.locator('.ot-follow').screenshot({path:shots+'/employers.png'});
   await owner.page.getByText('Set it up (about 5 minutes').click();
   await owner.page.getByRole('button',{name:'Copy the script'}).click();await owner.page.getByText('Script copied.').waitFor();

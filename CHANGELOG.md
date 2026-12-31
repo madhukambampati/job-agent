@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.47
+
+- Added **Employer questions** in Settings. The owner reads and answers the required questions of followed Greenhouse employers before applying. Each answer is kept for that employer and used only when the question and choices are the same. Nothing is preselected or suggested.
+- Added optional facts for an unrestricted right to work in Canada, no referral and the current employer. More wordings of the existing facts are recognized. A posting's "the country you are applying in" means Canada only for a Canadian posting.
+- When an application stops for questions, the owner can choose to reuse all of those answers at the same employer. The choice is off by default.
+
 ## 0.6.46
 
 - Settings suggests 26 more employers with open Canadian jobs on a supported form, checked on December 31, 2026. They are followed only when the owner adds them.
