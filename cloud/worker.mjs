@@ -11,6 +11,11 @@ const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queue
 // Lever and Workday jobs wait for the owner's laptop. A silent laptop loses its turn.
 const laptopWait = 14 * day, laptopTurn = 20 * 60_000;
 const checkEvery = 3 * 3_600_000, checkBatch = 4, perCompany = 2, week = 7 * day;
+// Bind automatic work to one owner decision, even across restarts. A
+// timestamp can collide on rapid pause/resume or stop/start. Old unbound
+// work must never inherit permission from a later plan.
+const activeAuto = auto => auto?.on === true && !auto.paused && typeof auto.revision === 'string' && auto.revision.length > 0;
+const currentAuto = (auto,revision) => activeAuto(auto) && auto.revision === revision;
 const reply = (status,body) => Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2,'0')).join('');
 const reviewedDigest = ({resume,cover,coverText}) => digest(JSON.stringify(
@@ -168,6 +173,8 @@ export class ApplyQueue {
     for (const item of old) if (item.reviewedDocuments && (!review ||
         (['questions','repeat'].includes(item.state) && review !== await this.storage.get('review:' + item.id))))
       return [409,{error:'Use the original reviewed documents or remove this unsent attempt before starting a new review.'}];
+    if (extra.auto && !currentAuto(await this.storage.get('auto'),extra.autoRevision))
+      return [409,{error:'Auto-apply settings changed.'}];
     if (old.length) await this.storage.delete(old.flatMap(item => ['job:' + item.id,'data:' + item.id,'review:' + item.id]));
     const laptop = ['lever','workday'].includes(target.provider);
     const record = {id,key:target.key,...job,...extra,...(input.again && {again:true}),...(laptop && {laptop}),state:'queued',at:now,updated:now};
@@ -210,8 +217,8 @@ export class ApplyQueue {
   async autoStatus() {
     const auto = await this.storage.get('auto');
     if (!auto?.on) return {on:false};
-    const {companies,places,skip,perDay,checked,failed,paused = false} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
-    return {on:true,paused,companies,places,skip,perDay,checked:checked ?? 0,failed:failed ?? [],next:jobs.slice(0,50),repeats};
+    const {companies,places,skip,perDay,checked,failed} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
+    return {on:true,paused:!activeAuto(auto),companies,places,skip,perDay,checked:checked ?? 0,failed:failed ?? [],next:jobs.slice(0,50),repeats};
   }
 
   // Leaves out anything already tried, skipped, sent or in the list.
@@ -257,7 +264,7 @@ export class ApplyQueue {
     if (input.update && !auto?.on) return reply(409,{error:'Auto-apply is off.'});
     const {person,facts,answers,resume} = input, rules = validateRules(input);
     validateRequest({url:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x',canada:true,person,facts,answers,resume});
-    await this.storage.put({auto:{on:true,...(input.update && auto.paused && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume},'auto:found':[]});
+    await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume},'auto:found':[]});
     await this.wake(now + grace);
     return reply(200,await this.autoStatus());
   }
@@ -272,7 +279,7 @@ export class ApplyQueue {
     const auto = await this.storage.get('auto'), now = Date.now();
     if (typeof paused !== 'boolean') return reply(400,{error:'Invalid request.'});
     if (!auto?.on) return reply(409,{error:'Auto-apply is off.'});
-    await this.storage.put('auto',{...auto,paused,todo:auto.companies,due:now + grace});
+    await this.storage.put('auto',{...auto,paused,revision:crypto.randomUUID(),todo:auto.companies,due:now + grace});
     if (paused) await this.dropAuto(true);
     else await this.wake(now + grace);
     return reply(200,await this.autoStatus());
@@ -287,14 +294,15 @@ export class ApplyQueue {
   // One short step of a check. Returns when the next step is due.
   async autoStep() {
     const auto = await this.storage.get('auto'), now = Date.now();
-    if (!auto?.on || auto.paused) return 0;
+    if (!activeAuto(auto)) return 0;
     if (auto.due > now + 500) return auto.due;
     const todo = auto.todo?.length ? auto.todo : auto.companies, batch = todo.slice(0,checkBatch), rest = todo.slice(checkBatch);
     const fresh = !auto.todo?.length || todo.length === auto.companies.length, {found,failed} = await this.check(batch,auto);
     // The owner may have changed or stopped auto-apply during the requests.
-    const current = await this.storage.get('auto');
-    if (!current?.on || current.paused || current.due !== auto.due) return current?.on && !current.paused ? current.due : 0;
     const all = [...(fresh ? [] : await this.storage.get('auto:found') ?? []),...found].slice(0,300);
+    const current = await this.storage.get('auto');
+    if (!currentAuto(current,auto.revision) || current.due !== auto.due)
+      return activeAuto(current) ? current.due : 0;
     const next = {...auto,todo:rest,failed:[...(fresh ? [] : auto.failed ?? []),...failed],due:rest.length ? now + 2000 : now + checkEvery,...(!rest.length && {checked:now})};
     await this.storage.put({auto:next,'auto:found':all});
     if (!rest.length) await this.autoQueue(next,all);
@@ -312,8 +320,8 @@ export class ApplyQueue {
       const mark = {at:now,company};
       // A pause or stop during this loop ends it.
       const current = await this.storage.get('auto');
-      if (!current?.on || current.paused) break;
-      const [status] = await this.enqueue({url,title,company,canada,...data},{auto:true});
+      if (!currentAuto(current,auto.revision)) break;
+      const [status] = await this.enqueue({url,title,company,canada,...data},{auto:true,autoRevision:auto.revision});
       if (status === 429) break;
       // A refused repeat is not marked. If the first job closes, this one gets its turn.
       if (status === 202) { await this.storage.put('tried:' + key,mark); past.push(mark); left--; }
@@ -372,8 +380,16 @@ export class ApplyQueue {
     await this.storage.put('last',Date.now());
     let session, state = 'unavailable', extra = {}, pressed = false;
     try {
+      if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+        await this.finish(job,'manual');
+        return 0;
+      }
       const first = await this.run('prepare',data,{timeout:110_000,keepAlive:60_000});
       session = first.session;
+      if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+        await this.finish(job,'manual');
+        return 0;
+      }
       if (first.busy) {
         await this.storage.put('job:' + job.id,{...job,state:'queued',updated:Date.now()});
         return Math.min(Math.max(first.busy,21) * 1000,6 * 3_600_000);
@@ -392,6 +408,14 @@ export class ApplyQueue {
         // Record the attempt before Submit is pressed, so a crash cannot repeat it.
         pressed = true; state = 'unconfirmed';
         await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + job.id]:{...job,state:'submitting',updated:Date.now()}});
+        // Stop even if permission changed during the durable reservation.
+        // Only here do we know dispatch never began. Once run starts, keep
+        // its receipt or uncertainty regardless of later owner controls.
+        if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+          await this.storage.delete('sent:' + job.key);
+          await this.finish(job,'manual');
+          return 0;
+        }
         const second = await this.run('submit',{provider:data.provider,url:data.url,...(stamp && {stamp})},{timeout:60_000,sessionId:session,targetId:first.target});
         state = second.result?.state ?? 'unconfirmed';
         if (state==='submitted') {
