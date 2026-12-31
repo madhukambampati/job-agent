@@ -94,6 +94,9 @@ try {
   assert.deepEqual(requests,[],'visiting a forged return URL never claims a device');
   await page.goto(base+'/one-tap/');
   const verify=page.getByRole('button',{name:'Sign in with GitHub'});
+  // Visitors see a closed line, not a sign-in prompt.
+  assert.equal(await verify.isVisible(),false);
+  await page.getByText('Site owner sign-in').click();
   await verify.waitFor();
   assert.doesNotMatch(await page.locator('main').innerText(),/private invitation|private code|create link/i);
   const approve=page.getByRole('link',{name:'Approve test identity'});
@@ -212,6 +215,7 @@ try {
   // A clean browser uses the single-tab sign-in and returns directly to Profile.
   await page.evaluate(()=>localStorage.clear());
   await page.goto(base+'/one-tap/');
+  await page.getByText('Site owner sign-in').click();
   await verify.click();
   await approve.click();
   await page.locator('#direct').waitFor();
@@ -220,6 +224,7 @@ try {
   // may pair the browser, submit again or echo the provider's response.
   await page.evaluate(()=>localStorage.clear());
   await page.goto(base+'/one-tap/');
+  await page.getByText('Site owner sign-in').click();
   const alert=page.getByRole('alert');
   const savedStarts=data.get('owner:sign-in').starts.slice();
   data.get('owner:sign-in').starts=Array(20).fill(Date.now());

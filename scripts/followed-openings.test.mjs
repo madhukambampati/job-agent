@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {boardListing} from '../web/lib/one-tap-boards.mjs';
-import {boardLifetime,currentOpenings,enrichOpening,followedOpenings,isFollowedOpening,mergeOpenings,refreshBookmark,stillCurrent} from '../web/lib/followed-openings.mjs';
+import {boardLifetime,currentOpenings,enrichOpening,followedOpenings,hideBoardCopies,isFollowedOpening,mergeOpenings,refreshBookmark,stillCurrent} from '../web/lib/followed-openings.mjs';
 import {matchesListing} from '../web/lib/jobs.mjs';
 import {resolveAtsUrl} from './ats-url.mjs';
 import {greenhouse,ashby} from './cloud-fixtures.mjs';
@@ -67,4 +67,14 @@ test('same posting in both lists retains valid public identity, details and cons
   const conflicting=currentOpenings([open(gh,{type:'contract'})],'canada',now);
   assert.equal(enrichOpening({...publicRow,type:'full-time'},conflicting).type,'contract');
   assert.equal(mergeOpenings([{...publicRow,source:'Unknown'}],current).length,3);
+});
+
+test('a job board copy is hidden only beside the direct posting it repeats',()=>{
+  const direct={id:'d',company:'FixtureCo',title:'Senior QA Engineer',countries:['canada'],direct:true};
+  const twin={...direct,id:'d2'}, copy={id:'b',company:'FixtureCo Inc.',title:'Sr. QA Engineer (Remote)',countries:['canada']};
+  const other={...copy,id:'c',company:'OtherCo'}, abroad={...copy,id:'e',countries:['united-states']}, role={...copy,id:'f',title:'QA Engineer'};
+  const isDirect=row=>row.direct===true, ids=rows=>hideBoardCopies(rows,isDirect).map(row=>row.id);
+  assert.deepEqual(ids([copy,direct,twin,other,abroad,role]),['d','d2','c','e','f']);
+  assert.deepEqual(ids([copy,other]),['b','c']);
+  assert.deepEqual(ids([{id:'g'},{id:'h',direct:true}]),['g','h']);
 });

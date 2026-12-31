@@ -9,7 +9,7 @@ import {readJobPreferences, saveJobPreferences} from './lib/job-preferences.mjs'
 import {canadaEligibility, following, paySignal, publishedPay} from './lib/decision.mjs';
 import {boardFit,companies} from './lib/one-tap-boards.mjs';
 import Hero from './hero';
-import {currentOpenings,enrichOpening,isFollowedOpening,mergeOpenings,refreshBookmark} from './lib/followed-openings.mjs';
+import {currentOpenings,enrichOpening,hideBoardCopies,isFollowedOpening,mergeOpenings,refreshBookmark} from './lib/followed-openings.mjs';
 import {useFollowedOpenings} from './use-followed-openings';
 import {FirstSteps} from './first-steps';
 import {discoveryDefaults,rankListings,similarOpenings,hasDescription,postingAge} from './lib/discovery.mjs';
@@ -639,7 +639,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     const links = items.length - described.length;
     const directLinks = links && searchResults ? items.filter(job=>!hasDescription(job) && directOpening(job)).length : 0;
     const mixed = !!links && !!described.length;
-    return {items:sorted(mixed && !showLinks ? described : items),links,mixed,directLinks};
+    const shown = mixed && !showLinks ? described : items;
+    return {items:sorted(list==='feed' ? hideBoardCopies(shown,directOpening) : shown),links,mixed,directLinks};
   };
   const showLinks=includeLinks ?? (paired || currentBoards.size>0 || !!filter.query.trim() || starter && country==='canada' || (home || sameRegion) && remembered);
   const exact=splitLinks(eligible.filter(roleFits));

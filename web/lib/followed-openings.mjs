@@ -1,4 +1,4 @@
-import {historyKey} from '../../cloud/history.mjs';
+import {companyNames,historyKey,titleWords} from '../../cloud/history.mjs';
 import {employmentType} from './employment.mjs';
 import {cloudTarget} from '../../cloud/request.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
@@ -75,6 +75,18 @@ export function mergeOpenings(listings,current) {
     else if (remaining.delete(key)) result.push(enrichOpening(row,current));
   }
   return result.concat([...remaining.values()]);
+}
+
+// Job boards repeat an employer's own posting under another address. Hide that
+// copy only while the direct posting is in the same result. Direct postings are
+// never combined with each other: equal titles can be separate openings.
+export function hideBoardCopies(rows,direct) {
+  const own=new Map();
+  const ids=row=>[...companyNames(row.company ?? '')].map(name=>name+'|'+titleWords(row.title ?? ''));
+  const originals=new Set(rows.filter(direct));
+  for (const row of originals) for (const id of ids(row)) own.set(id,[...(own.get(id) ?? []),...(row.countries ?? [])]);
+  if (!own.size) return rows;
+  return rows.filter(row=>originals.has(row) || !ids(row).some(id=>own.get(id)?.some(code=>row.countries?.includes(code))));
 }
 
 export function refreshBookmark(saved,current) {

@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.56 · December 31, 2026 UTC
+
+739/739 Node tests, type check, build and all 40 browser suites passed.
+
+- The owner's steps were walked through at phone width from a local copy with the live job list: setup, importing an application list, both job lists and the review sheet. Submit was not pressed. No sideways scrolling was found on the Apply pages.
+- In that walk one opening appeared twice in Jobs. It appears once after the change, and the employer's other openings are still listed.
+- The owner sign-in suite first failed because it did not open the new closed line. It passed after the test was updated. GitHub sign-in was tested with a simulated identity only. The live Deploy Hook is still not configured. **No real application is confirmed as received.**
+
 ## 0.6.55 · December 31, 2026 UTC
 
 738/738 Node tests, type check, build and all 40 browser suites passed.

@@ -54,7 +54,7 @@ The private service can submit eligible Greenhouse and Ashby applications. GitHu
 
 ### Set up a trusted owner browser
 
-1. If you see **Apply is on**, go straight to Jobs. On a new browser, expand **Site owner settings** and choose **Sign in with GitHub** in Profile if the site has [owner verification](OWNER_SIGN_IN.md) configured. Only the designated owner can enable direct submission. If you started editing first, keep the original tab open and finish sign-in in the new tab. Your edits and selected file stay in the original tab.
+1. If you see **Apply is on**, go straight to Jobs. On a new browser, expand **Site owner sign-in** and choose **Sign in with GitHub** in Profile if the site has [owner verification](OWNER_SIGN_IN.md) configured. Only the designated owner can enable direct submission. If you started editing first, keep the original tab open and finish sign-in in the new tab. Your edits and selected file stay in the original tab.
 2. Choose your original PDF or DOCX up to 1 MB under **Default resume**. A saved text copy alone cannot be attached. Check your first name, last name, email and phone under **Contact details**. Review salary, notice and job preferences. Leave uncertain declarations unanswered.
 3. Under **Apply from Jobs**, review the file and permission. If you agree, tick the box and choose **Save profile & enable Apply**. This saves the file and your answers in this browser. It sends no application and leaves scheduled Auto-apply unchanged. Keep Auto-apply off during your first real test.
 

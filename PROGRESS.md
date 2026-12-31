@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.56. One card per opening, and a quieter owner sign-in.
+
+- **Fixed** Jobs listing the same opening twice. `hideBoardCopies` in `web/lib/followed-openings.mjs` drops a job board copy only while the employer's direct posting is in the same result. The feed itself is unchanged.
+- **Changed** `web/owner-access.tsx` so the sign-in stays closed until it is chosen.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.55
+
 December 31, 2026 UTC · 0.6.55. Clear last steps after a human check, and a steadier job list schedule.
 
 - **Built** `web/finish-by-hand.tsx`, shared by Applications and the progress window.
