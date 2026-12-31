@@ -1,5 +1,20 @@
 # AspirantsForYou · Application verification
 
+## 0.6.44 · Local synthetic checks, December 31, 2026 UTC
+
+Separate container and worktree, restored from the 0.6.43 bundle at `a1cd386` after matching its checksums and full commit. Node 24.24.0, existing locked dependencies, synthetic data only. No push, deployment, credentials, real applications or mail.
+
+| Check | Result |
+| --- | --- |
+| 0.6.43 as received | 710/710 Node tests, type check and build passed. All 39 browser suites passed. Two needed the right setup. `laptop` had met another suite on port 4173 and passed alone. `owner-login` needs an owner build and passed with one. |
+| Settings regression | The new test in `scripts/auto-apply-cloud.test.mjs` failed on the 0.6.43 worker and passed after the fix. It checks that a settings save releases waiting jobs, removes old details and submits each job once with the new details. |
+| Final Node, type check and build | 713/713. Zero failures, cancellations or skips. Type check, extension checksum and asset budgets passed. |
+| Final browser suites | 39/39, including both groups that could not start Chromium for the 0.6.41 handoff. `one-tap` now checks the wording for a stopped job. |
+| Browser isolation | Chromium with the shared flags could not resolve Greenhouse, Ashby or the production site. Before the change, `cloud-form` and `autopilot` tried to connect to real Greenhouse, Ashby, hCaptcha and Workday hosts. A sandbox proxy refused them. |
+| Static release audit | Passed with zero public employers and Outlook off. Artifact `c87f30556855d9c481ea76cb93e09ef5ce800be9f46d700df904e1525a3df281`. |
+
+These are fixtures. Hosted CI for this commit, live owner access, employer acceptance and Microsoft consent remain unverified.
+
 ## 0.6.43 · Local synthetic checks, December 31, 2026 UTC
 
 Isolated worktree at `c58a4db2be6afc4e2b6a1af6fce178cf7e9f822c`, Node 24.22.3 and existing dependencies. No dependency install or feed refresh. Builds consumed the existing static snapshot. Application, owner and mailbox inputs were synthetic. No real credentials, grants, applications or mail.

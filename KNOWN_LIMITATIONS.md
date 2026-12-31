@@ -1,5 +1,9 @@
 # Known limitations
 
+## 0.6.44 · Local only
+
+An automatic job that is already being prepared when the owner changes, pauses or stops the plan is not sent and is not chosen again. It moves to **Needs you** with the reason. Waiting jobs are released. All 0.6.43 limits below still apply.
+
 ## 0.6.43 · Local only
 
 The pilot web client and employer host must upgrade together. Legacy ready offers and unlabelled uploads cannot proceed. Stop older ledger writers, migrate a consistent copy and resolve old pending attempts without resending. A dispatch claim is necessary for a new receipt, but only the employer can establish provider acceptance. An existing legacy owner plan without a revision will appear paused if this code is later released. An issued request cannot be recalled.

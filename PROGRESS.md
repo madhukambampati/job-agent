@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.44 local only, on `a1cd386` restored from the verified handoff bundle.
+
+- **Fixed** lost automatic jobs after a settings save in the private owner queue. See [the changelog](CHANGELOG.md). The new test failed before the change. Revision checks, reservations and receipts are unchanged.
+- **Closed** two test gaps. Browser suites could reach real hosts through preconnects and popups, and the owner sign-in suite was in no package script.
+- **Verified** as recorded in [the test report](TEST_REPORT.md), including every browser suite. No hosted check, deployment, employer, mailbox or owner account was used.
+- **Next** owner decisions stay the same. Approve a release of the local work, then the separate [Lever and Outlook pilots](PILOT_CHECKLIST.md). Public Auto Apply stays deferred.
+
+## Previous local work
+
 December 31, 2026 UTC · 0.6.43 local only, isolated from the original checkout, on `c58a4db`.
 
 - **Completed** the Lever processing disclosure and changed-terms stop, dispatch evidence and migration safeguards, post-authorization receipt window check, and Outlook callback, request and selection protections.

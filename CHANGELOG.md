@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.44 · Local only
+
+- Fixed a 0.6.43 regression in the private owner queue. Saving changed settings stopped every waiting automatic job, blamed the employer's form and kept the job marked as tried, so it was never chosen again. Waiting jobs are now released to the new plan. Nothing prepared from old settings is sent.
+- Show why an automatic job was stopped after a pause, stop or settings change.
+- Blocked host lookup and proxies in all browser suites. Request interception alone let preconnects and popups leave for real employer and job board hosts.
+- Run the owner sign-in suite with the other browser suites. It builds its own temporary owner site.
+
 ## 0.6.43 · Local only
 
 - Made the employer's handling of the resume and letter visible before approval. Added receipt lifetime, dispatch-claim and paused-upgrade checks for the optional Lever host.
