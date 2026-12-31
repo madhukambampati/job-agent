@@ -3,7 +3,7 @@ import {Building2,Plus,Search,X} from 'lucide-react';
 import {OneTapButton} from './one-tap-button';
 import {appliedBefore,cloudTarget,pastListeners} from './lib/one-tap.mjs';
 import {postingAge,rankListings} from './lib/discovery.mjs';
-import {addCompany,hiringNow,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
+import {addCompany,hiringNow,limit,moreEmployers,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
 import {countries,roleOptions,searchRelevance} from './lib/jobs.mjs';
 import {readJobPreferences,workModes} from './lib/job-preferences.mjs';
 import {canadaEligibility,paySignal,publishedPay} from './lib/decision.mjs';
@@ -159,7 +159,9 @@ function useHiringNow(open:boolean) {
 
 export function CompanySettings({from,open}) {
   const {list,boards,name,setName,busy,message,add,search,remove,failed}=from;
-  const today=hiringNow(useHiringNow(open),[...list,...starters]);
+  const feed=useHiringNow(open);
+  const followed=new Set(list.map(companyId)), rest=moreEmployers.filter(item=>!followed.has(companyId(item)));
+  const today=[...rest,...hiringNow(feed,[...list,...starters,...rest])], room=limit-list.length;
   const past=pastBoards().length, more=starters.filter(item=>!list.some(company=>companyId(company)===companyId(item)));
   return <section className="ck-panel ot-list ot-follow"><h2><Building2 size={18}/>Companies ({list.length})</h2>
     <p>Jobs and Auto-apply check these companies.</p>
@@ -169,7 +171,10 @@ export function CompanySettings({from,open}) {
       <label>Add a company<input value={name} maxLength={300} onChange={e=>setName(e.target.value)} placeholder="Name, or its Greenhouse or Ashby link"/></label>
       <button className="primary" disabled={busy||!name.trim()}><Plus size={15}/> {busy?'Checking…':'Add company'}</button></form>
     {!!more.length&&<div className="ot-chips"><span>Suggested</span>{more.map(item=><button key={companyId(item)} disabled={busy} onClick={()=>void add(item)}>{item.name}</button>)}{more.length>1&&<button className="primary" disabled={busy} onClick={()=>void add(...more)}>Add all</button>}</div>}
-    {!!today.length&&<div className="ot-chips"><span>Hiring in Canada today</span>{today.map(item=><button key={companyId(item)} disabled={busy} onClick={()=>void add(item)}>{item.name}</button>)}</div>}
+    {!!today.length&&<details className="ot-details"><summary>More employers hiring in Canada ({today.length})</summary>
+      <p>Tap one to add it. You can follow {limit}. Auto-apply uses every company on your list.</p>
+      <div className="ot-chips">{today.map(item=><button key={companyId(item)} disabled={busy||room<1} onClick={()=>void add(item)}>{item.name}</button>)}
+        {today.length>1&&room>1&&<button className="primary" disabled={busy} onClick={()=>void add(...today.slice(0,room))}>Add {Math.min(today.length,room)}</button>}</div></details>}
     {!!past&&<button disabled={busy} onClick={()=>void search()}><Search size={15}/> Check {past} {past===1?'company':'companies'} I applied to before</button>}
     <p role="status">{message}</p>
   </section>;

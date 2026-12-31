@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.46
+
+- Settings suggests 26 more employers with open Canadian jobs on a supported form, checked on December 31, 2026. They are followed only when the owner adds them.
+
 ## 0.6.45
 
 - Added **Find hiring manager** to applied jobs in Tracker and Apply. It opens LinkedIn and Google searches for the likely manager and recruiter, drafts a short note or email from saved facts, and saves the contact and follow-up date. The applicant checks the person and sends the message.

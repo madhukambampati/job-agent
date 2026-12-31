@@ -86,6 +86,10 @@ try {
   if(shots) await owner.page.screenshot({path:shots+'/replies.png'});
   await panel.getByRole('button',{name:'Done'}).click();await panel.getByText('No replies yet.').waitFor();
   await owner.page.getByRole('button',{name:'Settings'}).click();
+  // Suggestions never join the list by themselves.
+  await owner.page.getByText('More employers hiring in Canada').click();await owner.page.getByRole('button',{name:'Cohere',exact:true}).waitFor();
+  assert.deepEqual(await owner.page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTapCompanies'))),[]);assert.ok(!owner.calls.includes('POST board'));
+  if(shots) await owner.page.locator('.ot-follow').screenshot({path:shots+'/employers.png'});
   await owner.page.getByText('Set it up (about 5 minutes').click();
   await owner.page.getByRole('button',{name:'Copy the script'}).click();await owner.page.getByText('Script copied.').waitFor();
   script=await owner.page.evaluate(()=>window.copied);assert.match(script,new RegExp('"key": "r{43}"'));assert.doesNotMatch(script,/k{43}/,'the device key never leaves the browser');

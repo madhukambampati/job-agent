@@ -13,8 +13,38 @@ export const starters = [
   {provider:'greenhouse',board:'okta',name:'Okta'},{provider:'greenhouse',board:'konradgroup',name:'Konrad'},{provider:'greenhouse',board:'capco',name:'Capco'},
   {provider:'greenhouse',board:'ttcglobal',name:'TTC Global'},{provider:'greenhouse',board:'zafinlabsamericasinc',name:'Zafin'},{provider:'greenhouse',board:'kaseya',name:'Kaseya'},
 ];
+// Other employers with open Canadian jobs on a supported form on December 31, 2026. Never
+// followed until the owner adds them, so Auto-apply cannot reach them by itself.
+export const moreEmployers = [
+  {provider:'ashby',board:'cohere',name:'Cohere'},
+  {provider:'ashby',board:'lightspeedhq',name:'Lightspeed'},
+  {provider:'ashby',board:'neofinancial',name:'Neo Financial'},
+  {provider:'ashby',board:'1password',name:'1Password'},
+  {provider:'ashby',board:'jobber',name:'Jobber'},
+  {provider:'ashby',board:'xero',name:'Xero'},
+  {provider:'ashby',board:'ramp',name:'Ramp'},
+  {provider:'ashby',board:'clickhouse',name:'ClickHouse'},
+  {provider:'ashby',board:'wealthsimple',name:'Wealthsimple'},
+  {provider:'ashby',board:'hopper',name:'Hopper'},
+  {provider:'ashby',board:'benevity',name:'Benevity'},
+  {provider:'ashby',board:'sophos',name:'Sophos'},
+  {provider:'ashby',board:'trulioo',name:'Trulioo'},
+  {provider:'ashby',board:'replicant',name:'Replicant'},
+  {provider:'ashby',board:'datatonic',name:'Datatonic'},
+  {provider:'ashby',board:'procurify',name:'Procurify'},
+  {provider:'ashby',board:'gorgias',name:'Gorgias'},
+  {provider:'ashby',board:'klue',name:'Klue'},
+  {provider:'ashby',board:'sentry',name:'Sentry'},
+  {provider:'ashby',board:'miovision',name:'Miovision'},
+  {provider:'ashby',board:'loopio',name:'Loopio'},
+  {provider:'greenhouse',board:'clutch',name:'Clutch'},
+  {provider:'greenhouse',board:'affirm',name:'Affirm'},
+  {provider:'greenhouse',board:'robinhood',name:'Robinhood'},
+  {provider:'greenhouse',board:'reddit',name:'Reddit'},
+  {provider:'greenhouse',board:'appfire',name:'Appfire'},
+];
 // One preview checks every company, within 50 requests on the free plan.
-const limit = companyLimit;
+export const limit = companyLimit;
 export const companyId = company => company.provider + ':' + company.board.toLowerCase();
 export const companies = () => {
   // The suggestions are followed until the owner changes the list.

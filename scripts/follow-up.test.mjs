@@ -21,3 +21,14 @@ test('names and dates are read, never guessed',()=>{
   assert.equal(personName('Sam Lee, QA Manager'),'Sam Lee');assert.equal(personName('https://www.linkedin.com/in/sam-lee'),'');assert.equal(personName('sam@maple.example'),'');
   assert.equal(followUpDate('2026-12-31','2026-12-31'),'2027-01-07');assert.equal(followUpDate('2026-01-05','2026-12-31'),'2027-01-07');assert.equal(followUpDate('','2027-01-02'),'2027-01-08');
 });
+
+test('suggested employers are valid, unique and separate from the followed ones',async()=>{
+  const {companyId,hiringNow,limit,moreEmployers,starters}=await import('../web/lib/one-tap-boards.mjs');
+  const {validBoard}=await import('../cloud/boards.mjs');
+  const all=[...starters,...moreEmployers];
+  assert.ok(all.every(validBoard));assert.equal(new Set(all.map(companyId)).size,all.length);assert.ok(all.length<=limit);
+  const job=(url,more={})=>({company:'Maple',countries:['canada'],applyUrl:url,...more});
+  const found=hiringNow([job('https://job-boards.greenhouse.io/maple/jobs/123456'),job('https://job-boards.greenhouse.io/maple/jobs/123457'),
+    job('https://job-boards.greenhouse.io/cedar/jobs/123458',{countries:['united-states']}),job('https://jobs.lever.co/pine/00000000-0000-4000-8000-000000000000'),job('https://careers.example.com/1')],[]);
+  assert.deepEqual(found,[{provider:'greenhouse',board:'maple',name:'Maple'}]);assert.deepEqual(hiringNow([job('https://job-boards.greenhouse.io/maple/jobs/123456')],found),[]);
+});

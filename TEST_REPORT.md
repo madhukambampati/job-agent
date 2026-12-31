@@ -1,5 +1,9 @@
 # AspirantsForYou · Application verification
 
+## 0.6.46 · December 31, 2026 UTC
+
+721/721 Node tests, type check, build, static release audit and all 40 browser suites passed. The 26 suggested employers were read once from their public job boards with the site's own reader. Each had open Canadian jobs on a supported form. No application was opened or sent.
+
 ## 0.6.45 · December 31, 2026 UTC
 
 Synthetic data only. 720/720 Node tests, type check, build and static release audit passed. All 40 browser suites passed. `laptop` and `paired` failed once while sharing port 4173 with other suites and passed alone. New checks cover the Gmail script against a synthetic mailbox, its narrow key, reply wording, follow-up searches, message limits and the Tracker save. The script has not run in a real Google account. The hosted check for `1522908` passed, which confirms the owner sign-in test fix.

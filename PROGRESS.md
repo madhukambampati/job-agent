@@ -2,7 +2,7 @@
 
 ## Current phase
 
-December 31, 2026 UTC · 0.6.45. Hiring manager follow-up and Gmail reply alerts.
+December 31, 2026 UTC · 0.6.46. Hiring manager follow-up and Gmail reply alerts.
 
 - **Added** the two missing steps of the owner's goal, both free and without a new account or company access to mail. See [the changelog](CHANGELOG.md).
 - **Unverified** the Gmail script in a real Google account. It was run against a synthetic mailbox only.
