@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.57
+
+- Apply → Jobs now lists companies on supported forms that are hiring testers in Canada today, with their openings. Add one or all of them. Jobs already applied to are left out, and no company is added by itself.
+- The submission note appears once above the list instead of beside every job.
+
 ## 0.6.56
 
 - Jobs no longer shows the same opening twice when a job board repeats an employer’s own posting. The direct posting stays. Separate openings with the same title are all kept.

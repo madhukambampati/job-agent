@@ -1,5 +1,12 @@
 # AspirantsForYou · Application verification
 
+## 0.6.57 · December 31, 2026 UTC
+
+740/740 Node tests, type check, build and all 40 browser suites passed.
+
+- At phone width, from a local copy with the live job list and simulated pairing, the followed companies had 6 testing jobs ready. The new list offered 6 more companies. Adding all of them brought the total to 12. No sideways scrolling was found.
+- Submit was not pressed. **No real application is confirmed as received.** Auto-apply was not turned on.
+
 ## 0.6.56 · December 31, 2026 UTC
 
 739/739 Node tests, type check, build and all 40 browser suites passed.

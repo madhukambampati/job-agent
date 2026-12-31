@@ -1,9 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Building2,Plus,Search,X} from 'lucide-react';
-import {OneTapButton} from './one-tap-button';
+import {OneTapButton,cloudNote} from './one-tap-button';
 import {appliedBefore,cloudTarget,pastListeners} from './lib/one-tap.mjs';
 import {postingAge,rankListings} from './lib/discovery.mjs';
-import {addCompany,hiringNow,limit,moreEmployers,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
+import {addCompany,hiringNow,hiringRole,limit,moreEmployers,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
 import {countries,roleOptions,searchRelevance} from './lib/jobs.mjs';
 import {readJobPreferences,workModes} from './lib/job-preferences.mjs';
 import {canadaEligibility,paySignal,publishedPay} from './lib/decision.mjs';
@@ -116,8 +116,11 @@ function CompanyJobs({from,applied,omitKey,saved}) {
       {['old','older'].includes(postingAge(job,now))&&<b className="ot-new">Over 30 days old</b>}</span>
     {job.gaps && <span>Not listed: {job.gaps.join(', ')}</span>}
     <div className="actions"><a href={job.readUrl} target="_blank" rel="noopener noreferrer">Read job</a>
-      {job.oneTap&&!job.gaps&&<OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied}/>}</div>
+      {job.oneTap&&!job.gaps&&<OneTapButton job={job} notice={setMessage} changed={()=>{}} applied={applied} note={false}/>}</div>
     {!job.oneTap&&<p>Complete this form on the employer’s site.</p>}</article>;
+  const feed=useHiringNow(!waiting && initial.country==='canada');
+  const hiring=initial.country==='canada' && !waiting ? hiringRole(feed,list,initial.role,appliedBefore).slice(0,Math.max(0,limit-list.length)) : [];
+  const hiringLabel=hiring.length+(hiring.length===1?' more company is':' more companies are')+' hiring '+(initial.role==='qa'?'testers':'for this role')+' in Canada';
   return <section className="ck-panel ot-list ot-companies" id="companies"><h2><Building2 size={18}/>{waiting?'Finding jobs…':rows.length+(rows.length===1?' job':' jobs')+(ready?' ready to apply':' from followed companies')}</h2>
     <p>{options.filter(([key])=>active(key)).map(([,label])=>label).join(' · ')||'All roles and locations'} · <a href="/profile/#preferences">Edit preferences</a></p>
     <details className="ot-details"><summary>Filters</summary>
@@ -127,8 +130,15 @@ function CompanyJobs({from,applied,omitKey,saved}) {
       <label className="check"><input type="checkbox" checked={older} onChange={e=>setOlder(e.target.checked)}/>Show postings older than 90 days</label>
       <label className="check"><input type="checkbox" checked={fresh} onChange={e=>setFresh(e.target.checked)}/>Hide jobs I already applied to</label></details>
     <p role="status">{message}</p>
+    {!!hiring.length&&<details className="ot-details ot-hiring"><summary>{hiringLabel}</summary>
+      <p>Add a company to see its jobs here. Auto-apply, when it is on, uses every company on your list.</p>
+      <ul>{hiring.map(({company,titles})=><li key={companyId(company)}><span><strong>{company.name}</strong> {titles.slice(0,2).join(', ')}{titles.length>2&&' and '+(titles.length-2)+' more'}</span>
+        <button disabled={from.busy} aria-label={'Add '+company.name} onClick={()=>void from.add(company)}><Plus size={14}/>Add</button></li>)}</ul>
+      {hiring.length>1&&<button className="primary" disabled={from.busy} onClick={()=>void from.add(...hiring.map(item=>item.company))}>Add all {hiring.length}</button>}</details>}
+    {!!from.message&&<p role="status">{from.message}</p>}
     {waiting>0&&<p>Checking {list.length} {list.length===1?'company':'companies'}…</p>}
     {!waiting&&hidden>0&&<p>{hidden} already applied, hidden.</p>}
+    {!!rows.length&&<p>{cloudNote}</p>}
     {ranked(rows).slice(0,count).map(render)}
     {rows.length>count&&<button onClick={()=>setCount(count+20)}>Show more jobs</button>}
     {!waiting&&!rows.length&&!unconfirmed.length&&<p>{list.length?'No new matching jobs today.':'You follow no companies.'} Add companies in <a href="#settings">Settings</a>.</p>}
@@ -141,7 +151,7 @@ function CompanyJobs({from,applied,omitKey,saved}) {
   </section>;
 }
 
-// Read once, only when Settings opens. The feed is this site's own public file.
+// Read once, when a tab first needs it. The feed is this site's own public file.
 function useHiringNow(open:boolean) {
   const [jobs,setJobs]=useState<any[]>([]);
   useEffect(()=>{

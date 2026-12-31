@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.57. More testing jobs within one tap.
+
+- **Built** `hiringRole` in `web/lib/one-tap-boards.mjs` and its list in `web/one-tap-companies.tsx`. It reads the site's own Canada feed after the followed companies have loaded.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.56
+
 December 31, 2026 UTC · 0.6.56. One card per opening, and a quieter owner sign-in.
 
 - **Fixed** Jobs listing the same opening twice. `hideBoardCopies` in `web/lib/followed-openings.mjs` drops a job board copy only while the employer's direct posting is in the same result. The feed itself is unchanged.

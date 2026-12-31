@@ -488,6 +488,14 @@ try {
   await tab('Jobs').click();await auto.getByRole('button',{name:'Turn off'}).click();await auto.getByRole('button',{name:'Set up Auto-apply'}).waitFor();
   assert.doesNotMatch(JSON.stringify([...data]),/alex@example|4165550100/,'turning it off removes the resume and contact details');
   await tab('Settings').click();await follow.getByRole('button',{name:/Remove FixtureCo/}).click();await tab('Jobs').click();await company.getByText(/You follow no companies/).waitFor();
+  // An employer hiring testers is offered with its opening, never followed by itself.
+  const hiring=page.locator('.ot-hiring');
+  const index=[...files.keys()].find(path=>path.endsWith('/canada-search.json')),shown=files.get(index);
+  files.set(index,[...shown,{...shown[1],id:'nine',title:'Payments SDET',applyUrl:'https://job-boards.greenhouse.io/fixtureco/jobs/4000009',sourceId:'greenhouse:fixtureco:4000009'}]);
+  await page.reload();await tab('Jobs').click();await hiring.getByText('1 more company is hiring testers in Canada').click();
+  await hiring.getByText('Payments SDET').waitFor();assert.doesNotMatch(await hiring.innerText(),/QA (?:Automation )?Engineer/,'jobs already applied to are not offered');await hiring.scrollIntoViewIfNeeded();await shot('hiring');
+  await hiring.getByRole('button',{name:'Add Fixture Co'}).click();await company.getByText(/Added Fixture Co/).waitFor();await hiring.waitFor({state:'detached'});
+  files.set(index,shown);await tab('Settings').click();await follow.getByRole('button',{name:/Remove Fixture Co/}).click();await tab('Jobs').click();await company.getByText(/You follow no companies/).waitFor();
   assert.equal(await row('QA Lead').count(),0);await tab('Applications').click();if(!await past.locator('input[type=file]').isVisible())await past.getByText('Import or clear the list').click();
   // Employers from the private list are read once. Only a match is followed.
   await past.locator('input[type=file]').setInputFiles({name:'more.csv',mimeType:'text/csv',buffer:Buffer.from('company,title,url,date,source\nFixtureCo,Old Job,https://job-boards.greenhouse.io/fixtureco/jobs/4999999,2026-10-01,Other tool\nGone Co,Old Job,https://job-boards.greenhouse.io/goneco/jobs/4999998,2026-10-01,Other tool\n')});

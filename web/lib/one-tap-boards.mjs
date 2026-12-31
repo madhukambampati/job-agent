@@ -63,6 +63,15 @@ export function hiringNow(jobs, followed) {
   return [...found.values()].slice(0,20);
 }
 
+// The same employers, limited to one role and to openings the owner has not
+// applied to. Titles are shown, so the owner decides which employers to add.
+/** @param {any[]} jobs @param {any[]} followed @param {string} role @param {(job:any)=>any} [applied] */
+export function hiringRole(jobs, followed, role, applied = job => false) {
+  const open = jobs.filter(job => matchesJob({title:job.title ?? ''},{role}) && !applied(job));
+  return hiringNow(open,followed).map(company => ({company,
+    titles:[...new Set(open.filter(job => cloudTarget(job.applyUrl)?.key.startsWith(companyId(company)+':')).map(job => job.title))]}));
+}
+
 // A name is only a guess at the board address. The person sees what was found.
 export function boardGuesses(value) {
   const input = value.trim();

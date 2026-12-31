@@ -32,3 +32,13 @@ test('suggested employers are valid, unique and separate from the followed ones'
     job('https://job-boards.greenhouse.io/cedar/jobs/123458',{countries:['united-states']}),job('https://jobs.lever.co/pine/00000000-0000-4000-8000-000000000000'),job('https://careers.example.com/1')],[]);
   assert.deepEqual(found,[{provider:'greenhouse',board:'maple',name:'Maple'}]);assert.deepEqual(hiringNow([job('https://job-boards.greenhouse.io/maple/jobs/123456')],found),[]);
 });
+
+test('employers hiring for a role list only openings the owner has not applied to',async()=>{
+  const {hiringRole}=await import('../web/lib/one-tap-boards.mjs');
+  const job=(board,id,title,more={})=>({company:board,title,countries:['canada'],applyUrl:`https://job-boards.greenhouse.io/${board}/jobs/${id}`,...more});
+  const rows=[job('maple',123456,'QA Engineer'),job('maple',123457,'Senior SDET'),job('maple',123458,'Accountant'),job('cedar',123459,'QA Lead'),job('birch',123460,'Accountant'),
+    job('pine',123461,'QA Engineer',{countries:['india']}),job('elm',123462,'QA Analyst')];
+  const found=hiringRole(rows,[{provider:'greenhouse',board:'Elm',name:'Elm'}],'qa',item=>item.company==='cedar');
+  assert.deepEqual(found,[{company:{provider:'greenhouse',board:'maple',name:'maple'},titles:['QA Engineer','Senior SDET']}]);
+  assert.deepEqual(hiringRole([],[],'qa'),[]);
+});

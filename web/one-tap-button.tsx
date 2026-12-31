@@ -76,7 +76,7 @@ function onStorage(event:StorageEvent) {
   if(!event.key || ['careerkit:tracker','careerkit:oneTap','careerkit:oneTapResume','careerkit:oneTapKey','careerkit:profiles','careerkit:profile','careerkit:resumes','careerkit:defaultResumeId'].includes(event.key)) checkSetup();
 }
 
-export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true,records=undefined as undefined|any[]}) {
+export function OneTapButton({job,notice,changed,applied=undefined as undefined|(()=>void),stillOpen=()=>true,records=undefined as undefined|any[],note=true}) {
   const [,draw]=useState(0);
   const key=cloudTarget(job.applyUrl)?.key??'';
   const {jobs,error,again:recheck}=useTapResults(!!key);
@@ -153,7 +153,7 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
         if(latest){notice(latest);changed();return;}
         setReview(key);
       }}><Zap size={14}/> {before?'Apply anyway':'Apply'}</button>
-    <small>{cloudNote}</small>
+    {note&&<small>{cloudNote}</small>}
     {review===key&&<React.Suspense fallback={<span role="status">Opening review…</span>}>
       <OwnerReview key={JSON.stringify([key,job.title,job.company,job.applyUrl,job.description,!!before])} job={job} close={()=>setReview('')} again={!!before} send={files=>send(!!before,files)}/>
     </React.Suspense>}
