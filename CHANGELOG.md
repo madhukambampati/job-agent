@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.59
+
+- Employer questions about skills and experience now show the matching lines from your own resume. **Use as a draft** puts those lines in the answer box for you to edit. A skill the resume does not mention is named, so it is not claimed by mistake.
+- Years of experience are never counted for you. Questions about work permission, pay, consent, background checks, relocation and motivation show no lines and are still yours to answer.
+
 ## 0.6.58
 
 - Apply asks fewer repeat questions. Approved details now also fill English and French contact labels, a combined city, province and country field, more wordings for start date and notice, and yearly pay when the saved answer names the same period.

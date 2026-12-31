@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.59 · December 31, 2026 UTC
+
+744/744 Node tests, type check, build and all 40 browser suites passed.
+
+- The reminders were read against 50 distinct questions collected from public testing job forms, using a resume held on the test machine. 20 questions showed something from the resume or named a missing skill. 13 of those offered a draft. The other 30 were left blank, including every question about work permission, pay, consent and motivation.
+- The follow-up suite first failed because the new line is also a disclosure element. It passed after its selector was narrowed. The follow-up and One-tap suites ran again after a final spacing change.
+- **No real application is confirmed as received.**
+
 ## 0.6.58 · December 31, 2026 UTC
 
 741/741 Node tests, type check, build and all 40 browser suites passed.

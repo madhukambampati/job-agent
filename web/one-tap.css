@@ -57,3 +57,10 @@
 .ot-hiring li>span{min-width:0;overflow-wrap:anywhere}
 .ot-hiring li>span strong{display:block}
 .ot-hiring li>button{flex:none}
+.qf-hint{margin:-4px 0 14px;font-size:.95rem}
+.qf-hint>summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--muted)}
+.qf-hint ul{margin:0 0 .6rem;padding-left:1.1rem}
+.qf-hint li{margin:.35rem 0;overflow-wrap:anywhere}
+.qf-hint small{display:block;margin-top:.35rem}
+.ot-employers .qf-hint{border:0;padding:0}
+.ot-employers .qf-hint>summary{justify-content:flex-start}

@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.59. Resume reminders beside employer questions.
+
+- **Built** `answerHint` in `web/lib/answer-hints.mjs`, shown by `web/question-fields.tsx` wherever an employer question is answered. It runs on the device and quotes the saved resume.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.58
+
 December 31, 2026 UTC · 0.6.58. Fewer repeat questions on employer forms.
 
 - **Changed** `decideAnswers` in `extension/form-reader.mjs`, shared by the private service and the extension.
