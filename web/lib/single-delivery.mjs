@@ -72,7 +72,10 @@ const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.docum
 export function parseCheck(info,job,approval) {
   const required=['version','job','company','title','approval','step','fields'];
   const receiptCheck=info?.receiptCheck===true;
-  if (receiptCheck && info.step==='ready') required.push('receiptCheck');
+  if (info?.step==='ready') {
+    required.push('processing');
+    if (receiptCheck) required.push('receiptCheck');
+  }
   if (!exactRecord(info,required) || info.version!==2 ||
     info.job!==job.sourceId || info.company!==job.company || info.title!==job.title ||
     info.approval!==approval || typeof info.step!=='string' || !Array.isArray(info.fields)) throw new Error(unavailable);
@@ -80,7 +83,13 @@ export function parseCheck(info,job,approval) {
   const keys=info.fields;
   if (info.step!=='ready' || keys[0]!=='name' || keys[1]!=='email' || keys.length!==new Set(keys).size ||
     keys.some(key=>typeof key!=='string' || !Object.hasOwn(labels,key))) throw new Error(unavailable);
-  return {fields:Object.freeze([...keys]),receiptCheck};
+  // The employer may only select a known description of the data flow.
+  // Stop on legacy metadata rather than silently hiding letter conversion.
+  const processing=info.processing;
+  if (processing!=='employer-docx-v1' && processing!=='lever-comments-v1') throw new Error(unavailable);
+  if (processing==='lever-comments-v1' && !(keys.length===2 || (keys.length===3 && keys[2]==='tel')))
+    throw new Error(unavailable);
+  return {fields:Object.freeze([...keys]),receiptCheck,processing};
 }
 
 async function exchange(job,signal,body,checkingReceipt=false) {
@@ -126,7 +135,7 @@ export async function checkSingle(job,signal) {
     const result=parseCheck(await exchange(job,signal),job,grant.approval);
     if (result.stop) return result;
     if (singleTarget(job)!==grant) throw new Error(unavailable);
-    const review=Object.freeze({fields:result.fields,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
+    const review=Object.freeze({fields:result.fields,processing:result.processing,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
     requests.set(review,{grant,job});
     return review;
   } catch (cause) {
@@ -276,6 +285,7 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
   const body=new FormData(),attempt=crypto.randomUUID();
   body.append('attempt',attempt);
   body.append('approval',grant.approval);
+  body.append('processing',review.processing);
   for (const key of review.fields) body.append(key,values[key].trim());
   for (const [key,name] of [['resume','Resume.docx'],['letter','Cover-Letter.docx']]) {
     const file=files[key];
@@ -289,7 +299,7 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
   const fresh=await checkSingle(job,signal);
   requests.delete(fresh);
   if (fresh.stop) throw new Error(fresh.stop);
-  if (fresh.receiptCheck!==review.receiptCheck || JSON.stringify(fresh.fields)!==JSON.stringify(review.fields)) throw new Error(recheck);
+  if (fresh.processing!==review.processing || fresh.receiptCheck!==review.receiptCheck || JSON.stringify(fresh.fields)!==JSON.stringify(review.fields)) throw new Error(recheck);
   // Bind lookup to the reviewed pack, not an editable application title or a
   // user-supplied URL. No document content goes into the tab's lookup state.
   const proof=review.receiptCheck ? crypto.randomUUID() : undefined;

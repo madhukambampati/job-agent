@@ -15,7 +15,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
   const policy=(await readFile('public/_headers','utf8')).split('\n')[1].split('Policy: ')[1]
     .replace("connect-src 'self';","connect-src 'self' "+grant.origin+"/jobs/;");
   try {
-    for (const scenario of ['accepted','lever approved','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
+    for (const scenario of ['accepted','lever approved','lever processing changed','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
       const context=await browser.newContext({viewport:{width:scenario==='accepted'?390:1280,height:850},serviceWorkers:'block'});
       context.setDefaultTimeout(18000);
       const errors=[],calls=[];
@@ -78,6 +78,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           }
           assert.equal(method,'POST');assert.deepEqual(events,['reserved']);
           assert.equal(body.get('name'),contact.name);assert.equal(body.get('email'),contact.email);
+          assert.equal(body.has('processing'),false);
           assert.equal(body.get('phone'),contact.tel);assert.equal(body.get('silent'),'true');
           assert.ok(body.get('comments').includes(opening.company));
           const forwarded=Buffer.from(await body.get('resume').arrayBuffer());
@@ -126,9 +127,14 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               assert.ok(req.method()==='GET'||approved);
               if (req.method()==='POST') {
                 const form=await new Response(req.postDataBuffer(),{headers:sent}).formData();
+                assert.equal(form.get('processing'),'lever-comments-v1');
                 uploadedResume=Buffer.from(await form.get('resume').arrayBuffer());
               }
               const result=await intake(new Request(url,{method:req.method(),headers:sent,body:req.postDataBuffer()}));
+              if (scenario==='lever processing changed' && approved && req.method()==='GET') {
+                const changed={...await result.json(),processing:'employer-docx-v1'};
+                return route.fulfill({status:200,headers:Object.fromEntries(result.headers),json:changed});
+              }
               if (lost && req.method()==='POST') {
                 assert.equal(result.status,201);
                 return route.abort('connectionreset');
@@ -147,15 +153,16 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               }
               const step=['login','closed'].includes(scenario)?scenario:scenario==='changed' && approved?'declaration':'ready';
               return route.fulfill({status:200,headers,json:{version:2,job:opening.sourceId,
-                company:opening.company,title:opening.title,approval:grant.approval,step,...(scenario.endsWith('denied')?{receiptCheck:true}:{}),fields:['name','email','notice','start']}});
+                company:opening.company,title:opening.title,approval:grant.approval,step,...(step==='ready'?{processing:'employer-docx-v1'}:{}),...(scenario.endsWith('denied')?{receiptCheck:true}:{}),fields:['name','email','notice','start']}});
             }
             assert.ok(approved);
             assert.deepEqual(calls,['GET','GET','POST']);
             const data=req.postDataBuffer();
             assert.ok(data && !data.includes(marker));
             const body=await new Response(data,{headers:req.headers()}).formData();
-            assert.deepEqual([...body.keys()].sort(),['approval','attempt','email','letter','name','notice','resume','start']);
+            assert.deepEqual([...body.keys()].sort(),['approval','attempt','email','letter','name','notice','processing','resume','start']);
             assert.equal(body.get('approval'),grant.approval);
+            assert.equal(body.get('processing'),'employer-docx-v1');
             assert.equal(body.get('notice'),'Two weeks');
             assert.equal(body.get('start'),'After graduation');
             assert.equal(body.get('name'),contact.name);
@@ -249,7 +256,13 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           await send.waitFor();
           assert.equal(await send.isDisabled(),!lever);
           assert.equal(await dialog.getByLabel('Full name',{exact:true}).inputValue(),contact.name);
-          if(lever) assert.equal(await dialog.getByLabel('Phone',{exact:true}).inputValue(),contact.tel);
+          if(lever) {
+            assert.equal(await dialog.getByLabel('Phone',{exact:true}).inputValue(),contact.tel);
+            assert.match(await dialog.locator('#sd-processing').innerText(),/resume file to Lever.*plain text in the comments field/);
+            assert.match(await send.getAttribute('aria-describedby'),/sd-processing/);
+            if (scenario==='lever approved' && process.env.SINGLE_DELIVERY_SHOTS)
+              await page.screenshot({path:process.env.SINGLE_DELIVERY_SHOTS+'/lever-review.png'});
+          }
           else {
             assert.equal(await dialog.getByLabel('What is your earliest start date?',{exact:true}).inputValue(),'After graduation');
             await dialog.getByLabel('Notice period',{exact:true}).fill('Two weeks');
@@ -285,7 +298,8 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(key=>key.startsWith('careerkit:receipt-check:'))),false);
             assert.deepEqual(calls,['GET','GET']);
             assert.deepEqual((await tracker()).map(x=>x.id),scenario==='concurrent record'?['other-tab']:[]);
-          } else if (scenario==='changed' || scenario==='profile reset') {
+          } else if (scenario==='changed' || scenario==='profile reset' || scenario==='lever processing changed') {
+            if (lever) {assert.deepEqual(events,[]);assert.equal(scans,0);assert.equal(dispatches,0);}
             await dialog.getByText('Stopped before sending').waitFor();
             assert.deepEqual(calls,['GET','GET']);assert.deepEqual(await tracker(),[]);
           } else {

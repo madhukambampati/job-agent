@@ -5,6 +5,9 @@ import { contactProfile, exactRecord, validReceiptId, validatePartners } from '.
 import { wordXml } from '../web/lib/document-input.mjs';
 import { renderApplicationDocx } from '../web/lib/document-layout.mjs';
 
+// Echoed at submission so a stale review cannot authorize a different
+// processing mode. This public contract label is never a credential.
+const processing='lever-comments-v1';
 const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const attemptId=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -99,12 +102,12 @@ async function readApplication(request,fields,approval,receiptCheck,signal,scan,
   if (!boundary ||
       Number(request.headers.get('content-length'))>2_020_000) invalid();
   const bytes=await bounded(request.body,2_020_000,signal);
-  const expected=['approval','attempt','resume','letter',...fields,...(receiptCheck?['proof']:[])];
+  const expected=['approval','attempt','processing','resume','letter',...fields,...(receiptCheck?['proof']:[])];
   // Bound the part count before constructing File objects.
   if (new TextDecoder('latin1').decode(bytes).split('--'+boundary,expected.length+3).length!==expected.length+2) invalid();
   const form=await new Response(bytes,{headers:{'Content-Type':type}}).formData();
   if ([...form.keys()].length!==expected.length || expected.some(k=>form.getAll(k).length!==1) ||
-      form.get('approval')!==approval || typeof form.get('attempt')!=='string' ||
+      form.get('approval')!==approval || form.get('processing')!==processing || typeof form.get('attempt')!=='string' ||
       !attemptId.test(form.get('attempt'))) invalid();
   const attempt=form.get('attempt'), proof=form.get('proof');
   if (receiptCheck && (typeof proof!=='string' || !attemptId.test(proof) || proof===attempt)) invalid();
@@ -281,7 +284,7 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       if (method==='GET') {
         if (!await permitted('release')) return reply(403);
         return reply(200,{version:2,job,title,company,approval,step,fields,
-          ...(ready && receiptCheck?{receiptCheck:true}:{})});
+          ...(ready?{processing}:{}),...(ready && receiptCheck?{receiptCheck:true}:{})});
       }
       if (!ready) return reply(409);
       const application=await readApplication(request,fields,approval,receiptCheck,signal,scan,permitted).catch(()=>null);

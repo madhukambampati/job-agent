@@ -19,6 +19,7 @@ const letter=await renderApplicationDocx(note,'letter');
 function packet(attempt=crypto.randomUUID()) {
   const body=new FormData();
   for(const [key,value] of Object.entries({name:'Casey Example',email:'Casey@example.test',tel:'+1 555 010 0100',attempt,approval:grant.approval})) body.set(key,value);
+  body.set('processing','lever-comments-v1');
   body.set('resume',resume,'Resume.docx');
   body.set('letter',letter,'Cover-Letter.docx');
   return body;
@@ -63,7 +64,7 @@ test('Lever adapter requires exact origin, posting and explicit production contr
   const check=await handler(request());
   assert.equal(check.status,200);
   assert.equal(check.headers.get('access-control-allow-origin'),website);
-  assert.deepEqual(await check.json(),{version:2,job,title,company:grant.company,approval:grant.approval,fields,step:'ready'});
+  assert.deepEqual(await check.json(),{version:2,job,title,company:grant.company,approval:grant.approval,fields,step:'ready',processing:'lever-comments-v1'});
   const preflight=new Request(destination,{method:'OPTIONS',headers:{Origin:website,'Access-Control-Request-Method':'POST'}});
   assert.equal((await handler(preflight)).status,204);
   for(const req of [request(null,{Origin:'https://other.example.test'}),request(null,{Cookie:'blocked'}),
@@ -619,7 +620,11 @@ test('A receipt needs current host and read consent before lookup and before rel
     }
     const forbidden=()=>{unexpected++;throw new Error('Read only');};
     const handler=createLeverPilot({
-      store:{...store,getReceipt:async()=>{reads++;changed=true;return 'TEST-RECEIPT-01';}},
+      store:{...store,getReceipt:async()=>{
+        reads++;changed=true;
+        const start=Date.now();
+        return {receipt:'TEST-RECEIPT-01',start,end:start+86_400_000};
+      }},
       grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
       allow:r=>consent('general',r),authorizeReceipt:r=>consent('read',r),
       lookup:forbidden,scan:forbidden,checkCandidate:forbidden,authorizeDispatch:forbidden,
@@ -721,4 +726,49 @@ test('employer pilot binds independent candidate, dispatch and read permissions 
     assert.equal(sends,1);
   }
   assert.equal(store.health().unverified,3);
+});
+
+test('Lever discloses letter conversion and refuses missing, different or repeated processing before scanning',async()=>{
+  let scans=0;
+  const {handler,calls,attempts}=stub({scan:async()=>{scans++;return true;}});
+  const fields=await (await handler(request())).json();
+  assert.equal(fields.processing,'lever-comments-v1');
+  for (const variant of ['absent','different','duplicate']) {
+    const body=packet();
+    if(variant==='absent')body.delete('processing');
+    if(variant==='different')body.set('processing','employer-docx-v1');
+    if(variant==='duplicate')body.append('processing',fields.processing);
+    assert.equal((await handler(request(body))).status,400);
+  }
+  assert.equal(scans,0);
+  assert.equal(attempts.size,0);
+  assert.equal(calls.length,0);
+  assert.equal((await handler(request(packet()))).status,201);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].init.body.has('processing'),false);
+});
+
+test('a pilot refuses unbounded, malformed and overlong custom receipt windows and respects shorter retention',async t=>{
+  const {store}=pilotSandbox(t);
+  const now=Date.now(), receipt='SAMPLE-BOUNDED-43';
+  const unexpected=()=>assert.fail('Receipt checks cannot call an employer or provider');
+  for (const [result,expected] of [
+    [receipt,404],
+    [{receipt,start:now-1000,end:now+86_400_000},404],
+    [{receipt,start:now,end:now},404],
+    [{receipt,start:now-2000,end:now-1000},403],
+    [{receipt,start:now-1000,end:now+60_000},200],
+  ]) {
+    let bounded=false;
+    const handler=createLeverPilot({
+      store:{...store,getReceipt:q=>{bounded=q.withWindow;return result;}},
+      grant,website,job,title,site:'workshop',postingId,region:'global',fixture:true,
+      allow:()=>true,authorizeReceipt:()=>true,lookup:unexpected,scan:unexpected,checkCandidate:unexpected,
+      authorizeDispatch:unexpected,getKey:unexpected,transport:unexpected,
+    });
+    const response=await handler(receiptRequest(query()));
+    assert.equal(bounded,true);
+    assert.equal(response.status,expected);
+    assert.equal((await response.json()).receipt,expected===200?receipt:undefined);
+  }
 });
