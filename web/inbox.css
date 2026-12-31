@@ -1,14 +1,15 @@
-.tr-sections{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-block:12px 20px}
+.tr-sections{display:flex;gap:6px;margin-block:0 16px}
 .tr-sections button,.tr-mail-link{display:flex;align-items:center;gap:6px;background:transparent;border:0}
-.tr-sections button{border-bottom:3px solid transparent;border-radius:0;color:var(--muted);min-height:46px;padding:6px 3px}
-.tr-sections button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-.tr-sections span{border-radius:16px;background:var(--cta);color:white;font-size:.78rem;padding:2px 7px}
-.tracker .tr-mail-link{padding:6px 0;color:var(--accent);font-size:.83rem}
+.tr-sections button{border-radius:var(--round);color:var(--muted);min-height:48px;padding:6px 18px;font-size:1.08rem;font-weight:660}
+.tr-sections button:hover{background:var(--tint)}
+.tr-sections button[aria-pressed=true]{background:var(--ink);color:var(--base)}
+.tr-sections span{border-radius:16px;background:var(--cta);color:var(--on-cta);font-size:.85rem;padding:2px 7px}
+.tracker .tr-mail-link{padding:6px 0;color:var(--accent);font-size:.90rem}
 .app-inbox{container-type:inline-size}
 .app-inbox h2{font-size:1.35rem;margin:0}
 .app-inbox .tr-head{margin-bottom:12px}
-.app-inbox h2 small{letter-spacing:normal;font-weight:500;font-size:.88rem;margin-left:8px}
-.app-inbox p,.app-inbox small,.mail-help{color:var(--muted);font-size:.9rem}
+.app-inbox h2 small{letter-spacing:normal;font-weight:500;font-size:.95rem;margin-left:8px}
+.app-inbox p,.app-inbox small,.mail-help{color:var(--muted);font-size:.97rem}
 .app-inbox p[role=status],.app-inbox p[role=alert]{color:var(--ink);background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}
 .app-inbox .tr-empty,.mail-filters,.mail-assign,.mail-grid,.mail-body,.mail-import label,.mail-files .tr-actions{margin-top:16px}
 .app-inbox .tr-empty h3{margin-top:10px;color:var(--ink)}
@@ -19,29 +20,29 @@
 .mail-filters label,.mail-assign label:last-child{flex:1 1 220px}
 .mail-filters label svg{position:absolute;left:12px;top:13px;color:var(--muted)}
 .mail-filters input{padding-left:36px;margin:0;font-weight:500}
-.mail-filters select{width:auto;max-width:100%;min-width:0;flex:1 1 175px;font-size:.92rem}
+.mail-filters select{width:auto;max-width:100%;min-width:0;flex:1 1 175px;font-size:.99rem}
 .mail-assign label{flex:1 1 135px}
 .mail-assign select{font-weight:500}
-.mail-grid{display:grid;grid-template-columns:minmax(152px,17%) minmax(240px,33%) minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.mail-grid{display:grid;grid-template-columns:minmax(152px,17%) minmax(240px,33%) minmax(0,1fr);background:var(--paper);border:0;border-radius:var(--ticket)}
 .mail-grid>*{min-width:0}
 .mail-folders{padding:12px 8px}
 .mail-folders button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid transparent;text-align:left;padding:8px 10px}
-.mail-folders button span{font-size:.82rem}
+.mail-folders button span{font-size:.89rem}
 .mail-list{border-inline:1px solid var(--line);max-height:72dvh;overflow:auto}
 .mail-list .mail-item{width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);border-radius:0;display:grid;gap:5px;min-width:0;padding:16px}
 .mail-item:hover{box-shadow:inset 3px 0 var(--accent)}
 .mail-item:focus-visible{outline-offset:-3px}
-.mail-item span,.mail-item small{min-width:0;color:var(--muted);font-size:.82rem;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mail-item span,.mail-item small{min-width:0;color:var(--muted);font-size:.89rem;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .mail-item .mail-meta{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:650}
 .mail-help{padding:32px 18px;text-align:center;align-self:center}
 .mail-help svg{display:block;margin:0 auto 10px}
 .mail-detail{padding:18px;outline-offset:-4px}
-.mail-detail h3,.mail-import h3{font-size:1.12rem;letter-spacing:-.02em;line-height:1.35;margin-top:12px}
-.mail-detail small,.mail-import small{font-size:.84rem}
+.mail-detail h3,.mail-import h3{font-size:1.12rem;line-height:1.35;margin-top:12px}
+.mail-detail small,.mail-import small{font-size:.91rem}
 .mail-role,.mail-back{color:var(--accent);padding:6px 0;border:none;display:flex;align-items:center;gap:8px}
 .mail-body{white-space:pre-wrap;font-size:.95rem;line-height:1.55;border-block:1px solid var(--line);padding-block:18px;margin-bottom:16px;max-height:52dvh;overflow:auto;overflow-wrap:anywhere}
 .mail-files label,.mail-files input{max-width:100%;min-width:0}
-.mail-import{width:min(620px,96vw);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,22px);color:var(--ink);background:var(--paper);overflow-wrap:anywhere}
+.mail-import{width:min(620px,96vw);border:0;border-radius:var(--ticket);padding:clamp(14px,3vw,22px);color:var(--ink);background:var(--paper);overflow-wrap:anywhere}
 .mail-import .mail-assign label{margin:0}
 .mail-import .mail-body{max-height:34dvh}
 .mail-import small:last-child{display:block;margin-top:12px}
@@ -55,7 +56,7 @@
   .mail-grid{display:block}
   .mail-list{border:0}
   .mail-folders{gap:0}
-  .mail-folders button{font-size:.85rem}
+  .mail-folders button{font-size:.92rem}
   .mail-grid.has-message .mail-folders,.mail-grid.has-message .mail-list,.mail-grid>.mail-help{display:none}
   .mail-detail{padding:14px}
   .mail-filters label{flex-basis:100%}
@@ -63,7 +64,7 @@
   .mail-assign label{flex-basis:100%}
 }
 .mail-sync{width:min(680px,96vw);max-height:90dvh;overscroll-behavior:contain}
-.mail-sync .mail-source{padding:16px;border:1px solid var(--line);border-radius:12px;margin-block:16px}
+.mail-sync .mail-source{padding:16px;border:1px solid var(--line);border-radius:var(--round);margin-block:16px}
 .mail-sync .mail-source h3{display:flex;align-items:center;gap:8px;margin:0}
 .mail-sync .mail-source p{margin-block:10px}
 .mail-sync .mail-source input,.mail-sync select{max-width:100%;min-width:0}

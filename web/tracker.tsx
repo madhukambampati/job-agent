@@ -434,7 +434,7 @@ export default function Tracker() {
 
   return <section className="wrap tracker">
     <div className="sky-banner compact tr-banner">
-      <h1><span aria-hidden="true">Application </span><em>Tracker</em></h1>
+      <h1><span aria-hidden="true">Application </span>Tracker</h1>
       <p>{next ? <><CalendarDays size={21}/> Next {next.kind.toLowerCase()} · {next.item.company} · {shortDate(next.date)}</>
         : <>{records.length} {records.length === 1 ? 'application' : 'applications'} · Saved in this browser</>}</p>
     </div>

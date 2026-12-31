@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.48
+
+- Redesigned every page around one idea, a job as a ticket. Each page opens on a coloured band, each job is a ticket, and the tear-off stub holds its next action. New typeface, colours, icon and share image, in light and dark.
+- Jobs on desktop keep steps, filters and the resume at the side and the list in the main column. On phones the jobs start higher, and the feed date and saved searches sit below the list.
+- Added a short motion sequence to the home page. The sample ticket fills in, its stub tears off and a paper plane flies to the heading. Saving, opening a job and pointing at Apply get small movements. All of it is off when the device asks for reduced motion.
+- Restyled the extension popup and pages to match.
+- Removed the old landscape artwork and typeface.
+
 ## 0.6.47
 
 - Added **Employer questions** in Settings. The owner reads and answers the required questions of followed Greenhouse employers before applying. Each answer is kept for that employer and used only when the question and choices are the same. Nothing is preselected or suggested.

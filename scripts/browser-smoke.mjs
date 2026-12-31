@@ -75,7 +75,7 @@ try {
   await page.getByLabel('Country',{exact:true}).selectOption('worldwide');
   await page.locator('.job').nth(9).waitFor();
   assert.equal(await page.locator('.job').count(),10);
-  assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('alpine-')))), 'No desktop artwork downloaded on mobile');
+  assert.ok(!(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>/\.(webp|jpe?g|png)$/.test(new URL(r.name).pathname)))), 'No artwork downloaded on mobile');
   await page.getByRole('button',{name:'Show more matches'}).click();
   assert.equal(await page.locator('.job').count(),20);
   const index = await fetch(base + '/feed/' + lookup.indexes.worldwide).then(response => response.json());
@@ -348,7 +348,7 @@ try {
     localStorage.setItem('careerkit:resumes', '[1,null,{"name":5}]');
     localStorage.setItem('careerkit:saved', '{"a":1}');
   });
-  for (const [route, heading] of [['application-tracker','Tracker'], ['apply','Apply'], ['jobs','Your next move.']]) {
+  for (const [route, heading] of [['application-tracker','Tracker'], ['apply','Apply'], ['jobs','Find a job worth applying for']]) {
     await page.goto(base + '/' + route + '/');
     await page.getByRole('heading', { name:heading, exact:true }).first().waitFor();
     await page.getByRole('navigation', { name:'Main navigation' }).waitFor();

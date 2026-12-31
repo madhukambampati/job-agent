@@ -732,8 +732,8 @@ export default function AutoApply({heading,modes,base,setBase,versions,setVersio
   </div> : null;
   return <section className="autopilot">
     {heading && <div className="sky-banner compact apply-banner">
-      <h1>{setup?heading:complete?<>Queue <em>complete.</em></>:paused?<>Queue <em>paused.</em></>:
-        selected?<>Ready for <em>{previewOnly?'preview.':'review.'}</em></>:<>No drafts <em>yet.</em></>}</h1>
+      <h1>{setup?heading:complete?<>Queue complete.</>:paused?<>Queue paused.</>:
+        selected?<>Ready for {previewOnly?'preview.':'review.'}</>:<>No drafts yet.</>}</h1>
       <p>{previewOnly?'Preview drafts on this device without sharing them.':
         complete?'Keep your application outcomes up to date in Tracker.':
         selected?'You decide what to share with each employer.':

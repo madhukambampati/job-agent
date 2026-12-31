@@ -137,7 +137,7 @@ try {
     if (path==='/feed/index.json') return route.fulfill({json:{release,refreshed,segments:{worldwide:[detailPath]},indexes:{worldwide:index}}});
     if (path==='/feed/'+index) return route.fulfill({json:jobs.map(({description,...item})=>({...item,detailPath}))});
     if (path==='/feed/'+detailPath) return route.fulfill({json:jobs});
-    if (path==='/favicon.svg'||path==='/flight.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
+    if (path==='/favicon.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
     if (!assets.has(path)) { errors.push('Unexpected asset');return route.abort(); }
     const type=path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':'application/javascript';
     return route.fulfill({contentType:type+'; charset=utf-8',body:assets.get(path)});

@@ -1,23 +1,18 @@
-.ck-page{padding-block:29px;overflow-wrap:anywhere}
+.ck-page{padding-bottom:36px;overflow-wrap:anywhere}
 .ck-title,.ck-panel h2,.ck-event,.ck-week,.ck-counts>div{display:flex;align-items:center;gap:9px}
 .ck-title,.ck-event,.ck-counts>div{justify-content:space-between}
-.ck-title{margin-bottom:22px;flex-wrap:wrap}
-.ck-title h1{font-size:clamp(1.85rem,3vw,2.25rem);margin:4px 0 0}
+.ck-title{flex-wrap:wrap}
 .ck-metrics,.ck-grid,.ck-counts,.ck-chart{display:grid;gap:15px}
-.ck-home{padding-top:0}
-.ck-welcome{padding:clamp(28px,4vw,56px) clamp(22px,3.5vw,48px);margin-bottom:20px}
-.ck-welcome :is(h1,p){max-width:75%;text-wrap:balance}
-.ck-welcome p{margin:6px 0 20px;font-size:clamp(1rem,1.4vw,1.33rem);line-height:1.45}
-.ck-welcome .primary{padding:13px 22px;font-size:1.05rem}
+.ck-welcome .primary{margin-top:20px;padding:13px 24px;font-size:1.1rem}
 .ck-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
-.ck-metrics a,.ck-panel{border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);min-width:0}
+.ck-metrics a,.ck-panel{border:0;border-radius:var(--ticket);background:var(--paper);color:var(--ink);min-width:0}
 .ck-metrics a{display:flex;align-items:center;gap:clamp(10px,1.25vw,22px);padding:clamp(16px,1.5vw,24px)}
 .ck-metrics a:hover{border-color:var(--accent);text-decoration:none}
 .ck-metrics a div{font-size:clamp(.83rem,1.15vw,1.05rem);font-weight:520;color:var(--muted)}
 .ck-metrics a strong{display:block;line-height:1.05;font-size:clamp(1.8rem,2.65vw,2.5rem);margin-top:7px;color:var(--ink)}
 .ck-metrics a>svg{width:clamp(26px,2.65vw,38px);height:auto;stroke-width:1.6}
 .ck-panel h2 svg{color:var(--accent)}
-.ck-summary{font-size:.89rem;line-height:1.5;color:var(--muted)}
+.ck-summary{font-size:.96rem;line-height:1.5;color:var(--muted)}
 .ck-summary a,.ck-panel h2 a,.ck-calendar{display:inline-flex;align-items:center;gap:7px;min-height:30px}
 .ck-match+.ck-summary{border-top:1px solid var(--line);padding-top:12px}
 .ck-highlights .ck-panel h2{font-size:clamp(1.32rem,1.95vw,1.7rem)}
@@ -29,10 +24,10 @@
 .ck-match small{font-weight:450}
 .ck-match small span{font-weight:600}
 .ck-match>div,.ck-next>div{min-width:0;padding-left:18px;border-left:1px solid var(--line)}
-.ck-match b,.ck-next b{display:block;font-size:clamp(1.02rem,1.36vw,1.24rem);letter-spacing:-.02em}
-.ck-match small,.ck-next small{display:block;color:var(--muted);margin-top:5px;font-size:.92rem}
-.ck-match>span:last-child{margin-left:auto;padding:6px 11px;white-space:nowrap;border-radius:9px;font-size:.86rem;font-weight:680;background:#d4fae8;color:#075335}
-.ck-next time{display:grid;flex-shrink:0;place-items:center;width:60px;padding:6px;background:var(--soft);color:var(--accent);font-size:.78rem;font-weight:640;text-transform:uppercase;border-radius:11px}
+.ck-match b,.ck-next b{display:block;font-size:clamp(1.02rem,1.36vw,1.24rem)}
+.ck-match small,.ck-next small{display:block;color:var(--muted);margin-top:5px;font-size:.99rem}
+.ck-match>span:last-child{margin-left:auto;padding:6px 11px;white-space:nowrap;border-radius:var(--round);font-size:.93rem;font-weight:680;background:var(--positive);color:var(--success)}
+.ck-next time{display:grid;flex-shrink:0;place-items:center;width:60px;padding:6px;background:var(--soft);color:var(--accent);font-size:.85rem;font-weight:640;text-transform:uppercase;border-radius:var(--round)}
 .ck-next time b{font-size:1.55rem}
 .ck-calendar{display:flex;border-top:1px solid var(--line);padding-top:16px}
 .ck-grid{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:18px}
@@ -40,17 +35,17 @@
 .ck-panel{padding:22px;margin-bottom:18px}
 .ck-panel h2{font-size:1.16rem;margin:0 0 15px;flex-wrap:wrap}
 .ck-panel h2 :is(a,strong,span){margin-left:auto}
-.ck-panel h2 a,.ck-panel h2 span{font-size:.84rem;letter-spacing:normal}
+.ck-panel h2 a,.ck-panel h2 span{font-size:.91rem;letter-spacing:normal}
 .ck-panel h2 a,.ck-panel a{font-weight:610}
-.ck-panel p,.ck-event,.ck-panel details,.ck-week,.ck-counts{color:var(--muted);font-size:.9rem}
+.ck-panel p,.ck-event,.ck-panel details,.ck-week,.ck-counts{color:var(--muted);font-size:.97rem}
 .ck-panel details{margin-top:15px}
 .ck-panel summary{padding:7px 0;font-weight:600;color:var(--accent)}
 .ck-panel b,.ck-week strong{color:var(--ink)}
 .ck-event{padding:10px 0;border-top:1px solid var(--line)}
-.ck-event small{display:block;font-size:.81rem;margin-top:4px}
-.ck-event time{font-size:.8rem;white-space:nowrap}
+.ck-event small{display:block;font-size:.88rem;margin-top:4px}
+.ck-event time{font-size:.87rem;white-space:nowrap}
 .ck-week strong{font-size:1.6rem}
-.ck-chart{grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.8rem;color:var(--muted);margin:16px 0 24px}
+.ck-chart{grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.87rem;color:var(--muted);margin:16px 0 24px}
 .bar-track{height:86px;background:var(--base);display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--line);border-radius:6px;margin:5px auto;max-width:42px}
 .bar-track::after{display:block;content:"";background:var(--accent);border-radius:5px 5px 0 0;height:var(--bar,0)}
 .ck-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
@@ -64,12 +59,12 @@
 .ck-metrics a>svg{width:21px}
 .ck-welcome{padding:22px 18px;margin-bottom:12px}
 .ck-welcome .primary{padding:11px 15px;font-size:.94rem}
-.ck-welcome p{font-size:.92rem;margin-bottom:13px}
+.ck-welcome p{font-size:.99rem;margin-bottom:13px}
 .ck-match,.ck-next{gap:10px}
 .ck-match>div,.ck-next>div{padding:0;border:0}
-.ck-match>span:last-child{padding:6px 7px;font-size:.76rem}
-.ck-match small,.ck-next small{font-size:.83rem}
-.ck-metrics a div{font-size:.81rem}.ck-metrics a strong{font-size:1.75rem}.ck-panel{padding:16px}.ck-counts{grid-template-columns:1fr}.ck-title{margin-bottom:16px}.ck-chart{font-size:.73rem}}
+.ck-match>span:last-child{padding:6px 7px;font-size:.83rem}
+.ck-match small,.ck-next small{font-size:.90rem}
+.ck-metrics a div{font-size:.88rem}.ck-metrics a strong{font-size:1.75rem}.ck-panel{padding:16px}.ck-counts{grid-template-columns:1fr}.ck-title{margin-bottom:16px}.ck-chart{font-size:.80rem}}
 .fill-1{--bar:10%}
 .fill-2{--bar:20%}
 .fill-3{--bar:30%}

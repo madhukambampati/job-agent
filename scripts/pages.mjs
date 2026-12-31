@@ -121,7 +121,7 @@ function metadata(page, host, canonical, checksum, collections) {
     '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="AspirantsForYou — Your Career. Zero Cost.">',
+    '<meta property="og:image:alt" content="AspirantsForYou — Find a job worth applying for">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>',
   ];

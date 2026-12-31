@@ -1,3 +1,3 @@
 .tr-check {display:grid;justify-items:start;gap:.45rem;max-width:21rem;margin-block:.6rem;white-space:normal;overflow-wrap:anywhere}
-.tr-check small {font-size:.82rem;line-height:1.45;color:var(--muted)}
+.tr-check small {font-size:.89rem;line-height:1.45;color:var(--muted)}
 .tr-check button {min-height:44px}

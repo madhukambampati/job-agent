@@ -53,7 +53,7 @@ export default function Studio({letters}:{letters:boolean}) {
   return <div className="studio wrap" spellCheck={false}>
     <header className="studio-head">
       <div>
-        <h1 tabIndex={-1} ref={heading}>{letters?<>Cover <em>Letters</em></>:<>Resume <em>Studio</em></>}</h1>
+        <h1 tabIndex={-1} ref={heading}>{letters?<>Cover Letters</>:<>Resume Studio</>}</h1>
         <p>{result ? [result.title,result.company].filter(Boolean).join(' · ') || 'Review your document'
           : letters ? 'Write a letter using examples from your resume and the employer’s requirements.'
             : 'Format your resume or tailor it to a job. Check each change against your original.'}</p>

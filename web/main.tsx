@@ -8,6 +8,7 @@ import {creditsFor,jobCredits} from './lib/job-credits.mjs';
 import {readJobPreferences, saveJobPreferences} from './lib/job-preferences.mjs';
 import {canadaEligibility, following, paySignal, publishedPay} from './lib/decision.mjs';
 import {boardFit,companies} from './lib/one-tap-boards.mjs';
+import Hero from './hero';
 import {currentOpenings,enrichOpening,isFollowedOpening,mergeOpenings,refreshBookmark} from './lib/followed-openings.mjs';
 import {useFollowedOpenings} from './use-followed-openings';
 import {FirstSteps} from './first-steps';
@@ -31,7 +32,7 @@ import { clearCareerKit, download, pruneReceiptChecks, readLocal, saveLocal } fr
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
-import './flight.css';
+import './jobs.css';
 import {Workspace,tools} from './workspace';
 import {JobTools,PreferenceCheck,Comparison,SearchPresets,useConnection,Connection,getHidden} from './job-actions';
 import {readSession} from './lib/auto-session';
@@ -956,6 +957,29 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const resumePicker=<ResumeStart base={selectedResume ?? null} versions={versions} onChange={(next,items)=>{
     setBase(next);setVersions(items);setVersion(next?.id || '');setMinMatch(null);
   }}/>;
+  const feedInfo=<div className="feed-title">
+            {manifest && <details className="refresh">
+              <summary>
+                <span>Updated <FeedTime value={manifest.refreshed}/></span>
+                {(stale || !!failedSources.length) && <span className="feed-stale" role="status">
+                  {stale ? 'May be stale' : failedSources.length===1?'1 source delayed':failedSources.length+' sources delayed'}
+                </span>}
+                <ChevronDown size={13}/>
+              </summary>
+              <div className="feed-sources" tabIndex={0} role="region" aria-label="Job feed details">
+                {paired && compact && <p>Last updated <FeedTime value={manifest.refreshed} full/></p>}
+                {stale && <p>Listings may be stale. The last successful refresh was over four hours ago.</p>}
+                {!!allFailures.length && <p>Could not refresh {allFailures.join(', ')}. Only earlier listings may be available from those sources.</p>}
+                {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
+                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
+                <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
+                <SourceHealth manifest={manifest}/>
+              </div>
+            </details>}
+            <button title="Check for updates" aria-label="Check for updates" disabled={checking || loading || boards.loading} onClick={() => { boards.refresh();void check(true); }}>
+              <RefreshCw size={15}/>
+            </button>
+          </div>;
   const resultTools=<div className="results-heading">
         <div className="switches">
           <h2><button aria-pressed={list==='feed' && !personal} onClick={()=>switchView(false)}>
@@ -1003,10 +1027,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     </Suspense>
   </div>;
   return <>
-    <section className="wrap search-banner">
-      <div className="flight-title">
-      <h1>{heading==='Find jobs'?<>Your next <em>move.</em></>:heading}</h1>
-      </div>
+    <section className={'wrap search-banner'+(heading==='Find jobs'?' front':'')}>
+      {heading==='Find jobs' ? <Hero/> : <div className="flight-title"><h1>{heading}</h1></div>}
         <form className="search" onSubmit={event => { event.preventDefault(); void completeSearch(); }}>
           <label className="query"><Search size={19}/><input aria-label="Job title, skill, or company" placeholder="Job title, skill, or company" value={filter.query} onChange={event => set('query', event.target.value)}/></label>
           <label className="country"><MapPin size={18}/><select aria-label="Country" value={country} onChange={event => selectCountry(event.target.value)}>{[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><ChevronDown size={16}/></label>
@@ -1016,6 +1038,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         </form>
     </section>
     <section className="wrap results" id="results">
+      <div className="job-rail">
       {home && list==='feed' && !matching && <FirstSteps home compact={compact} preferences={remembered} resume={preferredResume(versions)}/>}
       {home && list==='feed' && !matching && (!paired && !compact || starter && country!=='canada') && <p className="search-guidance">
         {starter ? <>Choose your country, role and work mode. {country==='canada'?'Fresh openings at followed companies come first when available.':'No Canadian feed is available. Showing worldwide listings.'}</> :
@@ -1042,30 +1065,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           <p>This selection is for matching. <a href="/profile/#resume">Manage the file sent by Apply in Profile</a>.</p>
           {resumePicker}
         </details> : resumePicker}
-          <div className="feed-title">
-            {manifest && <details className="refresh">
-              <summary>
-                <span>Updated <FeedTime value={manifest.refreshed}/></span>
-                {(stale || !!failedSources.length) && <span className="feed-stale" role="status">
-                  {stale ? 'May be stale' : failedSources.length===1?'1 source delayed':failedSources.length+' sources delayed'}
-                </span>}
-                <ChevronDown size={13}/>
-              </summary>
-              <div className="feed-sources" tabIndex={0} role="region" aria-label="Job feed details">
-                {paired && compact && <p>Last updated <FeedTime value={manifest.refreshed} full/></p>}
-                {stale && <p>Listings may be stale. The last successful refresh was over four hours ago.</p>}
-                {!!allFailures.length && <p>Could not refresh {allFailures.join(', ')}. Only earlier listings may be available from those sources.</p>}
-                {Number.isFinite(postedTime(newest)) && <strong>Newest worldwide post <FeedTime value={newest}/></strong>}
-                <p>Any time includes all current listings in our feeds, regardless of posting date. Coverage includes selected employer postings and job boards. Some daily feeds list only the title, location and employer link.</p>
-                <p>Refreshes are scheduled every two hours, with longer intervals for some sources. Runs can be delayed or missed. Jobicy delays listings by 3 hours, Remotive and Remote First Jobs by 24 hours.</p>
-                <SourceHealth manifest={manifest}/>
-              </div>
-            </details>}
-            <button title="Check for updates" aria-label="Check for updates" disabled={checking || loading || boards.loading} onClick={() => { boards.refresh();void check(true); }}>
-              <RefreshCw size={15}/>
-            </button>
-          </div>
-        {compact && presets}
+        {!compact && feedInfo}
       </div>
       </div>
       <div id="source-options" hidden={!sourcesOpen}>
@@ -1086,6 +1086,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           <EmployerBoards/>
         </div>
       </div>
+      </div>
+      <div className="job-main">
       {matching && <p className="muted">{selectedResume
         ? minMatch ? 'Showing estimated matches of '+minMatch+'% or more. Jobs without a score are hidden.' : 'Showing all results, including jobs without a score.'
         : 'Add a resume to rank these jobs on your device. Until then you’re browsing all jobs.'}</p>}
@@ -1366,6 +1368,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
           </details>
           <JobCredits jobs={[highlighted]}/>
         </aside>}
+      </div>
+      {compact && <div className="job-utilities feed-foot">{feedInfo}{presets}</div>}
       </div>
       <JobCredits jobs={rows}/>
       <Connection status={status}/>

@@ -2,6 +2,15 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.48. Redesign and free public launch.
+
+- **Redesigned** the website and extension. Shared colours, type and the band and ticket edges are in `web/style.css`. The home page, job list and motion are in `web/jobs.css` and `web/hero.tsx`. Routes, storage and applying are unchanged.
+- **Launch scope** is the free version. Anyone can search, prepare documents and track applications. They submit on the employer’s form.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** one real owner application, then more job sources.
+
+## 0.6.47
+
 December 31, 2026 UTC · 0.6.47. Hiring manager follow-up, Gmail reply alerts and employer questions.
 
 - **Added** the two missing steps of the owner's goal, both free and without a new account or company access to mail. See [the changelog](CHANGELOG.md).

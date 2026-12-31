@@ -1,4 +1,4 @@
-.reply-alerts{border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;background:var(--paper);box-shadow:0 2px 8px #223d7010}
+.reply-alerts{border:0;border-radius:var(--ticket);padding:20px;margin:18px 0;background:var(--paper);box-shadow:0 2px 8px #031b1e14}
 .reply-alerts h2{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:1.2rem}
 .reply-alerts h2 svg{color:var(--accent);flex:none}
 .reply-alerts p{margin:0 0 12px;color:var(--muted);line-height:1.55}

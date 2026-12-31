@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.48 · December 31, 2026 UTC
+
+725/725 Node tests, type check, build, static release audit and all 40 browser suites passed on the redesign.
+
+- Two earlier runs each had one failure. `round-five` found a chosen role name cut short on phones, and `workspace` found the home page 4px too wide after a window resize. Both were fixed and all 40 suites passed on the final run.
+- Text contrast and page width were measured on 13 pages in light and dark between 320px and 1360px. No text was below 4.5:1, or 3:1 for large text. Text over artwork is not measured by this check.
+- `support-smoke` now checks that the home page motion finishes, never widens the page and stays off with reduced motion.
+- Chromium only. No application was opened or sent.
+
 ## 0.6.47 · December 31, 2026 UTC
 
 725/725 Node tests, type check, build, static release audit and all 40 browser suites passed. Form coverage was measured on 89 public question lists with placeholder answers. Twelve live forms were opened and read with every request except page loads blocked. Nothing was filled in or sent.

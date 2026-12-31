@@ -25,7 +25,7 @@ const current=(row,now)=>Date.parse(row.expires)>now;
 const allowedFiles=[
   /^(?:[a-z0-9-]+\/)*index\.html$/,
   /^(?:404\.html|_headers|_redirects|robots\.txt|sitemap\.xml)$/,
-  /^(?:(?:inter|liberation-font)-license\.txt|(?:flight|favicon)\.svg|aspirantsforyou-share\.png)$/,
+  /^(?:(?:anek|liberation-font)-license\.txt|favicon\.svg|aspirantsforyou-share\.png)$/,
   /^aspirantsforyou-extension\.zip(?:\.sha256)?$/,
   /^assets\/[\w.-]+\.(?:m?js|css|webp|woff2)$/,
   /^feed\/(?:index|[a-f0-9]{24}\/[a-z0-9-]+)\.json$/,

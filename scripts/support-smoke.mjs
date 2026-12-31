@@ -91,8 +91,18 @@ try {
     assert.ok(requests.some(url=>url.endsWith('/worldwide-search.json')));
     await page.getByRole('button',{name:'Reset',exact:true}).click();
     assert.equal(await page.getByLabel('Job role',{exact:true}).inputValue(),'');
-    assert.equal(await page.locator('h1').textContent(),'Your next move.');
+    assert.equal(await page.locator('h1').textContent(),'Find a job worth applying for');
   }
+  // The home page motion lands once, never widens the page and respects reduced motion.
+  await page.goto(base+'/');
+  await page.locator('.hero-plane.landed').waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Home motion fits the page');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await page.locator('.hero-plane').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.hero-plane').getAttribute('class'),'hero-plane');
+  await page.emulateMedia({reducedMotion:null});
   assert.deepEqual(errors,[]);
   console.log('Support pages, local ZIP verification and job collection checks passed.',route || 'No published role collection.');
 } finally {

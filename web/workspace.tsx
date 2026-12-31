@@ -100,7 +100,7 @@ export function Workspace({path,theme,setTheme,saved,showJobs}:WorkspaceProps) {
     media.addEventListener('change',sync);return ()=>media.removeEventListener('change',sync);
   },[]);
   const current=path==='/apply'?'/apply':tools.some(([url])=>url===path)?path:!path||path==='/'||path.startsWith('/jobs/')?'/jobs':path;
-  const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="40" height="38"/><span>AspirantsFor<b>You</b></span></a>;
+  const brand=<a className="logo" href="/" aria-label="AspirantsForYou home"><img src="/favicon.svg" alt="" width="36" height="36"/><span>AspirantsFor<b>You</b></span></a>;
   const themeToggle=<button className="icon theme-toggle" aria-label={theme==='light'?'Use dark mode':'Use light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>
     {theme==='light'?<Moon size={21}/>:<Sun size={21}/>}</button>;
   const paired=React.useSyncExternalStore(watchDevice,oneTapKey);

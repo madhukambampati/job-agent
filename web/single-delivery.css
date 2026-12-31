@@ -6,8 +6,8 @@
 .single-delivery .sd-fields label{font-weight:650;min-width:0}
 .single-delivery .sd-fields input{display:block;width:100%;min-height:44px;margin-top:.3rem}
 .single-delivery .sd-fields small{margin-left:.45rem;font-weight:500}
-.single-delivery .sd-docs,.single-delivery .sd-receipt{background:color-mix(in srgb,currentColor 5%,transparent);padding:.9rem;border-radius:12px}
-.single-delivery .sd-docs{display:grid;gap:.5rem;font-size:.92rem}
+.single-delivery .sd-docs,.single-delivery .sd-receipt{background:color-mix(in srgb,currentColor 5%,transparent);padding:.9rem;border-radius:var(--round)}
+.single-delivery .sd-docs{display:grid;gap:.5rem;font-size:.99rem}
 .single-delivery .primary{justify-content:center;min-height:46px}
 .sd-approval .primary{width:100%}
 @media(max-width:640px){
@@ -17,7 +17,7 @@
   .single-delivery h3{font-size:1.2rem}
   .single-delivery p,.single-delivery .sd-docs{font-size:.94rem;line-height:1.35}
   .single-delivery .sd-fields{gap:.5rem}
-  .single-delivery .sd-fields label{font-size:.9rem;margin:0}
+  .single-delivery .sd-fields label{font-size:.97rem;margin:0}
   .single-delivery .sd-fields input{margin:0;padding:.5rem .65rem;font-size:1rem}
   .single-delivery .sd-docs{padding:.62rem;gap:.25rem}
   .single-delivery .sd-approval{position:sticky;bottom:0;z-index:1;background:var(--paper);padding:.5rem 0 max(.5rem,env(safe-area-inset-bottom))}

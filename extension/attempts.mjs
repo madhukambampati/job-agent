@@ -104,7 +104,7 @@ export function reviewOverlay(expected,filled,total,remaining) {
   host.style.cssText = 'all:initial;position:fixed;right:12px;bottom:12px;z-index:2147483646;width:min(300px,calc(100vw - 24px));pointer-events:auto';
   const shadow = host.attachShadow({mode:'closed'});
   const card = document.createElement('div');
-  card.style.cssText = 'background:#103d33;color:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 24px #1234;font:15px/1.45 system-ui,sans-serif';
+  card.style.cssText = 'background:#07393f;color:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 24px #1234;font:15px/1.45 system-ui,sans-serif';
   const title = document.createElement('strong');
   title.textContent = 'AspirantsForYou · Review before submitting';
   const text = document.createElement('p');
@@ -116,7 +116,7 @@ export function reviewOverlay(expected,filled,total,remaining) {
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = 'Dismiss';
-  close.style.cssText = 'pointer-events:auto;background:#fff;color:#103d33;border:0;border-radius:7px;cursor:pointer;font:600 14px system-ui;padding:8px 14px';
+  close.style.cssText = 'pointer-events:auto;background:#fff;color:#07393f;border:0;border-radius:7px;cursor:pointer;font:600 14px system-ui;padding:8px 14px';
   const remove = () => {
     host.remove();
     form.removeEventListener('submit',remove,true);

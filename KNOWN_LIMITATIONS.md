@@ -1,5 +1,10 @@
 # Known limitations
 
+## 0.6.48
+
+- The free public version prepares documents and answers. The applicant submits on the employer’s own form. Automatic submission is limited to the site owner.
+- The redesign was checked in Chromium only. Safari and Firefox were not tested.
+
 ## 0.6.47
 
 - **Employer questions** covers Greenhouse only, from up to five matching jobs per employer. Ashby has no public question list, so its questions appear after the first Apply. Required demographic questions and extra files are still asked per application.

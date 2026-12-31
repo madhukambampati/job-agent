@@ -120,9 +120,8 @@ export default function Dashboard() {
       </div>
     </div>;
   return <div className="wrap ck-page ck-home">
-    <FirstSteps/>
     <section className="sky-banner ck-welcome">
-      <h1>{firstName ? <>{greeting}, <em>{firstName}.</em></> : <>Your <em>dashboard.</em></>}</h1>
+      <h1>{firstName ? <>{greeting}, {firstName}.</> : <>Your dashboard.</>}</h1>
       {paired ? <>
         <p>Choose Apply for supported Greenhouse and Ashby jobs. Other forms need your review.</p>
         <a href="/one-tap/" className="primary">View jobs <ArrowRight size={19}/></a>
@@ -134,6 +133,7 @@ export default function Dashboard() {
         <a href={matches?.strong?'/jobs/matches/':'/jobs/'} className="primary">{matches?.strong?'View matches':'Find jobs'} <ArrowRight size={19}/></a>
       </>}
     </section>
+    <FirstSteps/>
     {paired ? <ApplyOverview/> : <section className="ck-metrics" aria-label="Overview">{metrics.map(([text,value,Icon,path])=>
       <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>}
     <div id="insights" className="ck-grid ck-highlights">

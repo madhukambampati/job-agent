@@ -1,20 +1,18 @@
 .apply-page{padding-bottom:32px;min-height:70vh;overflow-wrap:anywhere}
-.apply-page>h1{margin:0 0 8px;font-size:clamp(2rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.05em}
+.apply-page>h1{margin:22px 0 10px;font-size:clamp(2rem,4vw,3rem);line-height:1.05}
 .apply-page>p{margin:0 0 26px;color:var(--muted)}
-.apply-banner{padding:clamp(22px,3vw,40px) clamp(18px,3.25vw,48px)}
-.apply-banner p{margin:4px 0 0;max-width:min(80%,54ch);line-height:1.35;font-size:clamp(1rem,1.4vw,1.3rem)}
 .apply-grid{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:22px;align-items:start}
 .apply-grid>div{display:grid;gap:16px;min-width:0}
 .apply-grid .panel{margin:0;padding:clamp(18px,2.3vw,28px)}
 .apply-grid h2{display:flex;align-items:center;gap:10px;font-size:1.26rem;margin:0 0 20px}
 .apply-grid fieldset{border:0;min-width:0;margin:0;padding:0}
-.apply-grid label{margin-bottom:16px;min-width:0;font-size:.9rem}
-.apply-grid small{font-size:.81rem;font-weight:450;color:var(--muted)}
+.apply-grid label{margin-bottom:16px;min-width:0;font-size:.97rem}
+.apply-grid small{font-size:.88rem;font-weight:450;color:var(--muted)}
 .apply-grid input,.apply-grid textarea,.apply-grid select{margin-top:7px;font-size:.96rem;font-weight:400;background:var(--base);padding:11px 12px;min-width:0}
 .apply-grid textarea{line-height:1.5;resize:vertical}
 .apply-grid :is(input,textarea)::placeholder{color:var(--muted);opacity:.9}
 .apply-grid .primary{margin-top:2px}
-.apply-grid :is(button,a){font-size:.9rem}
+.apply-grid :is(button,a){font-size:.97rem}
 .apply-grid a{display:inline-flex;align-items:center;gap:6px;min-height:28px;font-weight:650}
 .apply-grid :is(h2,summary)>svg,.shortlist article>svg{color:var(--accent)}
 .apply-grid .apply-option{padding-block:0}
@@ -25,13 +23,13 @@
 .apply-option[open]{padding-bottom:19px}
 .apply-option .actions,.apply-option p:last-child{margin:0}
 .apply-option [role=status]{margin-top:10px}
-.shortlist article{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}
+.shortlist article{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.91rem}
 .shortlist .apply-card{grid-column:2;justify-self:start;max-width:100%;white-space:normal}
-.shortlist h3{font-size:1rem;color:var(--ink);margin:0 0 2px;letter-spacing:-.02em}
-.shortlist article a{font-size:.82rem;gap:2px}
+.shortlist h3{font-size:1rem;color:var(--ink);margin:0 0 2px}
+.shortlist article a{font-size:.89rem;gap:2px}
 .shortlist article>svg{align-self:start;margin-top:2px}
 .shortlist article>:is(.decision-action,.one-tap-state,.primary){grid-column:2;justify-self:start;min-width:0;max-width:100%}
-.shortlist article .decision-action a.primary{color:white;gap:6px;font-size:.9rem;white-space:normal}
+.shortlist article .decision-action a.primary{color:var(--on-cta);gap:6px;font-size:.97rem;white-space:normal}
 .shortlist article+button,.shortlist article+a{margin-top:4px}
 @media(max-width:800px){
   .apply-grid{grid-template-columns:minmax(0,1fr);gap:14px}

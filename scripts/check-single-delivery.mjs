@@ -183,7 +183,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           if(path==='/feed/index.json') return route.fulfill({json:{release,refreshed,segments:{worldwide:[detailPath]},indexes:{worldwide:index}}});
           if(path==='/feed/'+detailPath) return route.fulfill({json:[opening]});
           if(path==='/feed/'+index) return route.fulfill({json:[{...opening,description:undefined,detailPath}]});
-          if(path==='/favicon.svg'||path==='/flight.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
+          if(path==='/favicon.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
           assert.ok(assets.has(path),path);
           const type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript';
           return route.fulfill({headers:{'Content-Security-Policy':policy},contentType:type+'; charset=utf-8',body:assets.get(path)});

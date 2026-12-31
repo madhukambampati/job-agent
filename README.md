@@ -2,9 +2,9 @@
 
 [Jobs](https://job-agent.madhukambampatiqat.workers.dev/) · [Apply](https://job-agent.madhukambampatiqat.workers.dev/apply/) · [Tracker](https://job-agent.madhukambampatiqat.workers.dev/application-tracker/)
 
-**0.6.47** · [Auto Apply limits](AUTO_APPLY_GAPS.md) · [Offline Auto Apply practice](AUTO_APPLY_SIMULATION.md) · [Sandbox checklist](PILOT_CHECKLIST.md) · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
+**0.6.48** · [Auto Apply limits](AUTO_APPLY_GAPS.md) · [Offline Auto Apply practice](AUTO_APPLY_SIMULATION.md) · [Sandbox checklist](PILOT_CHECKLIST.md) · [Pilot validation](INTEGRATION_VALIDATION.md) · [Staging and rollback](RELEASE_OPERATIONS.md) · [Mail](MAIL_PROVIDER.md) · [Gmail assessment](GMAIL_SCOPE.md). Public employer delivery and Outlook remain disabled. No production change.
 
-**Your Career. Zero Cost.**
+**Find a job worth applying for. Free, with no account.**
 
 Public browsing and document preparation work without an account. Resumes and answers stay local during preparation. The optional private owner service handles applications on Cloudflare only with the owner's permission.
 

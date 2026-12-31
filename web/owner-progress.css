@@ -1,5 +1,5 @@
 dialog.apply-sheet.send-progress{max-width:36rem;max-height:86dvh;overflow:auto;overflow-wrap:anywhere}
-.send-progress section{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:14px}
+.send-progress section{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:var(--round)}
 .send-progress section p{margin:.5rem 0 0}
 .send-progress section svg{vertical-align:middle;color:var(--accent)}
 .send-progress .actions{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:1rem}

@@ -1,11 +1,8 @@
-.interview{padding-block:clamp(20px,3.5vw,42px);overflow-wrap:anywhere}
-.interview header{margin-bottom:20px}
-.interview h1{font-size:clamp(1.85rem,3.4vw,2.6rem);line-height:1.13;margin:0 0 7px}
-.interview header p{color:var(--muted);margin:0}
+.interview{padding-bottom:36px;overflow-wrap:anywhere}
 .prep-row,.prep-buttons,.interview h2,.interview header>span,.interview button{display:flex;align-items:center;gap:9px}
 .prep-row,.prep-buttons{flex-wrap:wrap}
 .prep-row{justify-content:space-between}
-.interview header>span{font-size:.84rem;font-weight:650;color:var(--accent);background:var(--soft);border-radius:24px;padding:7px 13px}
+.interview header>span{font-size:1rem;font-weight:640;border:2px solid var(--field-line);border-radius:var(--round);padding:6px 13px}
 .interview .panel{padding:clamp(15px,2vw,25px)}
 .interview h2{font-size:1.18rem;margin:0 0 12px;scroll-margin-top:75px}
 .interview .prep-row h2{margin:0}
@@ -23,13 +20,13 @@
 .prep-pickers{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.82fr);gap:8px 12px}
 .prep-grid{grid-template-columns:minmax(0,2fr) minmax(245px,1fr)}
 .prep-buttons{gap:6px}
-.prep-buttons button{font-size:.9rem}
+.prep-buttons button{font-size:.97rem}
 .prep-options{margin-bottom:14px}
 .prep-questions{margin-top:18px}
-.prep-questions button{border-radius:20px;font-size:.83rem;padding:8px 12px}
-.prep-question{margin:16px 0;padding:18px;background:var(--soft);border-radius:10px}
-.prep-question span,.prep-list .prep-row{font-size:.86rem;color:var(--accent);font-weight:650}
-.prep-question h3{font-size:1.18rem;margin:7px 0 0;letter-spacing:-.02em}
+.prep-questions button{border-radius:20px;font-size:.90rem;padding:8px 12px}
+.prep-question{margin:16px 0;padding:18px;background:var(--soft);border-radius:var(--round)}
+.prep-question span,.prep-list .prep-row{font-size:.93rem;color:var(--accent);font-weight:650}
+.prep-question h3{font-size:1.18rem;margin:7px 0 0}
 .prep-recap{padding:16px 0;border-block-start:1px solid var(--line)}
 .prep-recap p{white-space:pre-wrap}
 .prep-list .prep-row{margin-block:16px}
@@ -45,6 +42,6 @@
 @media(max-width:520px){
   .prep-pickers{grid-template-columns:minmax(0,1fr);gap:3px}
   .interview header>span{display:none}
-  .interview .prep-options button{font-size:.85rem;padding:.66rem .6rem}
-  .interview .actions button{font-size:.89rem}
+  .interview .prep-options button{font-size:.92rem;padding:.66rem .6rem}
+  .interview .actions button{font-size:.96rem}
 }
