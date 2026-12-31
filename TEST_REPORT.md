@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.54 · December 31, 2026 UTC
+
+737/737 Node tests, type check, build and all 40 browser suites passed.
+
+- The Apply flow ran on this build and service code, on a local machine, with one real public Greenhouse posting and Submit switched off. The reviewed resume attached, the owner's answers were entered in the app and the form reached the ready state. Before this release the same run stopped at the attachment.
+- The synthetic Greenhouse form now replaces its upload box with the file name, as the real one does. The released 0.6.53 code fails on it.
+- Removing an attached file before Submit still stops the run.
+- No application was sent. **No real application is confirmed as received.**
+
 ## 0.6.53 · December 31, 2026 UTC
 
 737/737 Node tests, type check, build, static release audit and all 40 browser suites passed.

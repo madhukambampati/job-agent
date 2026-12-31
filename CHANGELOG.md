@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.54
+
+- Fixed 1-tap Apply with a reviewed resume on Greenhouse. The real form replaces the upload box with the file name once a file is attached. The app then looked for the box, did not find it, and stopped with "Check the selected documents". Every tailored Greenhouse application was affected.
+- Fixed Greenhouse forms that have no cover letter field. After the resume was attached, the form was no longer recognised.
+- Before Submit, the app checks that the form still shows the name of each approved file. If a file was removed, nothing is sent.
+
 ## 0.6.53
 
 - 1-tap Apply now recognises the confirmation pages that employers really use. On 60 public Greenhouse confirmation pages, the old check knew 32 and the new one knows 57. Before, a sent application could be shown as "unverified". Unclear pages still stay unverified.

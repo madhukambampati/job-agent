@@ -2,12 +2,19 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.54. Greenhouse attachments work on a real form.
+
+- **Fixed** `prepareForm` and `reviewedPlan` in `cloud/form.mjs` and the form lookup in `extension/form-reader.mjs`. A Greenhouse upload that was replaced by its file name counts as attached. The shared fixture now behaves like the real form, and the old code fails on it.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** a confirmed real application.
+
+## 0.6.53
+
 December 31, 2026 UTC · 0.6.53. Real confirmation pages and a way to finish stopped forms.
 
 - **Changed** the receipt check. `receiptState` in `cloud/form.mjs` reads the employer's message inside the confirmation panel instead of one exact line. A failure phrase, a hidden message or a different job still gives "unverified".
 - **Added** the approved files, "Open form" and "Try again without the cover letter" for stopped forms in `web/one-tap-page.tsx`, and the separate `dataConsent` choice.
 - **Verified** as recorded in [the test report](TEST_REPORT.md).
-- **Next** a confirmed real application.
 
 ## 0.6.52
 

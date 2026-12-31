@@ -32,7 +32,8 @@ export function postingPage(value, {url,provider}) {
 // The owner selected these exact documents for one job. An attachment, a
 // writing sample and a cover letter are not interchangeable. Refuse ambiguous
 // labels, two possible destinations, unavailable formats and silent truncation.
-export function reviewedPlan(fields, data, decideAnswers) {
+// "held" names the files a form already took and replaced with their file name.
+export function reviewedPlan(fields, data, decideAnswers, held = {}) {
   const clean = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/ (?:optional|required)$/,'');
   const accepts = (field,file) => file && (!field.accept || field.accept.toLowerCase().split(',').some(value =>
     [file.type,'.' + file.name.split('.').at(-1).toLowerCase(),'*/*','application/*'].includes(value.trim())));
@@ -53,13 +54,15 @@ export function reviewedPlan(fields, data, decideAnswers) {
       letter = field;
     }
   }
-  if (!resume) return stop;
+  if (!!resume === !!held.resume || (letter && held.cover)) return stop;
   // Keep letter destinations out of the answer bank, including older saved
   // answers with the same label. A missing required letter needs another review.
   const plan = decideAnswers(fields.filter(field => field !== letter).map(field =>
     field === resume ? {...field,label:'Resume'} : field),data);
   if (!data.cover && !data.coverText) return letter?.required ? stop : plan;
-  if (!letter || plan.actions.find(action => action.kind === 'file')?.n !== resume.n) return stop;
+  if (plan.actions.find(action => action.kind === 'file')?.n !== resume?.n) return stop;
+  if (held.cover) return plan;
+  if (!letter) return stop;
   if (letter.kind === 'file' && accepts(letter,data.cover)) plan.actions.push({kind:'file',n:letter.n,cover:true});
   else if (['text','textarea'].includes(letter.kind) && data.coverText &&
       !(letter.kind === 'text' && /[\r\n]/.test(data.coverText)) &&
@@ -78,7 +81,8 @@ export async function formStamp() {
   if (!controls.length || controls.length > 500) return '';
   const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',value))]
     .map(byte => byte.toString(16).padStart(2,'0')).join('');
-  const fields = [];
+  // Greenhouse shows a chosen file by name, without its input.
+  const fields = [[...root.querySelectorAll('.file-upload__filename')].map(node => [node.closest('[role=group]')?.getAttribute('aria-labelledby'),node.innerText])];
   let uploads = 0;
   for (const el of controls) {
     const entry = [el.type,el.name,el.id,el.disabled,el.required];
@@ -132,7 +136,8 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   };
   let fields = await read();
   if (!fields) return {state:'unavailable'};
-  const makePlan = fields => data.reviewedDocuments ? reviewedPlan(fields,data,decideAnswers) : decideAnswers(fields,data);
+  const held = {};
+  const makePlan = fields => data.reviewedDocuments ? reviewedPlan(fields,data,decideAnswers,held) : decideAnswers(fields,data);
   let plan = makePlan(fields);
   const menu = page.locator('[role=option]:visible');
   // Show the applicant the choices a closed menu offers.
@@ -158,11 +163,20 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
   page.on('requestfailed',watch);
   page.on('response',reply => { if (reply.status() >= 400) watch(reply.request()); });
   const fileActions = plan => plan.actions.filter(action => action.kind === 'file');
-  const uploads = fileActions(plan);
-  const fileFor = action => action.cover ? data.cover : data.resume;
-  for (const upload of uploads) {
-    const file = fileFor(upload);
+  const kindOf = action => action.cover ? 'cover' : 'resume';
+  const sent = [];
+  // Greenhouse removes the input once a file is chosen and shows only its name.
+  const shows = (group,name) => page.evaluate(({group,name}) => {
+    const boxes = [...document.querySelectorAll('form [role=group]')].filter(el => el.getAttribute('aria-labelledby') === group);
+    const names = boxes[0]?.querySelectorAll('.file-upload__filename p') ?? [];
+    return boxes.length === 1 && names.length === 1 && names[0].getClientRects().length > 0 &&
+      names[0].innerText.trim() === name && !boxes[0].querySelector('input[type=file]');
+  },{group,name});
+  for (let upload; (upload = fileActions(plan).find(action => !sent.includes(kindOf(action))));) {
+    const kind = kindOf(upload), file = data[kind];
     if (!samePage()) return {state:'changed'};
+    const before = JSON.stringify(fileActions(plan).filter(action => action !== upload).map(kindOf));
+    const group = await control(upload.n).evaluate(el => el.closest('[role=group]')?.getAttribute('aria-labelledby') ?? '');
     await control(upload.n).setInputFiles({name:file.name,mimeType:file.type,buffer:Buffer.from(file.bytes,'base64')});
     try { await page.waitForFunction(name => document.body.innerText.includes(name),file.name,{timeout:20000}); }
     catch { return {state:'attachment'}; }
@@ -171,13 +185,18 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     if (!samePage()) return {state:'changed'};
     const stopped = await page.evaluate(interruption);
     if (stopped) return {state:stopped};
+    sent.push(kind);
+    if (!await control(upload.n).count()) {
+      if (!group || !await shows(group,file.name)) return {state:'attachment'};
+      held[kind] = group;
+    }
     fields = await read();
     if (!fields) return {state:'unavailable'};
     plan = makePlan(fields);
     if (plan.attachment) return {state:'attachment'};
     if (plan.manual) return {state:'manual',name};
     if (plan.missing.length) return describe(plan.missing);
-    if (data.reviewedDocuments && JSON.stringify(fileActions(plan)) !== JSON.stringify(uploads)) return {state:'changed'};
+    if (data.reviewedDocuments && JSON.stringify(fileActions(plan).map(kindOf).filter(other => other !== kind)) !== before) return {state:'changed'};
   }
   const late = [];
   for (const action of plan.actions) {
@@ -242,8 +261,10 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     if (finalPlan.manual) return {state:'manual'};
     if (finalPlan.missing.length) return describe(finalPlan.missing);
     if (JSON.stringify(finalPlan.actions) !== JSON.stringify(plan.actions)) return {state:'changed'};
-    for (const action of uploads) {
-      const file = fileFor(action);
+    if (sent.length !== (data.cover && !plan.actions.some(action => action.kind === 'text' && action.cover) ? 2 : 1)) return {state:'attachment'};
+    for (const kind of sent) if (held[kind] && !await shows(held[kind],data[kind].name)) return {state:'attachment'};
+    for (const action of fileActions(plan)) {
+      const file = data[kindOf(action)];
       const selected = await control(action.n).evaluate(input => input.files?.length === 1 &&
         [input.files[0].name,input.files[0].type,input.files[0].size]);
       if (!selected || selected[0] !== file.name || selected[1] !== file.type || selected[2] !== Buffer.from(file.bytes,'base64').length)

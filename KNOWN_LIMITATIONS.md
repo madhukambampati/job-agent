@@ -1,5 +1,9 @@
 # Known limitations
 
+## 0.6.54
+
+- Once Greenhouse has taken a file it shows only the name. The app checks that name before Submit, but it cannot read the file back from the form.
+
 ## 0.6.53
 
 - A Greenhouse employer writes its own confirmation message. If it never says that the application was received, the result stays "unverified" and is not sent again. Check your email. This was the case for 2 of 60 public pages.

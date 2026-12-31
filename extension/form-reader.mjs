@@ -19,7 +19,8 @@ export function scanForm(provider) {
     return copy.textContent;
   };
   const panel = document.querySelector('.ashby-application-form-container');
-  const forms = [...document.forms].filter(form => form.querySelector('input[type=file]'));
+  // Greenhouse replaces the input with the file name once a file is chosen.
+  const forms = [...document.forms].filter(form => form.querySelector('input[type=file],.file-upload__filename'));
   const root = provider === 'ashby' && panel ? panel
     : provider === 'workday' ? document.querySelector('[data-automation-id^="applyFlow"]') ?? document.querySelector('main,[role=main]')
     : forms.length === 1 ? forms[0] : null;

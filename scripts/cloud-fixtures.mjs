@@ -10,15 +10,23 @@ const comboScript=`for(const menu of document.querySelectorAll('.menu')){const i
   input.addEventListener('click',draw);input.addEventListener('input',draw);input.addEventListener('keydown',e=>{if(e.key==='Escape')menu.replaceChildren();});}`;
 const text=(name,label,extra='')=>`<div class="field-wrapper"><div class="input-wrapper"><label for="${name}">${label}<span aria-hidden="true">*</span></label><input id="${name}" type="text" aria-required="true" ${extra}></div></div>`;
 
+// A chosen file replaces its input, as on the real form. Removing it brings the input back.
+export const fileBox=(key,label,required)=>`<div class="field-wrapper"><div role="group" aria-labelledby="upload-label-${key}" class="file-upload"><div id="upload-label-${key}" class="label upload-label">${label}${required?'<span class="required">*</span>':''}</div>
+  <div class="file-upload__wrapper"><label for="${key}">Attach</label><input id="${key}" type="file" accept=".pdf,.docx"></div></div></div>`;
+const fileScript=`window.kept={};document.addEventListener('change',e=>{const input=e.target;if(input.type!=='file')return;
+  const box=input.parentElement,saved=[...box.childNodes],name=document.createElement('div'),text=document.createElement('p'),remove=document.createElement('button');
+  kept[input.id]=input.files[0];name.className='file-upload__filename';text.textContent=input.files[0].name;remove.type='button';remove.setAttribute('aria-label','Remove file');
+  remove.onclick=()=>{delete kept[input.id];input.value='';box.replaceChildren(...saved);};name.append(text,remove);box.replaceChildren(name);});`;
+
 export const greenhouse={url:'https://job-boards.greenhouse.io/fixtureco/jobs/4000001',html:({submit='confirm',extra=''}={})=>page(`<form id="application-form">
   ${text('first_name','First Name')}${text('last_name','Last Name')}${text('email','Email')}${combo('country','Country',['Canada +1','Cambodia +855'])}${text('phone','Phone')}
-  <div class="field-wrapper"><div role="group" aria-labelledby="upload-label-resume"><div id="upload-label-resume">Resume/CV<span>*</span></div><label for="resume">Attach</label><input id="resume" type="file" accept=".pdf,.docx"><p id="file"></p></div></div>
+  ${fileBox('resume','Resume/CV',true)}
   ${combo('question_1','Are you legally authorized to work in Canada?',['Yes','No'])}${combo('question_2','Will you require sponsorship to work in Canada?',['Yes','No'])}
   <fieldset><legend>I acknowledge the privacy policy*</legend><label><input type="checkbox" name="question_3[]" required>I agree</label></fieldset>${extra}
   <button type="submit">Submit application</button></form><script>${comboScript}
-  document.querySelector('#resume').onchange=e=>{document.querySelector('#file').textContent=e.target.files[0].name;};
+  ${fileScript}
   document.querySelector('form').onsubmit=e=>{e.preventDefault();window.submits=(window.submits||0)+1;
-    window.sent={first:first_name.value,last:last_name.value,email:email.value,phone:phone.value,country:country.dataset.picked,work:question_1.dataset.picked,sponsor:question_2.dataset.picked,file:resume.files[0]?.name,size:resume.files[0]?.size};
+    window.sent={first:first_name.value,last:last_name.value,email:email.value,phone:phone.value,country:country.dataset.picked,work:question_1.dataset.picked,sponsor:question_2.dataset.picked,file:kept.resume?.name,size:kept.resume?.size};
     ${submit==='confirm'?"history.pushState({},'',location.pathname+'/confirmation');document.body.innerHTML='<h1>Thank you for applying</h1>';":submit==='captcha'?"const f=document.createElement('iframe');f.src='https://hcaptcha.com/fixture';f.style='width:300px;height:400px';document.body.prepend(f);":submit==='code'?"document.body.insertAdjacentHTML('beforeend','<input id=\"security-input-0\">');":submit==='invalid'?"email.setAttribute('aria-invalid','true');":''}
   };</script>`)};
 
