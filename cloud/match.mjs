@@ -5,6 +5,7 @@ import {cloudTarget} from './request.mjs';
 // Which published jobs auto-apply may use. The owner sees the same result as a preview.
 const testing = /\bsdet\b|\bin test\b|\btest automation\b|\bautomation (?:test(?:er|ing)?|qa)\b|\btest (?:engineer|analyst|lead|developer|architect|specialist)\b|\bqa\b|\bquality (?:assurance|engineer(?:ing)?|analyst|automation)\b|\bsoftware test(?:er|ing)\b/i;
 const day = 86_400_000;
+export const companyLimit = 45;
 export const dailyChoices = [1,2,3,5,8];
 export const defaultSkips = ['intern','co-op','student','manager','manufacturing','hardware','electrical','mechanical','supplier','batch','clinical','operations','external'];
 
@@ -12,7 +13,7 @@ const plain = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase
 const words = (value,max) => Array.isArray(value) && value.length <= max && value.every(word => typeof word === 'string' && word.trim() && word.length <= 60 && !/[\p{Cc}\p{Cf}]/u.test(word));
 export function validateRules(input) {
   const {companies,places,skip,perDay} = input ?? {};
-  if (!Array.isArray(companies) || !companies.length || companies.length > 30 || companies.some(item => !validBoard(item) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 120))
+  if (!Array.isArray(companies) || !companies.length || companies.length > companyLimit || companies.some(item => !validBoard(item) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 120))
     throw new Error('Add at least one company.');
   if (!words(places,20) || !words(skip,60)) throw new Error('Check the places and the words to skip.');
   if (!dailyChoices.includes(perDay)) throw new Error('Choose how many applications a day.');

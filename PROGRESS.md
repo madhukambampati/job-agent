@@ -2,6 +2,14 @@
 
 ## Current phase
 
+December 31, 2026 UTC · 0.6.45. Hiring manager follow-up and Gmail reply alerts.
+
+- **Added** the two missing steps of the owner's goal, both free and without a new account or company access to mail. See [the changelog](CHANGELOG.md).
+- **Unverified** the Gmail script in a real Google account. It was run against a synthetic mailbox only.
+- **Next** one real owner application, then more job sources. Sending for other applicants needs a decision on running costs and on holding their resumes.
+
+## 0.6.44
+
 December 31, 2026 UTC · 0.6.44 local only, on `a1cd386` restored from the verified handoff bundle.
 
 - **Fixed** lost automatic jobs after a settings save in the private owner queue. See [the changelog](CHANGELOG.md). The new test failed before the change. Revision checks, reservations and receipts are unchanged.

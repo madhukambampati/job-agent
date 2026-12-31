@@ -1,0 +1,11 @@
+.reply-alerts{border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;background:var(--paper);box-shadow:0 2px 8px #223d7010}
+.reply-alerts h2{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:1.2rem}
+.reply-alerts h2 svg{color:var(--accent);flex:none}
+.reply-alerts p{margin:0 0 12px;color:var(--muted);line-height:1.55}
+.reply-alerts summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--accent)}
+.reply-alerts ol{padding-left:22px;margin:4px 0 16px;display:grid;gap:18px;line-height:1.55}
+.reply-alerts li::marker{font-weight:700;color:var(--accent)}
+.reply-alerts li button{display:flex;align-items:center;gap:7px;margin:8px 0}
+.reply-alerts button{min-height:44px}
+.reply-alerts .check{display:flex;gap:10px;align-items:center;font-weight:500}
+.reply-alerts .check input{width:20px;height:20px;flex:none}

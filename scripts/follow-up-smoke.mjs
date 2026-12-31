@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {chromium,devices} from 'playwright';
+
+// Hiring manager follow-up and reply alerts, with synthetic data only. Links to
+// other sites are checked by address and never opened.
+const base='http://127.0.0.1:4276', shots=process.env.FOLLOW_UP_SHOTS;
+const preview=spawn('python3',['scripts/local-preview.py','--port','4276'],{stdio:'ignore'});
+const key='k'.repeat(43), at=Date.now()-3_600_000;
+const tracked={id:'a1',title:'QA Engineer',company:'Maple Example',country:'Canada',url:'',status:'Applied',date:'2026-12-01'};
+const job={id:'00000000-0000-4000-8000-000000000001',key:'greenhouse:maple:1',title:'Senior SDET',company:'Maple Example',url:'https://job-boards.greenhouse.io/maple/jobs/1',state:'submitted',evidence:'greenhouse-receipt',at,updated:at};
+let browser;
+try {
+  for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){if(i>40||preview.exitCode!==null)throw Error('No preview');await new Promise(done=>setTimeout(done,100));}
+  browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
+  const errors=[],open=async(device,store,answers={})=>{
+    const context=await browser.newContext({...device,reducedMotion:'reduce',serviceWorkers:'block'});context.setDefaultTimeout(9000);
+    context.on('weberror',event=>errors.push(event.error().message));
+    const calls=[];
+    await context.route('**/*',route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(url.origin!==base){errors.push('Unexpected host '+url.origin);return route.abort();}
+      if(!url.pathname.startsWith('/cloud/')) return route.continue();
+      const call=request.method()+' '+url.pathname.slice(7);calls.push(call);
+      const answer=answers[call];return answer?route.fulfill({json:typeof answer==='function'?answer(request):answer}):route.fulfill({status:404,json:{error:'Not found.'}});
+    });
+    await context.addInitScript(values=>{
+      if(!location.protocol.startsWith('http')) return;
+      if(!sessionStorage.getItem('seeded')) for(const [name,value] of Object.entries(values)) localStorage.setItem('careerkit:'+name,JSON.stringify(value));
+      sessionStorage.setItem('seeded','1');
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});
+    },store);
+    return {context,calls,page:await context.newPage()};
+  };
+  const wide=page=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  // Text cut off inside the window does not make the page itself wider.
+  const clipped=box=>box.evaluate(node=>[node,...node.querySelectorAll('p,h2,h3,li')].filter(item=>item.scrollWidth>item.clientWidth+1).length);
+
+  const {page,calls,context}=await open(devices['Pixel 7'],{tracker:[tracked,{...tracked,id:'a2',title:'SDET',company:'Cedar Example',status:'Saved'}],profile:{name:'Alex Example'}});
+  await page.goto(base+'/application-tracker/');
+  const find=page.getByRole('button',{name:'Find hiring manager'});
+  await find.waitFor();assert.equal(await find.count(),1,'a saved job has nobody to follow up with yet');
+  await find.click();
+  const sheet=page.getByRole('dialog',{name:'Follow up'});
+  const links=await sheet.getByRole('link').evaluateAll(items=>items.map(item=>[item.href,item.rel,item.target]));
+  assert.equal(links.length,3);
+  for(const [href,rel,target] of links){assert.ok(['www.linkedin.com','www.google.com'].includes(new URL(href).hostname));assert.equal(rel,'noopener noreferrer');assert.equal(target,'_blank');assert.doesNotMatch(href,/Alex/);}
+  await sheet.getByLabel('Their name or profile link').fill('Sam Lee, QA Manager');
+  assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi Sam, I applied for the QA Engineer role at Maple Example\./);
+  assert.equal(await clipped(sheet),0);assert.equal(await sheet.evaluate(node=>getComputedStyle(node).whiteSpace),'normal');
+  if(shots) await page.screenshot({path:shots+'/follow-up.png'});
+  await sheet.getByRole('button',{name:'Email'}).click();assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/on December 1/);
+  await sheet.getByRole('button',{name:'Copy message'}).click();await sheet.getByText('Copied.').waitFor();assert.match(await page.evaluate(()=>window.copied),/^Hi Sam,/);
+  assert.ok(await wide(page)<=0);
+  await sheet.getByLabel('Follow up on').fill('2027-02-03');await sheet.getByRole('button',{name:'Save to Tracker'}).click();
+  await page.getByText('Follow-up saved for Maple Example.').waitFor();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')).find(row=>row.id==='a1'));
+  assert.equal(saved.recruiter,'Sam Lee, QA Manager');assert.equal(saved.followup,'2027-02-03');assert.equal(saved.status,'Applied','following up never changes the status');
+
+  // Anyone can use the alerts without a connection to the site.
+  await page.getByRole('button',{name:'Inbox'}).click();
+  await page.getByText('Set it up (about 5 minutes').click();
+  await page.getByRole('button',{name:'Copy the script'}).click();await page.getByText('Script copied.').waitFor();
+  let script=await page.evaluate(()=>window.copied);
+  assert.match(script,/"key": ""/);assert.match(script,/"Maple Example"/);assert.doesNotMatch(script,/__SETTINGS__|Cedar|Alex/);
+  await page.getByRole('button',{name:'Copy the permissions'}).click();await page.getByText('Permissions copied.').waitFor();
+  assert.match(await page.evaluate(()=>window.copied),/gmail\.readonly/);
+  assert.equal(await clipped(page.locator('#reply-alerts')),0);
+  if(shots) await page.locator('#reply-alerts').screenshot({path:shots+'/alerts.png'});
+  assert.ok(await wide(page)<=0);assert.deepEqual(calls,[]);await context.close();
+
+  // The owner's connected browser also shows the replies.
+  let replies=[{id:'b'.repeat(64),company:'Maple Example',kind:'Interview',at}];
+  const owner=await open(devices['Pixel 7'],{oneTapKey:key,tracker:[tracked],
+    oneTap:{person:{givenName:'Alex',familyName:'Example',email:'alex@example.com',tel:'4165550100'},facts:{},answers:[],approved:true},
+    oneTapResume:{name:'resume.pdf',type:'application/pdf',bytes:'JVBERi0='},oneTapCompanies:[]},{
+    'GET jobs':{jobs:[job],laptop:0,past:0},'GET history':{past:[],turn:0},'POST history':{added:0,total:0},'GET auto':{on:false},
+    'GET replies':()=>({on:true,checked:at,replies}),'POST replies/done':()=>{replies=[];return {};},'POST replies/key':{key:'r'.repeat(43)},
+  });
+  await owner.page.goto(base+'/one-tap/#replies');
+  const panel=owner.page.locator('#replies');
+  await panel.getByText('Interview · Maple Example').waitFor();
+  assert.equal(new URL(await panel.getByRole('link',{name:'Open in Gmail'}).getAttribute('href')).hostname,'mail.google.com');
+  await owner.page.getByRole('button',{name:'Find hiring manager'}).click();
+  await owner.page.getByRole('dialog',{name:'Follow up'}).getByRole('button',{name:'Close'}).click();
+  if(shots) await owner.page.screenshot({path:shots+'/replies.png'});
+  await panel.getByRole('button',{name:'Done'}).click();await panel.getByText('No replies yet.').waitFor();
+  await owner.page.getByRole('button',{name:'Settings'}).click();
+  await owner.page.getByText('Set it up (about 5 minutes').click();
+  await owner.page.getByRole('button',{name:'Copy the script'}).click();await owner.page.getByText('Script copied.').waitFor();
+  script=await owner.page.evaluate(()=>window.copied);assert.match(script,new RegExp('"key": "r{43}"'));assert.doesNotMatch(script,/k{43}/,'the device key never leaves the browser');
+  if(shots) await owner.page.locator('#reply-alerts').screenshot({path:shots+'/owner-alerts.png'});
+  assert.ok(await wide(owner.page)<=0);
+  assert.deepEqual(errors,[]);
+  console.log('Follow-up passed. Hiring manager searches, message limits, Tracker save, reply alerts with and without a connection, and no outside requests.');
+} finally { await browser?.close(); preview.kill(); }

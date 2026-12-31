@@ -2,7 +2,7 @@ import {classifyLocation,matchesJob,matchesListing,postedTime,safeHttps} from '.
 import {employmentOptions,employmentType} from './employment.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 import {call,cloudTarget,pastJobs,requestFor} from './one-tap.mjs';
-import {dailyChoices,defaultSkips} from '../../cloud/match.mjs';
+import {companyLimit,dailyChoices,defaultSkips} from '../../cloud/match.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
 
 // Companies with public boards that had Canadian software testing jobs on December 26 or 27, 2026.
@@ -13,13 +13,25 @@ export const starters = [
   {provider:'greenhouse',board:'okta',name:'Okta'},{provider:'greenhouse',board:'konradgroup',name:'Konrad'},{provider:'greenhouse',board:'capco',name:'Capco'},
   {provider:'greenhouse',board:'ttcglobal',name:'TTC Global'},{provider:'greenhouse',board:'zafinlabsamericasinc',name:'Zafin'},{provider:'greenhouse',board:'kaseya',name:'Kaseya'},
 ];
-const limit = 30;
+// One preview checks every company, within 50 requests on the free plan.
+const limit = companyLimit;
 export const companyId = company => company.provider + ':' + company.board.toLowerCase();
 export const companies = () => {
   // The suggestions are followed until the owner changes the list.
   const saved = readLocal('oneTapCompanies',null);
   return (Array.isArray(saved) ? saved : starters).filter(item => validBoard(item) && typeof item.name === 'string').slice(0,limit);
 };
+
+// Employers with a Canadian job in today's public feed on a form that Apply supports.
+export function hiringNow(jobs, followed) {
+  const known = new Set(followed.map(companyId)), found = new Map();
+  for (const job of jobs) {
+    if (!job.countries?.includes('canada')) continue;
+    const [provider,board] = cloudTarget(job.applyUrl)?.key.split(':') ?? [], company = {provider,board,name:String(job.company ?? '').trim().slice(0,120)};
+    if (validBoard(company) && company.name && !known.has(companyId(company)) && !found.has(companyId(company))) found.set(companyId(company),company);
+  }
+  return [...found.values()].slice(0,20);
+}
 
 // A name is only a guess at the board address. The person sees what was found.
 export function boardGuesses(value) {

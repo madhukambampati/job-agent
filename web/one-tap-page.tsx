@@ -16,7 +16,10 @@ import {ApplyTiles} from './one-tap-overview';
 import {AlreadyApplied} from './one-tap-history';
 import {companyId,syncAuto} from './lib/one-tap-boards.mjs';
 import {readLocal} from './lib/local.mjs';
+import {localDateKey} from './lib/calendar.mjs';
 import {OwnerFacts} from './owner-facts';
+import ReplySetup,{Replies} from './reply-alerts';
+import {FollowUp} from './follow-up';
 import {OwnerAccess,ownerSignIn} from './owner-access';
 import Profile from './profile';
 import './dashboard.css';
@@ -52,7 +55,7 @@ const onLaptop={
 };
 const tabs=[['jobs','Jobs',Zap],['applications','Applications',ListChecks],['settings','Settings',Settings2]] as const;
 // Old links and the count tiles point at a part of a tab.
-const spots={jobs:'jobs',companies:'jobs',applications:'applications',applied:'applications',progress:'applications',needs:'applications',failed:'applications',settings:'settings'};
+const spots={jobs:'jobs',companies:'jobs',applications:'applications',applied:'applications',progress:'applications',needs:'applications',failed:'applications',settings:'settings',replies:'applications','reply-alerts':'settings'};
 const spotNow=()=>{const spot=location.hash.slice(1);return Object.hasOwn(spots,spot)?spot:'';};
 const byHand=['opened','captcha','code','login','manual','changed','invalid','unconfirmed'];
 const retry=['attachment','unavailable','expired'];
@@ -77,7 +80,7 @@ function Applications({results}) {
   const act=work=>Promise.resolve().then(work).then(again,reason=>setError(reason.message));
   if(!jobs) return <section className="ck-panel"><h2><ListChecks size={18}/>Applications</h2><p role="status">{error||'Loading…'}</p></section>;
   const groups=[['Needs you','needs'],['In progress','progress'],['Failed','failed'],['Submitted','submitted']].map(([title,id])=>[title,id,jobs.filter(job=>groupOf(job)===(id==='submitted'?'applied':id))] as const);
-  return <><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>Applications</h2>
+  return <><Replies/><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>Applications</h2>
     {error&&<p role="alert">{error}</p>}
     {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
@@ -88,6 +91,7 @@ function Applications({results}) {
         {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&job.state!=='unconfirmed'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
         {!job.laptop&&retry.includes(job.state)&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again,[],recallReview(job)))}>Try again</button>}
+        {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,date:localDateKey(new Date(job.updated))}}/>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
         {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Remove from list</button>}
@@ -222,7 +226,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <CompanySettings from={from}/>{!ownerSignIn&&<DeviceLink/>}
+      <CompanySettings from={from} open={tab==='settings'}/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

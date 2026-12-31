@@ -23,6 +23,7 @@ import {ReceiptCheck,type ReceiptSaved} from './receipt-check';
 import {forgetLookup} from './lib/single-delivery.mjs';
 import './tracker.css';
 import ApplicationInbox,{useInbox} from './inbox';
+import {FollowUp} from './follow-up';
 
 const registry=validatePartners(partners,fixture);
 
@@ -196,6 +197,9 @@ function shortDate(date:string) {
   return new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
 
+// Contact someone only after an application went out and is still open.
+const canFollowUp=(item:Application)=>['Applied','Recruiter contacted','Assessment','Interview scheduled'].includes(item.status);
+
 function BoardCard({item,edit,report,owner,saved}:{item:Application,edit:()=>void,report:Report,owner?:OwnerJob,saved:ReceiptSaved}) {
   const review=canContinue(item) && !owner;
   const interview=item.status==='Interview scheduled' && item.interview && validTrackerDate(item.interview);
@@ -351,6 +355,13 @@ export default function Tracker() {
     }
     setRecords(readApplications());
   };
+  function saveFollowUp(item:Application,changes:{recruiter:string,followup:string}) {
+    if (changes.followup && !validTrackerDate(changes.followup)) return false;
+    const next=withTrackerEvent({...item,recruiter:changes.recruiter.slice(0,400),followup:changes.followup},'edited');
+    if (!records.some(row=>row.id===item.id) || !replace(records.map(row=>row.id===item.id?next:row))) return false;
+    setMessage('Follow-up saved for '+item.company+'.');
+    return true;
+  }
   function resetFilters() { setQuery(''); setStatus(''); }
   function editor(item?:Application) {
     opened.current=item;
@@ -478,6 +489,7 @@ export default function Tracker() {
           <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
           {item.status==='Submission unverified' && !ownerFor(item) && <ReceiptCheck item={item} saved={receiptSaved}/>}
           {canContinue(item) && !ownerFor(item) && <ReadyActions item={item} report={report}/>}
+          {canFollowUp(item) && <FollowUp item={item} save={changes=>saveFollowUp(item,changes)}/>}
         </td>
       </tr>)}</tbody></table></div>}
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {

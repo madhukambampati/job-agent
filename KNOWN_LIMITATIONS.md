@@ -1,5 +1,11 @@
 # Known limitations
 
+## 0.6.45
+
+- **Find hiring manager** opens searches. It does not identify a person, find an email address or send a message. LinkedIn may require sign-in.
+- Reply alerts need a one-time setup on a computer and work with Gmail only. Some workplaces block personal scripts. The type is a guess from the wording. Mail in another tab, spam or an address other than the inbox is not checked. An employer that writes under a different name from an unknown domain can be missed.
+- An alert is not a receipt. It never changes an application's status.
+
 ## 0.6.44 · Local only
 
 An automatic job that is already being prepared when the owner changes, pauses or stops the plan is not sent and is not chosen again. It moves to **Needs you** with the reason. Waiting jobs are released. All 0.6.43 limits below still apply.

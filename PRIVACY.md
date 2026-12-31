@@ -94,6 +94,8 @@ The extension stores attempted documents, status and any verified employer refer
 
 ## Private one-tap Apply
 
+**Reply alerts.** The optional Gmail script runs in the applicant's own Google account with read-only mail access and permission to email that same person. It is not connected to this site unless the owner chooses to show replies there. In that case the private service receives a one-way message reference, the company name, a type and a time for each reply, up to 100. It never receives the sender's address, the subject or the message. **Disconnect from this site** deletes them and ends the script's key. Hiring manager searches open LinkedIn or Google with the company and role in the address.
+
 The site owner can pair their own devices with a private Cloudflare service. When the owner taps **1-tap Apply**, the resume and saved answers for that job pass through it to the employer's form and are deleted after the attempt. The service keeps the job link, title, status and any unanswered question text for up to 30 days, and a job key to prevent duplicates. Public job search and document preparation require no connection to the private service. On paired devices, opening Jobs, refreshing it or visiting the 1-tap list checks followed companies through the private service. Board requests contain the provider and board name. Search words, filters and documents are excluded. Paired status checks can also sync dated Tracker entries to the private application history for duplicate prevention. Unpaired visitors use public feed files only.
 
 If setup is incomplete, a reference to the selected posting is kept in the current tab for up to 30 minutes. Dismissing the selection clears the reference. Saving setup cannot send an application.

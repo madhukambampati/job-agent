@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {followUpDate,followUpMessage,managerTitles,noteLimit,peopleSearches,personName} from '../web/lib/follow-up.mjs';
+
+test('hiring manager searches use the role and employer and leave no private data in links',()=>{
+  assert.deepEqual(managerTitles('Senior SDET'),['QA Manager','Head of Quality','Engineering Manager']);
+  assert.equal(managerTitles('Software Developer')[0],'Engineering Manager');assert.equal(managerTitles('Chef')[0],'Hiring Manager');
+  const links=peopleSearches({title:'QA Engineer',company:'Maple & "Co"',recruiter:'Sam',notes:'secret'});
+  assert.equal(links.length,3);
+  for(const {url} of links){const target=new URL(url);assert.ok(['www.linkedin.com','www.google.com'].includes(target.hostname));assert.match(decodeURIComponent(target.search),/"Maple & Co"/);assert.doesNotMatch(url,/Sam|secret/);}
+  assert.deepEqual(peopleSearches({title:'QA',company:'Unknown company'}),[]);assert.deepEqual(peopleSearches({title:'QA',company:' '}),[]);
+});
+test('follow-up messages state saved facts only and fit a LinkedIn note',()=>{
+  const item={title:'QA Engineer',company:'Maple',person:'Sam Lee',name:'Alex Example',date:'2026-12-30'};
+  assert.match(followUpMessage(item),/^Hi Sam, I applied for the QA Engineer role at Maple\..*Alex Example$/);
+  assert.match(followUpMessage(item,'email'),/on December 30[\s\S]*\nAlex Example$/);
+  assert.match(followUpMessage({title:'QA',company:'Maple'},'email'),/^Hi there,\n\nI applied for the QA role at Maple and/);
+  for(const size of [1,60,110,400]) assert.ok(followUpMessage({...item,title:'Q'.repeat(size),company:'M'.repeat(size)}).length<=noteLimit);
+});
+test('names and dates are read, never guessed',()=>{
+  assert.equal(personName('Sam Lee, QA Manager'),'Sam Lee');assert.equal(personName('https://www.linkedin.com/in/sam-lee'),'');assert.equal(personName('sam@maple.example'),'');
+  assert.equal(followUpDate('2026-12-31','2026-12-31'),'2027-01-07');assert.equal(followUpDate('2026-01-05','2026-12-31'),'2027-01-07');assert.equal(followUpDate('','2027-01-02'),'2027-01-08');
+});

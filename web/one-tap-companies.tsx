@@ -3,11 +3,13 @@ import {Building2,Plus,Search,X} from 'lucide-react';
 import {OneTapButton} from './one-tap-button';
 import {appliedBefore,cloudTarget,pastListeners} from './lib/one-tap.mjs';
 import {postingAge,rankListings} from './lib/discovery.mjs';
-import {addCompany,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
+import {addCompany,hiringNow,boardFit,boardJobs,companies,companyId,followPast,markSeen,pastBoards,removeCompany,starters,syncAuto} from './lib/one-tap-boards.mjs';
 import {countries,roleOptions,searchRelevance} from './lib/jobs.mjs';
 import {readJobPreferences,workModes} from './lib/job-preferences.mjs';
 import {canadaEligibility,paySignal,publishedPay} from './lib/decision.mjs';
 import {employmentLabel} from './lib/employment.mjs';
+
+import {feedSignal,getFeedFile,validFeed} from './lib/public-feed';
 
 const modes=new Map(workModes);
 const age=(posted,now)=>{const days=Math.floor((now-Date.parse(posted))/86_400_000);return !(days>=0)?'Date unconfirmed':days===0?'today':days===1?'yesterday':days+' days ago';};
@@ -139,8 +141,25 @@ function CompanyJobs({from,applied,omitKey,saved}) {
   </section>;
 }
 
-export function CompanySettings({from}) {
+// Read once, only when Settings opens. The feed is this site's own public file.
+function useHiringNow(open:boolean) {
+  const [jobs,setJobs]=useState<any[]>([]);
+  useEffect(()=>{
+    if(!open||jobs.length) return;
+    const stop=new AbortController();
+    void (async()=>{
+      const response=await fetch('/feed/index.json',{signal:feedSignal(stop.signal),credentials:'omit',redirect:'error',cache:'no-store'});
+      const feed=response.ok&&await response.json();
+      if(feed&&validFeed(feed)&&feed.indexes.canada) setJobs(await getFeedFile(feed.indexes.canada,stop.signal));
+    })().catch(()=>{});
+    return ()=>stop.abort();
+  },[open]);
+  return jobs;
+}
+
+export function CompanySettings({from,open}) {
   const {list,boards,name,setName,busy,message,add,search,remove,failed}=from;
+  const today=hiringNow(useHiringNow(open),[...list,...starters]);
   const past=pastBoards().length, more=starters.filter(item=>!list.some(company=>companyId(company)===companyId(item)));
   return <section className="ck-panel ot-list ot-follow"><h2><Building2 size={18}/>Companies ({list.length})</h2>
     <p>Jobs and Auto-apply check these companies.</p>
@@ -150,6 +169,7 @@ export function CompanySettings({from}) {
       <label>Add a company<input value={name} maxLength={300} onChange={e=>setName(e.target.value)} placeholder="Name, or its Greenhouse or Ashby link"/></label>
       <button className="primary" disabled={busy||!name.trim()}><Plus size={15}/> {busy?'Checking…':'Add company'}</button></form>
     {!!more.length&&<div className="ot-chips"><span>Suggested</span>{more.map(item=><button key={companyId(item)} disabled={busy} onClick={()=>void add(item)}>{item.name}</button>)}{more.length>1&&<button className="primary" disabled={busy} onClick={()=>void add(...more)}>Add all</button>}</div>}
+    {!!today.length&&<div className="ot-chips"><span>Hiring in Canada today</span>{today.map(item=><button key={companyId(item)} disabled={busy} onClick={()=>void add(item)}>{item.name}</button>)}</div>}
     {!!past&&<button disabled={busy} onClick={()=>void search()}><Search size={15}/> Check {past} {past===1?'company':'companies'} I applied to before</button>}
     <p role="status">{message}</p>
   </section>;

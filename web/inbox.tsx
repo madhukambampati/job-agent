@@ -5,6 +5,7 @@ import { MailSource } from './mail-provider';
 import { reviewedImport, reviewProviderMessages, scanMessages, suggestLink } from './lib/inbox-folder.mjs';
 import { download, readLocal, saveLocal } from './lib/local.mjs';
 import './inbox.css';
+const ReplySetup=React.lazy(()=>import('./reply-alerts'));
 
 export type Message = {
   id:string, sender:string, subject:string, body:string, date:string, category:string, read:boolean, applicationId:string,
@@ -436,6 +437,7 @@ export default function ApplicationInbox({store,roles,initialRole,open}:{
           </article>}
       </div>
     </>}
+    <React.Suspense fallback={null}><ReplySetup/></React.Suspense>
     <details className="mail-files"><summary>Inbox backup and privacy</summary>
       <p>This inbox is shared by users of this browser profile. Backups contain private message text and linked job details. Keep them safe. Restore your Tracker backup first so exact matches can be linked.</p>
       <div className="tr-actions">

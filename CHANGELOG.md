@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.45
+
+- Added **Find hiring manager** to applied jobs in Tracker and Apply. It opens LinkedIn and Google searches for the likely manager and recruiter, drafts a short note or email from saved facts, and saves the contact and follow-up date. The applicant checks the person and sends the message.
+- Added **Reply alerts from Gmail**. A read-only script runs in the applicant's own Google account about every 15 minutes and emails an alert for interviews, offers, assessments, rejections and replies. No mail reaches this site.
+- The owner's connected site can also list those replies. The script's own key can read company names and report a company, type and time. It opens nothing else.
+- Follow up to 45 companies instead of 30. Settings suggests employers with a Canadian job in today's public feed.
+- Fixed the owner sign-in test on the headless browser used by GitHub.
+
 ## 0.6.44 · Local only
 
 - Fixed a 0.6.43 regression in the private owner queue. Saving changed settings stopped every waiting automatic job, blamed the employer's form and kept the job marked as tried, so it was never chosen again. Waiting jobs are now released to the new plan. Nothing prepared from old settings is sent.

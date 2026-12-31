@@ -3,6 +3,7 @@ import {matchJob,validateRules} from './match.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
+import {mergeReplies,readReplies} from './replies.mjs';
 import {active,cloudTarget,laptopReport,linkTitle,maxRequestBytes,states,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
@@ -31,9 +32,11 @@ export default {
     const sent = request.headers.get('origin');
     const extension = /^chrome-extension:\/\/[a-p]{32}$/.test(sent ?? '') && /^\/cloud\/(?:pair|device|laptop\/.+)$/.test(url.pathname);
     const origin = extension ? url.origin : sent;
-    if ((origin && origin !== url.origin) || (!origin && request.method !== 'GET')) return reply(403,{error:'Not allowed.'});
+    // The owner's Gmail script is not a web page. Its own key guards this one path.
+    const script = url.pathname === '/cloud/replies/report' && !sent;
+    if ((origin && origin !== url.origin) || (!origin && !script && request.method !== 'GET')) return reply(403,{error:'Not allowed.'});
     const size = Number(request.headers.get('content-length') ?? (request.method === 'POST' ? Infinity : 0));
-    if (!Number.isSafeInteger(size) || size < 0 || size > (url.pathname === '/cloud/pair' ? 1000 : maxRequestBytes)) return reply(413,{error:'The request is too large.'});
+    if (!Number.isSafeInteger(size) || size < 0 || size > (url.pathname === '/cloud/pair' ? 1000 : script ? 20_000 : maxRequestBytes)) return reply(413,{error:'The request is too large.'});
     return env.QUEUE.get(env.QUEUE.idFromName('owner')).fetch(request);
   },
 };
@@ -83,6 +86,7 @@ export class ApplyQueue {
         const key = await this.pair((await request.json()).code);
         return key ? reply(200,{key}) : reply(403,{error:'This code is wrong or already used.'});
       }
+      if (pathname === '/cloud/replies/report') return await this.reportReplies(request);
       if (!await this.authorized(request)) return reply(401,{error:'Connect this device again.'});
       if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list(),laptop:await this.storage.get('laptop') ?? 0,past:await this.storage.get('past:turn') ?? 0});
       if (method === 'POST' && pathname === '/cloud/board') {
@@ -101,6 +105,23 @@ export class ApplyQueue {
       if (pathname === '/cloud/history/remove' && method === 'POST') {
         const {id} = await request.json(), past = await this.storage.get('past') ?? [];
         await this.saveHistory(past.filter(entry => entryId(entry) !== id));
+        return reply(200,{});
+      }
+      if (pathname === '/cloud/replies' && method === 'GET') {
+        const [on,checked,rows] = await Promise.all(['replies:key','replies:at','replies'].map(name => this.storage.get(name)));
+        return reply(200,{on:Boolean(on),checked:checked ?? 0,replies:(rows ?? []).filter(row => !row.done)});
+      }
+      if (pathname === '/cloud/replies/key' && method === 'POST') {
+        // One script at a time. A new key ends the old one.
+        const key = secret();
+        await this.storage.put('replies:key',await digest(key));
+        await this.storage.delete('replies:at');
+        return reply(200,{key});
+      }
+      if (pathname === '/cloud/replies/key' && method === 'DELETE') { await this.storage.delete(['replies:key','replies:at','replies']); return reply(200,{}); }
+      if (pathname === '/cloud/replies/done' && method === 'POST') {
+        const {id} = await request.json();
+        await this.storage.put('replies',(await this.storage.get('replies') ?? []).map(row => row.id === id ? {...row,done:true} : row));
         return reply(200,{});
       }
       if (pathname === '/cloud/auto/pause' && method === 'POST') return await this.pauseAuto((await request.json()).paused);
@@ -150,6 +171,22 @@ export class ApplyQueue {
   async appliedBefore() {
     const running = (await this.list()).filter(job => active(job.state) && job.title !== linkTitle).map(({company,title,key}) => ({company,title,key,date:'',source:'1-tap Apply'}));
     return matcher([...running,...await this.storage.get('past') ?? []]);
+  }
+
+  async reportReplies(request) {
+    const key = request.headers.get('authorization')?.match(/^Bearer ([\w-]{43})$/)?.[1], saved = await this.storage.get('replies:key');
+    if (!key || !saved || await digest(key) !== saved) return reply(401,{error:'Connect Gmail alerts again.'});
+    if (request.method === 'GET') {
+      const jobs = (await this.list()).filter(job => ['submitted','unconfirmed'].includes(job.state));
+      const names = [...jobs,...await this.storage.get('past') ?? []].map(entry => entry.company).filter(name => name && name !== 'Unknown company');
+      return reply(200,{companies:[...new Set(names)].slice(0,1500)});
+    }
+    if (request.method !== 'POST') return reply(404,{error:'Not found.'});
+    const now = Date.now(), rows = readReplies((await request.json()).replies,now);
+    const next = {'replies:at':now};
+    if (rows.length) next.replies = mergeReplies(await this.storage.get('replies') ?? [],rows);
+    await this.storage.put(next);
+    return reply(200,{});
   }
 
   async enqueue(input, extra = {}) {
