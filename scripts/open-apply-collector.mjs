@@ -12,7 +12,7 @@ const day = 86_400_000;
 const platforms = ['greenhouse','ashby','lever','workday','smartrecruiters'];
 const columns = ['id','source_slug','title','apply_url','employment_type','locations','remote','posted_at',
   'salary_min','salary_max','salary_currency','salary_period'];
-export const openApplyLimits = { technical:900, other:600, perEmployer:12, bytes:80_000_000, requests:150 };
+export const openApplyLimits = { technical:900, other:1800, perEmployer:20, testingDays:180, bytes:80_000_000, requests:150 };
 const types = new Map([['fulltime','Full-time'],['parttime','Part-time'],['contract','Contract'],['contractor','Contract'],
   ['intern','Internship'],['internship','Internship'],['temporary','Temporary'],['temp','Temporary'],['permanent','Permanent']]);
 // Ashby rows carry no pay period and often a default currency. Only pay with a
@@ -61,8 +61,10 @@ export function openApplyCandidate(platform, row, stamp) {
 
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(row.posted_at ?? '');
   const time = row.posted_at ? postedTime(dateOnly ? row.posted_at+'T00:00:00Z' : new Date(row.posted_at).toJSON()) : NaN;
-  if (row.posted_at && !(time <= stamp && time > stamp-28*day)) return;
   const qa = matchesJob({title},{role:'qa'});
+  // The daily file lists openings that are still on the employer's board. A
+  // testing role stays listed for longer, with its own date shown.
+  if (row.posted_at && !(time <= stamp && time > stamp-(qa ? openApplyLimits.testingDays : 28)*day)) return;
   // Workday stops counting after 30 days. Those openings are still listed,
   // yet only testing roles are worth showing without a date.
   if (!row.posted_at && !qa) return;

@@ -31,6 +31,12 @@ test('publication windows agree for full descriptions and compact records, with 
     assert.equal(fresh(job,1),false);
     assert.equal(fresh({...job,verified:iso(-2)}),false);
   }
+  // Only the daily board snapshot keeps an older link, and only while it is checked.
+  const board={...base,description:'',metadataOnly:true,source:'Open-Apply Jobs',posted:iso(-180,1)};
+  assert.equal(fresh(board),true);
+  assert.equal(fresh(board,1),false);
+  assert.equal(fresh({...board,source:'CleanFeeds'}),false);
+  assert.equal(fresh({...board,posted:iso(-60),verified:iso(-2)}),false);
   const dateOnly={postedDay:iso(-30).slice(0,10),metadataOnly:true,verified:iso()};
   assert.equal(fresh(dateOnly),false);
   const recentDay={...dateOnly,postedDay:iso().slice(0,10)};

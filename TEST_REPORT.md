@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.61 · January 1, 2027 UTC
+
+747/747 Node tests, type check, build and all 40 browser suites passed.
+
+- Before keeping older testing roles, 98 Greenhouse and Ashby postings dated 30 to 180 days back were looked up on the employers' public boards. 94 were still open, including 36 of 38 testing roles.
+- The collector ran once against the real daily file. Joined with the other published listings, Canada went from 2,014 to 3,297 jobs and testing roles from 98 to 161. The worldwide list reached its size limit, so 105 of the oldest listings outside Canada were left out.
+- The Canada search file grew to 3.9 MB, about 510 KB compressed. On a phone-sized screen with a slowed processor the Canada page opened and a search for QA returned 157 results, against 94 on the live site.
+- **No real application is confirmed as received.**
+
 ## 0.6.60 · January 1, 2027 UTC
 
 747/747 Node tests, type check, build and all 40 browser suites passed.

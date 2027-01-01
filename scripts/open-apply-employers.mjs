@@ -1,7 +1,7 @@
 // Reviewed employers for the Open-Apply dataset, which has no company names.
 // Greenhouse, Ashby and Lever names come from each employer's own public board,
-// read on December 31, 2026. Workday and SmartRecruiters names were added by
-// hand. A Workday key with a site covers that career site alone. Employers that
+// read on December 31, 2026 and January 1, 2027. Workday, SmartRecruiters and a
+// few Lever names were added by hand. A Workday key with a site covers that career site alone. Employers that
 // are missing here are skipped, never guessed from their address.
 export const employers = {
   greenhouse: Object.assign(Object.create(null), {
@@ -67,6 +67,27 @@ export const employers = {
     waterloocoop:'PlayStation', workleap:'Workleap', workleapfr:'Workleap', wppmedia:'WPP Media', ww:'Weight Watchers',
     yubico:'Yubico', zafinlabsamericasinc:'Zafin', zscaler:'Zscaler', zulualphakilo:'Zulu Alpha Kilo',
     zyngacareers:'Zynga',
+    // Added January 1, 2027.
+    abcellera:'AbCellera', airbnb:'Airbnb', alayacare:'AlayaCare', asana:'Asana', aspiredental:'Aspire Dental',
+    atomiccartoons:'Atomic Cartoons', auviknetworks:'Auvik Networks', avetta:'Avetta', bbyo:'BBYO', block:'Block',
+    brex:'Brex', captiveaire:'CaptiveAire', caylent:'Caylent', circleci:'CircleCI', coalition:'Coalition',
+    consensys:'MetaMask', cookunity:'CookUnity', coveoen:'Coveo', d2l:'D2L', databricks:'Databricks', datadog:'Datadog',
+    datsolutions:'DAT', dotmatics:'Dotmatics', dropbox:'Dropbox', elastic:'Elastic', elationhealth:'Elation Health',
+    epicgames:'Epic Games', episodesixlinkedin:'Episode Six', equipmentsharecom:'EquipmentShare', feverup:'Fever',
+    fireblocks:'Fireblocks', flix:'Flix', form3:'Form3', gleanwork:'Glean', globalrelay:'Global Relay',
+    greenhouse:'Greenhouse', harnessinc:'Harness', headlandsresearch:'Headlands Research', hellofresh:'HelloFresh', hostanalytics:'Planful',
+    industrialelectricmanufacturing:'Industrial Electric Mfg.', infosum:'InfoSum', instacart:'Instacart', ionq:'IonQ',
+    jadebiosciences:'Jade Biosciences', kao:'Kao Corporation', kaseya:'Kaseya', konradgroup:'Konrad',
+    lasenza:'La Senza', lattice:'Lattice', launch2:'Launch Potato', liftoff:'Liftoff', lucidmotors:'Lucid Motors',
+    lyft:'Lyft', mongodb:'MongoDB', monks:'Monks', movableink:'Movable Ink', netskope:'Netskope',
+    nicolawealth:'Nicola Wealth', ogilvy:'Ogilvy', okta:'Okta', opswat:'OPSWAT', pantheon:'Pantheon', peloton:'Peloton',
+    pharmacann:'PharmaCann', pinterest:'Pinterest', preciselyinternationaljobs:'Precisely', prenuvo:'Prenuvo',
+    procogia:'ProCogia', pubmatic:'PubMatic', purposemed:'PurposeMed', quinstreet:'QuinStreet',
+    revolutionmedicines:'Revolution Medicines', roblox:'Roblox', roku:'Roku', samsara:'Samsara', scandit:'Scandit',
+    secondharvest:'Second Harvest', sentinellabs:'SentinelOne', spacexglobal:'SpaceX', stripe:'Stripe',
+    t2systems:'T2 Systems', teachforall:'Teach For All', tigera:'Tigera', tipaltisolutions:'Tipalti', toast:'Toast',
+    towerresearchcapital:'Tower Research Capital', townsquaremedia:'Townsquare Media', trolley:'Trolley', wizinc:'Wiz',
+    wundermanthompson:'VML', yotpo:'Yotpo', zoominfo:'ZoomInfo',
   }),
   ashby: Object.assign(Object.create(null), {
     '1password':'1Password', '829studios':'829 Studios', Technitask:'Technitask', abacum:'Abacum', acquird:'Acquird.io',
@@ -114,6 +135,11 @@ export const employers = {
     wayve:'Wayve', wealthsimple:'Wealthsimple', webflow:'Webflow', wetravel:'WeTravel', wonderly:'Wonderly',
     workos:'WorkOS', workwhilejobs:'WorkWhile', worldmechanics:'World Mechanics', wrapbook:'Wrapbook', xero:'Xero',
     'xnrgy-climate-systems':'XNRGY Climate Systems', 'xona-space':'Xona Space Systems', yobi:'Yobi', zip:'Zip',
+    // Added January 1, 2027.
+    billups:'billups',
+    coreplan:'CorePlan', gumloop:'Gumloop', ispeedtolead:'iSpeedToLead',
+    katana:'Katana', npx:'Nuclear Promise X', openai:'OpenAI', opusclip:'OpusClip', safe:'Safe Software',
+    'stack-ai':'StackAI', thumbtack:'Thumbtack', xenon:'Xenon Pharmaceuticals',
   }),
   lever: Object.assign(Object.create(null), {
     '360learning':'360Learning', achievers:'Achievers', adidevelopments:'Adi Development Group', agiloft:'Agiloft',
@@ -135,7 +161,11 @@ export const employers = {
     sonatype:'Sonatype', spiria:'Spiria', sprypointservices:'SpryPoint', sunrisefarms:'Sunrise Farms',
     syntronic:'Syntronic', telesat:'Telesat', thesalesfactory:'The Sales Factory', thinkingbox:'Thinkingbox',
     trailappliances:'Trail Appliances Ltd.', tramgroup:'Tokai Rika Group', 'true-environmental':'True Environmental',
-    tsmg:'TSMG', ttecdigital:'TTEC Digital', veeva:'Not found – 404 error', versapay:'Versapay', waveapps:'Wave HQ',
+    tsmg:'TSMG', ttecdigital:'TTEC Digital', veeva:'Veeva Systems', versapay:'Versapay', waveapps:'Wave HQ',
+    // Added January 1, 2027.
+    bis:'BIS Safety Software', larian:'Larian Studios', magnetforensics:'Magnet Forensics', matchgroup:'Match Group',
+    minesense:'MineSense', pelmorex:'Pelmorex', plooto:'Plooto', skyboxlabs:'SkyBox Labs', xsolla:'Xsolla',
+    zensurance:'Zensurance',
   }),
   workday: Object.assign(Object.create(null), {
     abercrombie:'Abercrombie & Fitch', acronis:'Acronis', adtran:'Adtran', agecare:'AgeCare',
@@ -183,6 +213,21 @@ export const employers = {
     'vfc/vans_careers':'Vans', 'vhaca/vha':'VHA Home HealthCare', 'volarisgroup/volaris':'Volaris Group',
     vrtx:'Vertex Pharmaceuticals', 'walmart/walmartexternal':'Walmart', wcap:'Whitecap Resources', wework:'WeWork',
     'wgl/altagas':'AltaGas', worldpac:'Worldpac', zebra:'Zebra Technologies',
+    // Added January 1, 2027.
+    acrisure:'Acrisure', allstate:'Allstate', alterra:'Alterra Mountain Company', amynta:'Amynta Group',
+    'bethany/bethanycareers':'Bethany Care Society', betmgminc:'BetMGM', brookfield:'Brookfield', cadence:'Cadence',
+    centricsoftware:'Centric Software', churchdwight:'Church & Dwight', clarivate:'Clarivate', cmcmarkets:'CMC Markets',
+    conagrabrands:'Conagra Brands', cotality:'Cotality', diligent:'Diligent', elekta:'Elekta', expedia:'Expedia Group',
+    fccfac:'Farm Credit Canada', 'fedex/fxe-canada_external_career_site':'FedEx Express Canada',
+    'firstam/fctcareers':'FCT', gfs:'Gordon Food Service', guillevin:'Guillevin', 'harriscomputer/gtechna':'gtechna',
+    irvingoil:'Irving Oil', 'kyndryl/ismcareers':'ISM Canada', litera:'Litera', mars:'Mars', mckesson:'McKesson',
+    medaviehs:'Medavie Health Services', merative:'Merative', 'myview/george_weston':'George Weston',
+    o9solutions:'o9 Solutions', omnissa:'Omnissa', onni:'Onni Group', otis:'Otis', promutuel:'Promutuel Assurance',
+    rakuten:'Rakuten', semtech:'Semtech', soterahealth:'Sotera Health',
+    'talentmanagementsolution/jonasclub-careers':'Jonas Club Software', 'toyota/toyota_ca_co-op_site':'Toyota Canada',
+    tricon:'Tricon Residential', triumf:'TRIUMF', 'ultra/um-careers':'Ultra Maritime',
+    'volarisgroup/aislelabs':'Aislelabs', 'volarisgroup/bibliocommons':'BiblioCommons', warnerbros:'Warner Bros.',
+    woodbineentertainment:'Woodbine Entertainment', workday:'Workday', zayo:'Zayo',
   }),
   smartrecruiters: Object.assign(Object.create(null), {
     abbvie:'AbbVie', accorhotel:'Accor', acumatica:'Acumatica', aecom2:'AECOM',
@@ -217,5 +262,12 @@ export const employers = {
     videotron:'Videotron', vosker:'VOSKER', wabtec:'Wabtec',
     wcginternationalconsultantsltd:'WCG International Consultants',
     williamoslerhealthsystem1:'William Osler Health System',
+    // Added January 1, 2027.
+    afry:'AFRY', alten:'ALTEN', cityofcampbellriver:'City of Campbell River', coface:'Coface',
+    cornerstonebuildingbrandscareers:'Cornerstone Building Brands', distributionstox2:'Distribution Stox', jysk:'JYSK',
+    louisdreyfuscompany:'Louis Dreyfus Company', mirantis:'Mirantis',
+    penfinancialcreditunion:'PenFinancial Credit Union', qadinc:'QAD', repriskag:'RepRisk', salomon:'Salomon',
+    sixt:'SIXT', smithsgroup2:'Smiths Group', sobi:'Sobi', solidigm:'Solidigm', soprasteria2:'Sopra Steria',
+    syngentagroup:'Syngenta Group', syntegon:'Syntegon', trupanion1:'Trupanion',
   }),
 };

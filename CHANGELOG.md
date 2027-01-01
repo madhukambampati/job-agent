@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.61
+
+- More Canadian jobs. The Canada list grows by about 1,280 openings, from about 2,010 to about 3,300, with 173 more employers.
+- More testing jobs. A testing role now stays in the list for up to 180 days while the employer's own board still lists it. Older ones are labelled **Older than 30 days**. Testing roles in Canada go from 98 to 161. 37 of them are on Greenhouse or Ashby, up from 12.
+- Jobs at Veeva Systems no longer show a page error as the company name.
+
 ## 0.6.60
 
 - **Find hiring manager** now reads the employer's public posting for Greenhouse and Ashby jobs. When it names the person or title the role reports to, that appears first with a LinkedIn search, and a named person is added to the message. Nothing is guessed. Your own entry is never replaced.

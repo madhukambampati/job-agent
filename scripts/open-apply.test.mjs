@@ -105,7 +105,11 @@ test('Open-Apply skips unreviewed employers, other countries, and old or future 
   assert.equal(where(['London, Ontario']),'London, Ontario, Canada');
   assert.equal(where(['Canada, , Canada']),'Canada');
   assert.equal(where(['San Francisco, CA','Toronto']),'Toronto, Canada; San Francisco, CA');
-  assert.equal(pick(green(1,{posted_at:'2026-11-20T10:00:00.000Z'})),undefined);
+  const old=(title,posted_at)=>pick(green(1,{title,posted_at}));
+  assert.equal(old('Software developer','2026-11-20T10:00:00.000Z'),undefined);
+  // A testing role that is still on the board keeps its own, older date.
+  assert.equal(old('QA automation engineer','2026-08-20T10:00:00.000Z').posted,'2026-08-20T10:00:00.000Z');
+  assert.equal(old('QA automation engineer','2026-06-20T10:00:00.000Z'),undefined);
   assert.equal(pick(green(1,{posted_at:'2026-12-31T10:00:00.000Z'})),undefined);
   assert.equal(pick(workday({posted_at:null}),'workday'),undefined);
   assert.ok(pick(workday({posted_at:null,title:'QA automation engineer'}),'workday'));
@@ -123,7 +127,7 @@ test('Open-Apply keeps testing roles first and limits each employer and group',(
     row('200',{technical:false,key:'other'})],{technical:10,other:5,perEmployer:4});
   assert.equal(picked[0].raw.id,'1');
   assert.deepEqual(picked.map(item=>item.raw.id),['1','500','128','127','126','200']);
-  assert.ok(openApplyLimits.technical+openApplyLimits.other<=1500);
+  assert.ok(openApplyLimits.technical+openApplyLimits.other<=2700);
 });
 
 test('Open-Apply fails closed on license, age, rollback, or a thin or partial snapshot',async()=>{
@@ -162,7 +166,7 @@ test('Open-Apply is registered, credited with its own license, and names only re
   assert.equal(source.metadataOnly && source.siteOnly,true);
   assert.deepEqual(creditsFor([{source:source.name}]).map(row=>row[4]),['MIT']);
   const all=Object.values(employers).flatMap(Object.entries);
-  assert.ok(all.length>700);
-  for (const [slug,name] of all) assert.ok(name===name.trim() && name.length<=80 && !/[<>@|]|linkedin|recruiting portal|job board/i.test(name),slug);
+  assert.ok(all.length>900);
+  for (const [slug,name] of all) assert.ok(name===name.trim() && name.length<=80 && !/[<>@|]|linkedin|recruiting portal|job board|not found|\berror\b|\b404\b/i.test(name),slug);
   assert.ok(!all.some(([slug])=>/jobgether|usasurveyjob/i.test(slug)));
 });
