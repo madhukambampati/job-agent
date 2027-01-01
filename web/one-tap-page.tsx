@@ -97,7 +97,7 @@ function Applications({results}) {
         {!job.laptop&&retry.includes(job.state)&&!(job.state==='attachment'&&withLetter(job))&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again,[],recallReview(job)))}>Try again</button>}
         {!job.laptop&&job.state==='attachment'&&withLetter(job)&&<button onClick={()=>void act(()=>{const {cover,coverText,...rest}=recallReview(job);return apply(listingFor(job),job.again,[],rest);})}>Try again without the cover letter</button>}
         {!job.laptop&&!humanCheck(job)&&['captcha','code','login','manual','changed','invalid'].includes(job.state)&&<ReviewedFiles job={job}/>}
-        {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,date:localDateKey(new Date(job.updated))}}/>}
+        {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,url:job.url,date:localDateKey(new Date(job.updated))}}/>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
         {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Remove from list</button>}

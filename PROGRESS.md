@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.60. The hiring manager, when the posting names one.
+
+- **Built** `postingContact` in `web/lib/posting-contact.mjs`. The isolated posting reader loads the public posting when the follow-up window opens. Its response policy now also allows Ashby's public job board address.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.59
+
 December 31, 2026 UTC · 0.6.59. Resume reminders beside employer questions.
 
 - **Built** `answerHint` in `web/lib/answer-hints.mjs`, shown by `web/question-fields.tsx` wherever an employer question is answered. It runs on the device and quotes the saved resume.

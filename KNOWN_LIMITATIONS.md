@@ -44,7 +44,7 @@
 
 ## 0.6.45
 
-- **Find hiring manager** opens searches. It does not identify a person, find an email address or send a message. LinkedIn may require sign-in.
+- **Find hiring manager** shows the person or title a role reports to only when an open Greenhouse or Ashby posting states it. Most postings do not, and the details can be out of date. Otherwise it opens searches. It does not find an email address or send a message. LinkedIn may require sign-in.
 - Reply alerts need a one-time setup on a computer and work with Gmail only. Some workplaces block personal scripts. The type is a guess from the wording. Mail in another tab, spam or an address other than the inbox is not checked. An employer that writes under a different name from an unknown domain can be missed.
 - An alert is not a receipt. It never changes an application's status.
 

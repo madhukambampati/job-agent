@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.60
+
+- **Find hiring manager** now reads the employer's public posting for Greenhouse and Ashby jobs. When it names the person or title the role reports to, that appears first with a LinkedIn search, and a named person is added to the message. Nothing is guessed. Your own entry is never replaced.
+
 ## 0.6.59
 
 - Employer questions about skills and experience now show the matching lines from your own resume. **Use as a draft** puts those lines in the answer box for you to edit. A skill the resume does not mention is named, so it is not claimed by mistake.

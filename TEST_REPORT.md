@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.60 · January 1, 2027 UTC
+
+747/747 Node tests, type check, build and all 40 browser suites passed.
+
+- The reader was run on 1,792 public Greenhouse and Ashby postings in Canada. 16 named the person the role reports to and 226 stated only a title. The distinct results were read by hand and no wrong person or title was seen. The other postings say nothing usable, and the window says so.
+- Three live testing job postings at one employer were read again through the same code and returned the person each one names.
+- No message was sent and no profile site was opened. **No real application is confirmed as received.**
+
 ## 0.6.59 · December 31, 2026 UTC
 
 744/744 Node tests, type check, build and all 40 browser suites passed.

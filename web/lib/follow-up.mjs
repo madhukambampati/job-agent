@@ -1,5 +1,5 @@
 // Finding the hiring manager and a first message. The searches open on public
-// sites in the applicant's own browser. Nothing is looked up, guessed or sent here.
+// sites in the applicant's own browser. Nothing is guessed or sent here.
 const line = (value,max) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}"“”]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,max) : '';
 
 // Who usually owns the role. Search terms only, never a claim about a person.
@@ -18,13 +18,16 @@ const teams = [
 export const managerTitles = title => teams.find(([pattern]) => pattern.test(title ?? ''))?.[1] ?? ['Hiring Manager','Head of Department','Team Lead'];
 const recruiterTitles = ['Recruiter','Talent Acquisition'];
 
-export function peopleSearches({title,company}) {
+/** @param {{title?:string,company?:string}} job @param {{name:string,title:string}|null} [contact] */
+export function peopleSearches({title,company},contact = null) {
   const employer = line(company,120), managers = managerTitles(line(title,240));
   if (!employer || /^unknown company$/i.test(employer)) return [];
   const any = names => '(' + names.map(name => '"' + name + '"').join(' OR ') + ')';
   const linkedin = names => 'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent('"' + employer + '" ' + any(names));
   const web = names => 'https://www.google.com/search?q=' + encodeURIComponent('site:linkedin.com/in "' + employer + '" ' + any(names));
+  const stated = contact?.name ? '"' + line(contact.name,80) + '" "' + employer + '"' : contact?.title ? '"' + employer + '" ' + line(contact.title,90) : '';
   return [
+    ...(stated ? [{label:(contact.name ? line(contact.name,80) : line(contact.title,90)) + ' on LinkedIn',url:'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(stated)}] : []),
     {label:'Hiring manager on LinkedIn',url:linkedin(managers)},
     {label:'Recruiter on LinkedIn',url:linkedin(recruiterTitles)},
     {label:'Hiring manager on Google',url:web(managers)},

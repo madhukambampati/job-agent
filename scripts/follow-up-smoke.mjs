@@ -9,6 +9,9 @@ const preview=spawn('python3',['scripts/local-preview.py','--port','4276'],{stdi
 const key='k'.repeat(43), at=Date.now()-3_600_000;
 const tracked={id:'a1',title:'QA Engineer',company:'Maple Example',country:'Canada',url:'',status:'Applied',date:'2026-12-01'};
 const job={id:'00000000-0000-4000-8000-000000000001',key:'greenhouse:maple:1',title:'Senior SDET',company:'Maple Example',url:'https://job-boards.greenhouse.io/maple/jobs/1',state:'submitted',evidence:'greenhouse-receipt',at,updated:at};
+const postingReads=[],named='7fd242fc-0000-4000-8000-277208aa5689',postings={'https://api.ashbyhq.com/posting-api/job-board/birch':{jobs:[
+  {id:named,title:'Staff SDET',descriptionHtml:'<p>Reports To: Robin Vale, Director, Engineering</p><p>Test the release.</p>'}]},
+  'https://boards-api.greenhouse.io/v1/boards/maple/jobs/1':{id:1,title:'Senior SDET',content:'&lt;p&gt;Test the release with the team.&lt;/p&gt;'}};
 let browser;
 try {
   for(let i=0;!(await fetch(base+'/').catch(()=>null));i++){if(i>40||preview.exitCode!==null)throw Error('No preview');await new Promise(done=>setTimeout(done,100));}
@@ -19,6 +22,8 @@ try {
     const calls=[];
     await context.route('**/*',route=>{
       const request=route.request(),url=new URL(request.url());
+      // The public posting is the only other address this window may read.
+      if(postings[url.href]){postingReads.push([url.href,request.method(),request.headers().cookie]);return route.fulfill({json:postings[url.href],headers:{'access-control-allow-origin':'*'}});}
       if(url.origin!==base){errors.push('Unexpected host '+url.origin);return route.abort();}
       if(!url.pathname.startsWith('/cloud/')) return route.continue();
       const call=request.method()+' '+url.pathname.slice(7);calls.push(call);
@@ -57,6 +62,18 @@ try {
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')).find(row=>row.id==='a1'));
   assert.equal(saved.recruiter,'Sam Lee, QA Manager');assert.equal(saved.followup,'2027-02-03');assert.equal(saved.status,'Applied','following up never changes the status');
 
+  // A person named in the employer's posting is shown and can still be corrected.
+  await page.evaluate(url=>{const rows=JSON.parse(localStorage.getItem('careerkit:tracker'));localStorage.setItem('careerkit:tracker',JSON.stringify([{...rows[0],id:'a3',title:'Staff SDET',company:'Birch Example',recruiter:'',followup:'',url}]));},'https://jobs.ashbyhq.com/birch/'+named);
+  await page.reload();assert.equal(postingReads.length,0,'nothing is read before the window opens');await find.click();
+  await sheet.getByText('Robin Vale',{exact:true}).waitFor();assert.equal(postingReads.length,1);assert.deepEqual(postingReads[0].slice(1),['GET',undefined]);
+  assert.equal(await sheet.getByLabel('Their name or profile link').inputValue(),'Robin Vale, Director, Engineering');
+  assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi Robin,/);
+  assert.match(new URL(await sheet.getByRole('link',{name:'Robin Vale on LinkedIn'}).getAttribute('href')).searchParams.get('keywords'),/^"Robin Vale" "Birch Example"$/);
+  assert.equal(await clipped(sheet),0);assert.ok(await wide(page)<=0);if(shots) await page.screenshot({path:shots+'/stated.png'});
+  await sheet.getByLabel('Their name or profile link').fill('');assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi there,/,'a cleared name stays cleared');
+  await sheet.getByRole('button',{name:'Close'}).click();
+  await page.evaluate(rows=>localStorage.setItem('careerkit:tracker',JSON.stringify(rows)),[saved]);await page.reload();
+
   // Anyone can use the alerts without a connection to the site.
   await page.getByRole('button',{name:'Inbox'}).click();
   await page.getByText('Set it up (about 5 minutes').click();
@@ -86,6 +103,7 @@ try {
   await panel.getByText('Interview · Maple Example').waitFor();
   assert.equal(new URL(await panel.getByRole('link',{name:'Open in Gmail'}).getAttribute('href')).hostname,'mail.google.com');
   await owner.page.getByRole('button',{name:'Find hiring manager'}).click();
+  await owner.page.getByText('The job posting does not say who this role reports to.').waitFor();
   await owner.page.getByRole('dialog',{name:'Follow up'}).getByRole('button',{name:'Close'}).click();
   if(shots) await owner.page.screenshot({path:shots+'/replies.png'});
   await panel.getByRole('button',{name:'Done'}).click();await panel.getByText('No replies yet.').waitFor();

@@ -12,3 +12,5 @@
 .fu-kinds{display:flex;gap:8px;margin-bottom:10px}
 .fu-kinds button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
 .follow-up small{display:block;color:var(--muted);margin:4px 0 10px}
+.fu-stated{display:grid;gap:2px;padding:12px 14px;border-radius:var(--round);background:var(--tint)}
+.fu-stated strong{font-size:1.1rem}

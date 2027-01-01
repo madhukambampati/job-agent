@@ -2,15 +2,39 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,Copy,UserSearch,X} from 'lucide-react';
 import {followUpDate,followUpMessage,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
+import {contactEndpoint} from './lib/posting-contact.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {localDateKey} from './lib/calendar.mjs';
 import './follow-up.css';
 
-type Item={title:string,company:string,date?:string,recruiter?:string,followup?:string};
+type Item={title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string};
 const myName=()=>{try{return activeProfile(readProfiles()).bank.name??'';}catch{return '';}};
 
-// The applicant finds and contacts the person. This page never looks anyone up
-// or sends a message.
+type Found={contact:{name:string,title:string}|null,read:boolean};
+// Opening this window reads the employer's public posting once, in the isolated
+// posting reader. Nothing about the applicant leaves with that request.
+function usePostingContact(url='') {
+  const [state,setState]=useState<Found&{busy:boolean}>(()=>({contact:null,read:false,busy:Boolean(contactEndpoint(url))}));
+  useEffect(()=>{
+    if(!contactEndpoint(url)) return;
+    let worker:Worker|undefined;
+    const finish=(next:Found)=>{window.clearTimeout(timer);worker?.terminate();worker=undefined;setState({...next,busy:false});};
+    const nothing={contact:null,read:false}, timer=window.setTimeout(()=>finish(nothing),15000);
+    try {
+      worker=new Worker(new URL('./lib/greenhouse-worker.ts',import.meta.url),{type:'module'});
+      worker.onerror=event=>{event.preventDefault();finish(nothing);};
+      worker.onmessage=({data})=>{
+        const {name,title}=data?.contact??{};
+        finish({contact:typeof name==='string'&&typeof title==='string'&&(name||title)?{name,title}:null,read:data?.read===true});
+      };
+      worker.postMessage({contactLink:url});
+    } catch {finish(nothing);}
+    return ()=>{window.clearTimeout(timer);worker?.terminate();};
+  },[url]);
+  return state;
+}
+
+// The applicant checks and contacts the person. This page never sends a message.
 export function FollowUp({item,save}:{item:Item,save?:(changes:{recruiter:string,followup:string})=>boolean}) {
   const [open,setOpen]=useState(false);
   return <><button onClick={()=>setOpen(true)}><UserSearch size={15}/> Find hiring manager</button>
@@ -26,7 +50,11 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
   const [edited,setEdited]=useState<string|null>(null);
   const [message,setMessage]=useState('');
   useEffect(()=>{ref.current?.showModal();},[]);
-  const searches=peopleSearches(item);
+  const posting=usePostingContact(item.url), stated=posting.contact;
+  const statedText=stated?[stated.name,stated.title].filter(Boolean).join(', '):'';
+  // A name the applicant typed or saved is never replaced.
+  useEffect(()=>{if(stated?.name) setContact(now=>now||statedText);},[stated?.name,statedText]);
+  const searches=peopleSearches(item,stated);
   const text=edited??followUpMessage({...item,person:personName(contact),name:myName()},kind)??'';
   const pick=(next:'note'|'email')=>{setKind(next);setEdited(null);setMessage('');};
   return <dialog ref={ref} className="follow-up" aria-labelledby="follow-up-title" onClose={close}>
@@ -34,6 +62,8 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
       <button aria-label="Close" onClick={()=>ref.current?.close()}><X size={18}/></button></div>
     <p><strong>{item.title}</strong> · {item.company}</p>
     <h3>1. Find the person</h3>
+    {posting.busy?<p role="status">Checking the job posting…</p>:stated?<p className="fu-stated"><span>From the job posting, this role reports to</span><strong>{stated.name||stated.title}</strong>{stated.name&&stated.title&&<span>{stated.title}</span>}</p>
+      :posting.read&&<p>The job posting does not say who this role reports to.</p>}
     {searches.length ? <><div className="fu-links">{searches.map(search=><a key={search.label} href={search.url} target="_blank" rel="noopener noreferrer">{search.label} <ArrowUpRight size={15} aria-hidden/></a>)}</div>
       <p className="muted">These open a search. Check that the person works there now and leads this team.</p></>
       : <p>Add the company name to this application first.</p>}
