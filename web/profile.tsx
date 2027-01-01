@@ -390,7 +390,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
           <p>Check each suggestion before saving. Enter profile links manually if the resume only shows a label or icon.</p>
           {suggestions.some(([field])=>field==='linkedin' || field==='github') &&
             <p>AspirantsForYou adds HTTPS to visible profile addresses that omit it.</p>}
-          {suggestions.map(([key,value])=><div key={key}><span><b>{labels[key]}</b>{value}</span>
+          {suggestions.map(([key,value])=><div key={key}><span><b>{labels[key]}</b>{value}{key==='name' && /\s\p{L}\.?$/u.test(value!) && <small> Your resume shows an initial. Enter your full legal name for applications.</small>}</span>
             <button onClick={()=>{
               if (!draft.bank[key] || confirm('Replace the current '+labels[key].toLowerCase()+' with the suggested value?')) update(key,value!);
             }}>{draft.bank[key] ? 'Replace' : 'Use'} {labels[key].toLowerCase()}</button></div>)}

@@ -48,7 +48,7 @@ export function skillFit(job,match) {
   return {score:match(skills),hits:skills.filter(key=>match([key])===100),gaps:skills.filter(key=>match([key])===0)};
 }
 export function opportunities(jobs,resume,threshold,now=new Date(),includeTop=false) {
-  const qualified=[];
+  const qualified=[], below=[];
   const match=indexMatcher(resume), estimate=listingMatcher(resume);
   const today=localDateKey(now), gaps=new Map();
   let total=0, rated=0, strong=0, fresh=0;
@@ -66,11 +66,13 @@ export function opportunities(jobs,resume,threshold,now=new Date(),includeTop=fa
       const date=postedTime(job.posted);
       if(date<=now.getTime() && localDateKey(new Date(date))===today) fresh++;
     }
+    else if (includeTop && score>0) below.push(job);
     if(score>0) for(const term of skillFit(job,match)?.gaps ?? []) gaps.set(term,(gaps.get(term)??0)+1);
   }
   // Reuse cached estimates and the job page's tie-breakers. Keep only
   // the small preview in state once the regional index is released.
-  const top=includeTop ? rankListings(qualified,now.getTime(),estimate,'match')
+  // With nothing at the target, show the closest jobs and say so.
+  const top=includeTop ? rankListings(qualified.length ? qualified : below,now.getTime(),estimate,'match')
     .slice(0,3).map(job=>({job,score:estimate(job)})) : null;
   return {total,rated,strong,fresh,...(top && {top}),gaps:[...gaps].sort((a,b)=>b[1]-a[1]).slice(0,5)};
 }

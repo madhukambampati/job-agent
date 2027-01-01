@@ -159,8 +159,22 @@ function linkedWords(xml, relationships) {
   });
 }
 
+// "LinkedIn | GitHub" can be one run of text. Give each label the address of
+// the only link on that line with the same host.
+function linkedLabels(item, links, x, y) {
+  const near = links.filter(({ rect }) => rect[2] >= x && rect[0] <= x + item.width && y + item.height / 2 >= rect[1] && y <= rect[3]);
+  if (!near.length) return item;
+  const str = item.str.replace(/(?<![\w./-])(linkedin|github)(?![\w./-])/gi, label => {
+    const found = new Set(near.map(link => addressFor(label, link.url)).filter(Boolean));
+    return found.size === 1 ? [...found][0] : label;
+  });
+  return str === item.str ? item : { ...item, str };
+}
+
 function linkedAddress(item, links) {
   const [, , , , x, y] = item.transform ?? [];
+  if (Number.isFinite(x) && Number.isFinite(y) && /\b(?:linkedin|github)\b/i.test(item.str) &&
+    !Object.hasOwn(linkHosts, item.str.trim().toLowerCase())) return linkedLabels(item, links, x, y);
   if (!Object.hasOwn(linkHosts, item.str.trim().toLowerCase()) || !Number.isFinite(x) || !Number.isFinite(y)) return item;
   const middle = x + item.width / 2, matches = links.filter(({ rect }) =>
     middle >= rect[0] && middle <= rect[2] && y + item.height / 2 >= rect[1] && y <= rect[3]);

@@ -25,7 +25,7 @@ import {withinPublicationWindow} from './lib/publication-window.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ClipboardList, Download, LockKeyhole, Puzzle, X } from 'lucide-react';
 import { rankExamples } from './lib/local-rank.mjs';
-import { prepareApplication, prepareRoleDraft } from './lib/application.mjs';
+import { prepareApplication, prepareRoleDraft, letterDate } from './lib/application.mjs';
 import { extractResume } from './lib/documents';
 import { renderApplicationDocx, renderApplicationPdf } from './lib/document-layout.mjs';
 import { savedAnswers } from './answer-bank';
@@ -308,7 +308,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       await new Promise<void>(resolve=>requestAnimationFrame(()=>window.setTimeout(resolve,0)));
       if(!dialog.current?.open) return;
       if (!posting.trim() && !roleOnly) throw new Error('Paste the job description so the draft can reflect the role.');
-      const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode};
+      const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode,letterDate:letterDate()};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
       setDraft(result); setGeneratedResume(result.resumeText); setDirty(false); setStep('match');
       setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
@@ -334,7 +334,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     try {
       const order = ranked ? undefined : await rankExamples(draft.candidates,description,controller.signal);
       if (controller.signal.aborted) return;
-      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring},order);
+      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring,letterDate:letterDate()},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
       setDraft(next); setGeneratedResume(next.resumeText); setRanked(!ranked);
       setReport(scoreResume(input,description,job.title));
@@ -453,7 +453,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         throw new Error('Check the queue and files again. Nothing has been shared.');
       }
       const makeFile=(blob:Blob,name:string)=>{
-        if (!blob.size || blob.size>1000000) throw new Error('The employer requires each document to be under 1 MB.');
+        if (!blob.size || blob.size>1000000) throw new Error('Each document must be under 1 MB.');
         return new File([blob],name,{type:docxMime});
       };
       const resume=makeFile(files.resume,'Resume.docx'),letter=makeFile(files.letter,'Cover-Letter.docx');
@@ -464,8 +464,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       setOpened(true);setStep('finish');setTransfer(null);
     } catch(cause) {setError(message(cause));}
   }
+  // Returns true once the review is saved and the employer link may open.
   function launch(button?:HTMLButtonElement | 'export',localReview=false) {
-    if (!approved || opened || busy || !draft || !canLaunch || postingExpired()) return;
+    if (!approved || opened || busy || !draft || !canLaunch || postingExpired()) return false;
     try {
       const snapshot=reserveReview(button==='export'||localReview?'partner':'manual');
       setOpened(true); setStep('finish'); setTransfer(null);
@@ -476,19 +477,19 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         setSubmissionFile(file); setTransfer(null); setStatus('');
         if (button && button!=='export') employer.start(button,'review',packetFor(snapshot));
         else download('aspirantsforyou-review-'+reviewId+'.json',file,'application/json');
-        return;
+        return false;
       }
-      if (!destination || !route || directAtsUrl(route.destination)!==destination) return;
+      if (!destination || !route || directAtsUrl(route.destination)!==destination) return false;
       if (button && connected) {
         setAssisted(snapshot);
         employer.start(button,'prepare',packetFor(snapshot));
-        return;
+        return false;
       }
-      const a=document.createElement('a');
-      a.href=destination; a.target='_blank'; a.rel='noopener noreferrer'; a.click();
+      return true;
     } catch(cause){
       setError(message(cause));
       requestAnimationFrame(()=>dialog.current?.querySelector<HTMLElement>('.launch-error')?.focus());
+      return false;
     }
   }
   async function save(kind:'resume'|'letter'|'application'|'transfer',format='docx') {
@@ -706,7 +707,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         {!directSend && !!(destination || partner || externalForm) && !paused && <CandidateForm
           profile={profile}
           answers={partner ? [] : answers} portal={externalForm?.portal || portal}
-          questions={prompts} locked={busy||readingJob||locked} copy={copy}
+          manual={bank.manual} letter={draft.letterText} questions={prompts} locked={busy||readingJob||locked} copy={copy}
           onProfile={(field,value)=>{setCorrections(prev=>({...prev,[field]:value}));editDetails();}}
           onAnswer={(i,value)=>{setAnswers(prev=>prev.map((a,j)=>j===i?{...a,value}:a));editDetails();}}/>}
         {!!(destination || partner) && !paused && !locked && <p className="muted" role="status">
@@ -857,8 +858,8 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           : <p>{opened || trackerUpdate ? 'Finish the application on the employer’s site. Return here to record the result.' :
             'Extension copy prepared. Nothing has been submitted. Open this job below when you are ready.'}</p>)}
         {!!(destination || externalForm || webReview) && !reported && !result.review && !submissionFile && <p>Mark Applied only after you see confirmation. If you sent the form and have no receipt, choose Submission unverified to avoid reapplying.</p>}
-        {opened && !reported && externalForm && !postingExpired() && employerPath(job)?.url===externalForm.url && <a href={externalForm.url} target="_blank" rel="noopener noreferrer">Reopen {externalForm.portal} <ArrowUpRight size={15}/></a>}
-        {opened && !submissionFile && !result.review && destination && !reported && !paused && !postingExpired() && <a href={destination} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a>}
+        {opened && !reported && externalForm && !postingExpired() && employerPath(job)?.url===externalForm.url && <p>No new tab? <a href={externalForm.url} target="_blank" rel="noopener noreferrer">Reopen {externalForm.portal} <ArrowUpRight size={15}/></a></p>}
+        {opened && !submissionFile && !result.review && destination && !reported && !paused && !postingExpired() && <p>No new tab? <a href={destination} target="_blank" rel="noopener noreferrer">Reopen posting <ArrowUpRight size={15}/></a></p>}
         <a className="tracked" href="/application-tracker/">In Tracker · Update status</a>
         {!submissionFile && !!(destination || externalForm || webReview) && !reported && !result.review && <div className="actions">
           <label>What happened on the employer site?
@@ -914,7 +915,9 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       : partner ? <button id={employer.canReview?'careerkit-review-pack':undefined} className="primary" disabled={!approved || busy || !canLaunch || !contact}
         onClick={event=>employer.canReview ? launch(event.currentTarget,true) : launch('export')}>
         {employer.canReview ? <><Puzzle size={15}/> Open review in extension</> : <><Download size={15}/> Export for extension review</>}
-      </button> : <button id={connected?'careerkit-send-job':undefined} className="primary" disabled={!approved || busy || !canLaunch}
+      </button> : destination && !connected && approved && !busy && canLaunch ? <a className="primary" href={destination} target="_blank" rel="noopener noreferrer"
+        onClick={event=>{if (!launch()) event.preventDefault();}} aria-describedby="apply-instructions">{applyLabel} <ArrowUpRight size={17}/></a>
+      : <button id={connected?'careerkit-send-job':undefined} className="primary" disabled={!approved || busy || !canLaunch}
         onClick={event=>launch(connected ? event.currentTarget : undefined)}
         aria-describedby={destination?'apply-instructions':undefined}>
         {destination ? <>{connected?'Open form with extension':applyLabel} <ArrowUpRight size={17}/></> : 'Save documents in Tracker'}

@@ -480,14 +480,59 @@ const gerunds = {
   established:'establishing', identified:'identifying', negotiated:'negotiating', resolved:'resolving', trained:'training',
   monitored:'monitoring', prepared:'preparing', visualized:'visualizing', visualised:'visualising', shipped:'shipping', integrated:'integrating', used:'using',
 };
-function highlightPhrase(proof) {
+function highlightPhrase(proof, limit=115) {
   const [,verb,rest] = proof.match(/^(?:I )?(\w+) (.+)$/i) ?? [];
   const gerund = gerunds[verb?.toLowerCase()];
   // Never paste a whole bullet as a second copy. A conjunction between
   // two named tools is safe, other clauses may change tense or ownership.
-  if (!gerund || proof.length>115 || /\b(?:then|but|also|which|while)\b|[.!?;] /i.test(rest)) return '';
+  if (!gerund || proof.length>limit || /\b(?:then|but|also|which|while)\b|[.!?;] /i.test(rest)) return '';
   if (rest.split(/\band /i).slice(1).some(clause=>!skillMentions(clause).some(hit=>hit.start===0))) return '';
   return gerund + ' ' + rest;
+}
+
+// Put the skill rows this posting asks for first. Rows keep their own text.
+function orderSkillRows(lines, refs, priority, excluded) {
+  const moved = [];
+  let inSkills = false;
+  const score = (line,index) => {
+    const text = line.replace(bullet,'').trim();
+    if (!inSkills || excluded.has(index) || !/^[\p{L}][\p{L}\d &/,+-]{1,40}:\s*\S/u.test(text) || !canUse(line) || qualified.test(line)) return null;
+    return {line,refs:refs[index],index,marker:line.match(bullet)?.[0] ?? '',term:skillMentions(text).find(hit=>priority.has(hit.skill))?.skill,
+      rank:[...new Set(skillMentions(text).map(hit=>hit.skill))].reduce((sum,skill)=>sum+(priority.get(skill) ?? 0),0)};
+  };
+  const rows = lines.map((line,index)=>{
+    if (isHeading(line.trim())) { inSkills = skills.test(line.trim()); return null; }
+    return score(line,index);
+  });
+  for (let i=0; i<rows.length;) {
+    const start=i;
+    while (rows[i] && rows[i].marker===rows[start].marker) i++;
+    const group=rows.slice(start,i).sort((a,b)=>b.rank-a.rank);
+    group.forEach((row,offset)=>{
+      if (row.index>start+offset) moved.push(row);
+      lines[start+offset]=row.line; refs[start+offset]=row.refs;
+    });
+    if (i===start) i++;
+  }
+  return moved;
+}
+
+// Aggressive leads the summary with the sentences this posting asks for. The
+// first sentence says who the applicant is and stays. Text is only reordered.
+const leansBack = /^(?:also|these|this|those|it|its|they|their|he|she|both|such|then|there|here|in addition|additionally|furthermore|moreover|previously|currently|as such|as a result|with this|otherwise|however)\b/i;
+function leadSummary(lines, refs, priority) {
+  const start = lines.findIndex(isSummary);
+  if (start<0) return;
+  const index = lines.findIndex((line,i)=>i>start && line.trim());
+  const line = lines[index];
+  if (!line || isHeading(line.trim()) || bullet.test(line) || sectionBoundary(lines[index])) return;
+  const parts = line.trim().split(/(?<=[.!?])(?<!\b(?:Inc|Ltd|Co|Sr|Jr|Dr|Mr|Ms|St|vs|etc|e\.g|i\.e|U\.S)\.)\s+(?=\p{Lu})/u);
+  if (parts.length<3 || parts.some(part=>part.length<25 || !/[.!?]$/.test(part)) || parts.slice(1).some(part=>leansBack.test(part))) return;
+  const rank = part => [...priority].reduce((sum,[skill,weight])=>sum+(hasTerm(part,skill) ? weight : 0),0);
+  const rest = parts.slice(1).map(part=>({part,rank:rank(part)})).sort((a,b)=>b.rank-a.rank).map(item=>item.part);
+  if (rest.every((part,i)=>part===parts[i+1])) return;
+  lines[index] = [parts[0],...rest].join(' ');
+  return {refs:refs[index]};
 }
 
 function summarize(lines, proofs, focus, record, signer, aggressive=false) {
@@ -526,14 +571,15 @@ function summarize(lines, proofs, focus, record, signer, aggressive=false) {
     if (proof.prior || opening.includes(proof.body)) continue;
     if (aggressive && (!proof.rank || (!proof.inWork && !/^I /i.test(proof.body)) ||
         qualified.test(proof.body) || otherOwner.test(proof.body) || /[!?]$/.test(proof.body))) continue;
-    const phrase=highlightPhrase(proof.body);
-    if (!phrase || opening.length > (aggressive ? 360 : 220)) continue;
+    const phrase=highlightPhrase(proof.body,aggressive ? 180 : 115);
+    if (!phrase || opening.length > (aggressive ? 900 : 220)) continue;
     highlights.push(phrase);
     links.push(proof);
     for (const {term} of focus) {
       if (term !== proof.term && hasTerm(proof.body,term)) links.push({term,refs:proof.refs});
     }
-    if (highlights.length===2) break;
+    // A long summary gets one example, so the resume keeps its length.
+    if (highlights.length===(opening.length>360 ? 1 : 2)) break;
   }
   const work = highlights.length>0;
   if (work) {
@@ -560,9 +606,16 @@ function summarize(lines, proofs, focus, record, signer, aggressive=false) {
       ? label.toLowerCase() : label);
     additions.push('Selected work spans '+labels.slice(0,-1).join(', ')+' and '+labels.at(-1)+'.');
     links.push(...demonstrated);
-  } else if (skillsToAdd.length && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
-    if (opening.length>220) skillsToAdd.splice(3);
-    additions.push('Relevant skills · ' + skillsToAdd.map(item => item.label).join(', '));
+    // Aggressive also names the other skills this posting asks for.
+    const rest=aggressive ? skillsToAdd.filter(item=>!demonstrated.some(link=>link.term===item.term)) : [];
+    if (rest.length>1) {
+      additions.push('Relevant skills include ' + new Intl.ListFormat('en-CA').format(rest.map(item => item.label)) + '.');
+      links.push(...rest);
+    }
+  } else if (skillsToAdd.length > (existing >= 0 ? 1 : 0) && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
+    // One leftover keyword after a written summary reads like a mistake.
+    if (opening.length>220 && !aggressive) skillsToAdd.splice(3);
+    additions.push('Relevant skills include ' + new Intl.ListFormat('en-CA').format(skillsToAdd.map(item => item.label)) + '.');
     links.push(...skillsToAdd);
   }
   if (!additions.length) return;
@@ -732,6 +785,12 @@ export function tailorResume(source, description, title, company, record, select
     const evidence=reordered.flatMap(row=>row.prose
       ? row.names.filter(term=>priority.has(term)).map(term=>({term,refs:row.refs})) : [row]);
     record('Prioritized matching terms in ' + reordered.length + ' skill ' + (reordered.length === 1 ? 'list.' : 'lists.'),evidence);
+  }
+  const rows = orderSkillRows(lines,refs,priority,excluded);
+  if (rows.length) record('Moved the skill rows this posting asks for up.',rows);
+  if (aggressive) {
+    const led = leadSummary(lines,refs,priority);
+    if (led) record('Reordered your summary to lead with what this posting asks for.',[led]);
   }
   const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
   if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);

@@ -1,9 +1,10 @@
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, PDFString, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { LayoutError, fitLayout, height, paginate, width } from './page-fit.mjs';
 
 // Read only these two trusted, bundled fonts. No remote fonts, user-provided
-// font bytes, HTML renderer, canvas or external links enter the PDF.
+// font bytes, HTML renderer, canvas or external content enter the PDF.
+// Only addresses printed in the reviewed text become links.
 async function fontFiles() {
   if (typeof window === 'undefined') {
     // The Node regression tests use the same assets without a Vite loader.
@@ -46,7 +47,14 @@ async function writePdf(layout) {
   const [regular, bold] = await Promise.all((await fontFiles()).map(bytes => embed(doc, bytes)));
   for (const { lines, rules } of paginate(fitLayout(layout, regular, bold), regular, bold)) {
     const page = doc.addPage([width, height]);
-    for (const { line, attributes } of lines) page.drawText(line, { ...attributes, color:ink(attributes.color) });
+    for (const { line, attributes, links } of lines) {
+      page.drawText(line, { ...attributes, color:ink(attributes.color) });
+      const { x, y, size } = attributes;
+      for (const { url, from, to } of links) page.node.addAnnot(doc.context.register(doc.context.obj({
+        Type:'Annot', Subtype:'Link', Rect:[x + from, y - size * 0.25, x + to, y + size * 0.9], Border:[0, 0, 0],
+        A:{ Type:'Action', S:'URI', URI:PDFString.of(url) },
+      })));
+    }
     for (const rule of rules) page.drawLine({ ...rule, color:ink(rule.color) });
   }
   return new Blob([await doc.save()], { type:'application/pdf' });

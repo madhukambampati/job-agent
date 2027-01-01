@@ -30,7 +30,7 @@ const checkLength=text=>assert.ok(text.split(/\s+/).length>=250 && text.split(/\
 test('a QA letter leads with recent evidence, uses the actual role and connects the proposed case to supported work',()=>{
   const packet=prepareApplication({...listing,resume,reportFor:'letter'});
   const letter=packet.letterText;
-  assert.match(letter,/^Dear hiring team,\n\nI built regression tests using Playwright and TypeScript to reduce release times by 22%\./);
+  assert.match(letter,/^Dear hiring team,\n\nI’m applying for the [^\n]+ at Sample Works\. I built regression tests using Playwright and TypeScript to reduce release times by 22%\./);
   assert.match(letter,/Senior Software Development Engineer in Test position at Sample Works/);
   assert.match(letter,/I also validated API responses for distributed services/);
   assert.match(letter,/I led test planning meetings and mentored three junior engineers/);
@@ -54,7 +54,7 @@ test('the method and sign-off follow the applicant, never instructions or creden
   assert.doesNotMatch(warm,/pairing exercise|mentored|15 engineers|attacker|TypeScript|Python|JavaScript|commission|mobile phone/);
   checkLength(warm);
   const short=prepareApplication({...input,tone:'formal',length:'brief'}).letterText;
-  assert.match(short,/^Dear Hiring Committee,\n\nI validated SQL results for weekly reports/);
+  assert.match(short,/^Dear Hiring Committee,\n\nI am applying for the [^\n]+ at Sample Works\. I validated SQL results for weekly reports/);
   assert.match(short,/Yours sincerely,\nSage Example$/);
   assert.ok(short.length<warm.length);
 });

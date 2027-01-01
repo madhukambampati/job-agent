@@ -44,7 +44,7 @@
 
 ## 0.6.45
 
-- **Find hiring manager** shows the person or title a role reports to only when an open Greenhouse or Ashby posting states it. Most postings do not, and the details can be out of date. Otherwise it opens searches. It does not find an email address or send a message. LinkedIn may require sign-in.
+- **Search for hiring manager** shows the person or title a role reports to only when an open Greenhouse or Ashby posting states it. Most postings do not, and the details can be out of date. Otherwise it opens searches. It does not find an email address or send a message. LinkedIn may require sign-in.
 - Reply alerts need a one-time setup on a computer and work with Gmail only. Some workplaces block personal scripts. The type is a guess from the wording. Mail in another tab, spam or an address other than the inbox is not checked. An employer that writes under a different name from an unknown domain can be missed. A receipt is matched by company name and time, not by job. If two applications at one company are uncertain, neither is updated.
 - An alert is not a receipt. It never changes an application's status.
 
@@ -174,7 +174,7 @@ The owner reported that Apply failed on 0.6.33 in the embedded browser and opene
 
 ## Current workspace release
 
-- Import suggestions require readable text. A city needs an explicit label or recognizable location suffix. Hidden PDF link targets are ignored. Short resumes and cover letters can trigger a nonblocking warning.
+- Import suggestions require readable text. A city needs an explicit label or recognizable location suffix. PDF link targets are read only for a printed LinkedIn, GitHub, Portfolio or Website label. Short resumes and cover letters can trigger a nonblocking warning.
 - Resume edits use bounded language rules with source references. Review each change and the final layout. Two pages are feasible for the tested example. Page count varies by content, fonts and template.
 - A missing publication date or an old posting does not establish expiry. Highly similar openings with different requisitions remain available. Review the differences before applying.
 - Scheduled events can be missed. A successful manual check of the published snapshot does not trigger collection. Inspect the source dates before relying on a listing.

@@ -36,7 +36,7 @@ export function paginate({ rows, margin, size, leading, color, thickness, spacin
     const face = row.bold ? bold : regular;
     const pointSize = row.size ?? size;
     const lines = wrap({ ...row, size:pointSize }, face, width - 2 * margin);
-    return { ...row, lines, font:face.font, step:pointSize * leading, size:pointSize, color:row.color ?? color,
+    return { ...row, lines, font:face.font, measure:face.measure, step:pointSize * leading, size:pointSize, color:row.color ?? color,
       before:row.before * spacing, after:row.after * spacing };
   });
   const bottom = height - margin - reserve;
@@ -65,7 +65,13 @@ export function paginate({ rows, margin, size, leading, color, thickness, spacin
       page.lines.push({ line, attributes:{
         x:margin + (lineIndex === 0 ? 0 : block.indent),
         y:height - y - (step - size) / 2 - size * 0.86, size, font, color,
-      } });
+      }, links:(block.links ?? []).flatMap(link => {
+        // An address split over two lines stays plain text.
+        const at = line.indexOf(link.text);
+        if (at < 0) return [];
+        const measure = text => [...text].reduce((sum, ch) => sum + size * block.measure(ch), 0);
+        return [{ url:link.url, from:measure(line.slice(0, at)), to:measure(line.slice(0, at + link.text.length)) }];
+      }) });
       y += step;
     }
     if (block.rule) {

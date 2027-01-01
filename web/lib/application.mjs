@@ -18,11 +18,28 @@ function checkText(text, kind) {
 /** @typedef {'off'|'honest'|'aggressive'} Tailoring */
 
 /**
- * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume',tailoring?:Tailoring}} input
+ * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume',tailoring?:Tailoring,letterDate?:string}} input
  * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
  */
 export function prepareApplication(input, selection) {
   return composeDraft(input, selection, false);
+}
+
+function expandsInitial(short, full) {
+  const a = short.replace(/\.$/,'').split(/\s+/), b = full.split(/\s+/);
+  return a.length > 1 && a.length === b.length && /^\p{Lu}$/u.test(a.at(-1)) && b.at(-1).length > 1 &&
+    b.at(-1).toLowerCase().startsWith(a.at(-1).toLowerCase()) && a.slice(0,-1).every((part,i)=>part.toLowerCase()===b[i].toLowerCase());
+}
+
+export const letterDate = (now = new Date()) => now.toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});
+
+// Put the applicant's own header on the letter: the name it is signed with and
+// the contact line already printed on the resume. Nothing is looked up or added.
+function letterHead(source, signature, date) {
+  const line = source.slice(0,6).map(row=>row.trim()).find(row=>row.length<=300 && /@|\+?\d[\d ().-]{6,}\d/.test(row) &&
+    !/\b(?:19|20)\d{2}\s*[-–—]/.test(row) && !/[.!?]$/.test(row)) ?? '';
+  const contact = line.split(/\s*[|•]\s*|\s{2,}/).map(part=>part.trim()).filter(part=>part && part!==signature).join(' | ');
+  return [[signature,contact].filter(Boolean).join('\n'),date].filter(Boolean).join('\n\n') + '\n\n';
 }
 
 // Job titles and employer names can contain copied prose. Reject embedded
@@ -37,13 +54,13 @@ function roleLabel(value) {
 /**
  * Draft from labels and resume evidence only. A title is never a description
  * or a list of requirements, even when the caller supplies extra properties.
- * @param {{resume:string,title?:string,company?:string,name?:string,tailoring?:Tailoring}} input
+ * @param {{resume:string,title?:string,company?:string,name?:string,tailoring?:Tailoring,letterDate?:string}} input
  */
-export function prepareRoleDraft({resume,title,company,name,tailoring}) {
-  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name),tailoring}, undefined, true);
+export function prepareRoleDraft({resume,title,company,name,tailoring,letterDate}) {
+  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name),tailoring,letterDate}, undefined, true);
 }
 
-function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor, tailoring = 'honest' }, selection, roleOnly) {
+function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor, tailoring = 'honest', letterDate = '' }, selection, roleOnly) {
   checkText(resume, 'resume');
   if (!['off','honest','aggressive'].includes(tailoring)) throw new Error('Choose Off, Honest or Aggressive resume tailoring.');
   if (typeof description !== 'string' || description.length > 100_000) {
@@ -79,9 +96,16 @@ function composeDraft({ resume, description = '', title = '', company = '', name
   const reportResume = reportFor !== 'letter' && tailoring !== 'off';
   const result = tailorResume(source, description, position, employer, reportResume ? record : ()=>{}, selection, roleOnly, tailoring === 'aggressive');
   const { matchedSkills, unverifiedSkills, signer } = result;
-  const resumeText = tailoring === 'off' ? resume : result.resumeText;
   const signature = plainLabel(name) || signer;
-  const { letterText, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);
+  let resumeText = tailoring === 'off' ? resume : result.resumeText;
+  // "Sam F" on the resume and "Sam Fixture" in the profile are one person. Use
+  // the full name the applicant entered, so both documents carry the same name.
+  if (tailoring !== 'off' && expandsInitial(signer, signature) && resumeText.startsWith(signer)) {
+    resumeText = signature + resumeText.slice(signer.length);
+    if (reportResume) record('Used your full name from your profile in the resume header.',[result.header]);
+  }
+  const { letterText:body, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);
+  const letterText = letterDate ? letterHead(source, signature, letterDate) + body : body;
   if (reportFor!=='resume') {
     if (focus.length) record('Matched the letter to the posting using terms in your resume.',focus);
     if (profile) record('Introduced your experience in the letter.',[profile]);

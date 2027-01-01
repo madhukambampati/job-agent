@@ -103,6 +103,7 @@ try {
   const dialog = page.getByRole('dialog');
   const review = button('Review');
   const open = dialog.getByRole('button',{name:'Open Workday posting',exact:true});
+  const ready = dialog.getByRole('link',{name:'Open Workday posting',exact:true});
   const consent = dialog.getByRole('checkbox');
   await button('Review queue').click();
   const access=page.locator('.submission-access');
@@ -180,7 +181,7 @@ try {
   assert.ok(await open.isDisabled());
   assert.equal(await consent.isChecked(),false);
   await consent.check();
-  assert.ok(await open.isEnabled());
+  assert.ok(await ready.isVisible());
   await letter.fill((await letter.inputValue())+'\nReviewed.');
   assert.equal(await consent.isChecked(),false);
   assert.ok(await open.isDisabled());
@@ -189,7 +190,7 @@ try {
   await consent.check();
   permitted = true;
   const popup = context.waitForEvent('page');
-  await open.click();
+  await ready.click();
   const posting = await popup;
   await posting.waitForLoadState('domcontentloaded');
   assert.equal(await posting.title(),'Controlled source');
@@ -232,7 +233,7 @@ try {
     const records = JSON.parse(localStorage.getItem('careerkit:tracker'));
     localStorage.setItem('careerkit:tracker',JSON.stringify([...records,row]));
   },{id:'concurrent',title:second.title,company:second.company,url:second.applyUrl,status:'Submission unverified'});
-  await open.click();
+  await ready.click();
   await dialog.getByText(/already in Tracker/).waitFor();
   assert.equal(opened.length,1);
   await button('Close application').click();

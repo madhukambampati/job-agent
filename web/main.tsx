@@ -650,6 +650,8 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const unconfirmed=noMatches && (filter.type || filter.workplace) && !filter.includeUnknown && candidates.filter(job=>routeMatches(job) &&
     !exclusions.has(job.company.toLowerCase()) && (!filter.hideApplied || !isTracked(job,started)) &&
     matchesJob(job,{...filter,includeUnknown:'yes'},now) && filteredMatch(job)).length;
+  // Say how close the nearest jobs are instead of showing an empty page.
+  const closest = noMatches && minMatch && estimate ? available.filter(job=>routeMatches(job) && roleFits(job)).map(job=>matchFor(job) ?? 0).filter(score=>score>0 && score<Number(minMatch)) : [];
   const correction = noMatches ? suggestQuery(filter.query,eligible) : '';
   const styles = list==='saved' ? saved.map(job=>job.workplace) :
     [...new Set([...(manifest?.workplaces?.[key] ?? ['remote']),...Array.from(currentBoards.values(),job=>job.workplace)])];
@@ -1242,7 +1244,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             {country==='canada' && filter.destination==='Workday' &&
               <p>Check <a href={manulifeBoard} target="_blank" rel="noopener noreferrer">Manulife’s Workday careers page <ArrowUpRight size={14}/></a> for more openings. You can bring a job link and description back to <a href="/apply/#single">Apply</a>.</p>}
             {!!unconfirmed && <p>There {unconfirmed===1?'is 1 listing':'are '+unconfirmed+' listings'} with an unconfirmed workplace or employment type. Check the employer’s terms before applying.</p>}
+            {!!closest.length && <p>Your target is {minMatch}%. The closest {closest.length===1?'job is':'of '+closest.length+' jobs is'} at {closest.reduce((a,b)=>Math.max(a,b))}%.</p>}
             <div className="suggestions">
+              {!!closest.length && <button className="primary" onClick={()=>setMinMatch('')}>Show closest matches <ArrowRight size={15}/></button>}
               {!!unconfirmed && <button className="primary" onClick={()=>set('includeUnknown','yes')}>Include {unconfirmed} with unconfirmed terms</button>}
               {filter.destination && <button onClick={()=>set('destination','')}>Search all application sites</button>}
               {correction && <button className="primary" onClick={()=>set('query',correction)}>Did you mean {correction}?</button>}

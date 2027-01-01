@@ -13,6 +13,7 @@ import { bankFields, progressDetails, validatePack } from './lib/records.mjs';
 import {
   applicationUrlLimit, trackerStatuses as statuses, timelineKinds, validateTimeline, readTimeline,
   withTrackerEvent, progressUpdate, canonicalJobUrl, outstandingReview, recordReportedOutcome,
+  duplicateDrafts, mergeDraft,
 } from './lib/track-job.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import { employerPath, listingPath } from './lib/employer-path.mjs';
@@ -439,6 +440,7 @@ export default function Tracker() {
         maxLength={name === 'url' ? applicationUrlLimit : 400} onChange={e => update(e.target.value)}/>}
     </label>;
   }
+  const duplicates = duplicateDrafts(records);
   const visible = records.filter(item => (!status || item.status === status) &&
     [item.title,item.company,item.country,item.source,item.nextAction,item.receipt].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const calendar = visible.flatMap(item => [['Interview',item.interview],['Follow-up',item.followup]]
@@ -460,6 +462,14 @@ export default function Tracker() {
     </div>
     {mailRole!==null ? <ApplicationInbox store={inbox} roles={records} initialRole={mailRole}
       open={id=>{const item=records.find(r=>r.id===id); if(item) editor(item);}}/> : <>
+    {duplicates.slice(0,3).map(({draft:copy,kept})=><div className="actions notice" role="status" key={copy.id}>
+      <span><strong>Same job twice?</strong> {copy.title} · {copy.company} is here as {copy.status} and as {kept.status}.</span>
+      <button onClick={()=>{
+        if (!confirm('Remove the '+copy.status+' copy and its prepared documents? The '+kept.status+' record and your notes stay.')) return;
+        const next=mergeDraft(records,copy.id,kept.id);
+        if (next && replace(next)) setMessage('Merged. One record left for this job.');
+      }}>Keep the {kept.status} one</button>
+    </div>)}
     {results.error ? <p className="notice" role="status">Couldn’t check application status. <button onClick={results.again}>Check status</button></p>
       : !!(progress||needs||failed) && <div className="actions notice" role="status">
         <strong>Apply</strong>

@@ -26,7 +26,7 @@ test('tailoring prioritizes existing skills and examples without changing job hi
     .replace('Excel, JavaScript, SQL, Playwright', 'SQL, Playwright, Excel, JavaScript')
     .replace('• Wrote technical documentation.\n• Built 42 Playwright tests for SQL queries.', '• Built 42 Playwright tests for SQL queries.\n• Wrote technical documentation.')
     .replace('• Trained support staff.\n• Maintained SQL databases.', '• Maintained SQL databases.\n• Trained support staff.'));
-  assert.match(packet.letterText, /QA Engineer position at Fixture & Co\. Your/);
+  assert.match(packet.letterText, /^Dear hiring team,\n\nI’m applying for the QA Engineer position at Fixture & Co\. I built/);
   assert.match(packet.letterText, /I built 42 Playwright tests for SQL queries\./);
   assert.match(packet.letterText, /test coverage/);
   assert.match(packet.letterText, /Sincerely,\nExample Tester$/);
@@ -166,8 +166,10 @@ test('formatted resume and cover letter DOCX exports contain only escaped single
     assert.match(xml, /Synthetic Ā 🍏/);
     assert.match(xml, /C\+\+ &amp; C#/);
     assert.match(xml, /&lt;script&gt;never\(\)&lt;\/script&gt;/);
-    assert.doesNotMatch(xml, /<w:(?:tbl|hyperlink|drawing|instrText)\b|<script>/);
-    assert.doesNotMatch(new TextDecoder().decode(files['word/_rels/document.xml.rels']), /TargetMode="External"/);
+    assert.doesNotMatch(xml, /<w:(?:tbl|drawing|instrText)\b|<script>/);
+    // Only an address printed in the reviewed text may become a link.
+    const rels = new TextDecoder().decode(files['word/_rels/document.xml.rels']);
+    assert.deepEqual([...rels.matchAll(/Target="([^"]+)" TargetMode="External"/g)].map(hit=>hit[1]), ['https://fixture.example/']);
     assert.equal(xml.includes('12544E'), kind === 'resume');
   }
 });

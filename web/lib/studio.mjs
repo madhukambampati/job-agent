@@ -1,4 +1,4 @@
-import {prepareApplication} from './application.mjs';
+import {prepareApplication, letterDate} from './application.mjs';
 import {validateResumeText} from './document-input.mjs';
 import {detectSkills} from './jobs.mjs';
 import {plainLabel} from './resume-tailoring.mjs';
@@ -12,7 +12,7 @@ export function studioDraft({resume,title,company,description,name,tone,length},
   for (const [label,value] of [['job title',title],['company',company],['name',name]]) {
     if (value.trim() && !plainLabel(value)) throw new Error('Enter a short '+label+' without instructions or contact details.');
   }
-  const draft=prepareApplication({resume:original,title,company,description,name,tone,length,reportFor:letters?'letter':'resume'});
+  const draft=prepareApplication({resume:original,title,company,description,name,tone,length,reportFor:letters?'letter':'resume',...(letters && {letterDate:letterDate()})});
   if (!letters && !description.trim()) {
     // Formatting alone must not rewrite or reorder the applicant's source.
     draft.resumeText=original;

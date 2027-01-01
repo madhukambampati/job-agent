@@ -43,7 +43,7 @@ try {
 
   const {page,calls,context}=await open(devices['Pixel 7'],{tracker:[tracked,{...tracked,id:'a2',title:'SDET',company:'Cedar Example',status:'Saved'}],profile:{name:'Alex Example'}});
   await page.goto(base+'/application-tracker/');
-  const find=page.getByRole('button',{name:'Find hiring manager'});
+  const find=page.getByRole('button',{name:'Search for hiring manager'});
   await find.waitFor();assert.equal(await find.count(),1,'a saved job has nobody to follow up with yet');
   await find.click();
   const sheet=page.getByRole('dialog',{name:'Follow up'});
@@ -106,7 +106,7 @@ try {
   const panel=owner.page.locator('#replies');
   await panel.getByText('Interview · Maple Example').waitFor();
   assert.equal(new URL(await panel.getByRole('link',{name:'Open in Gmail'}).getAttribute('href')).hostname,'mail.google.com');
-  await owner.page.getByRole('button',{name:'Find hiring manager'}).click();
+  await owner.page.getByRole('button',{name:'Search for hiring manager'}).click();
   await owner.page.getByText('The job posting does not say who this role reports to.').waitFor();
   await owner.page.getByRole('dialog',{name:'Follow up'}).getByRole('button',{name:'Close'}).click();
   if(shots) await owner.page.screenshot({path:shots+'/replies.png'});

@@ -362,6 +362,21 @@ try {
   await importResume('QA résumé.txt');
   await page.getByText(/Review the extracted text/).waitFor();
   assert.equal(await name.inputValue(),'QA résumé.txt');
+  // A leftover draft of an applied job can be merged into it, after a question.
+  await page.evaluate(()=>{
+    const row=(id,status,more)=>({id,title:'Duplicate Analyst',company:'Fixture Board Inc',country:'Toronto',url:'https://'+id+'.example.test/job',status,
+      resume:'',score:'',date:'',interview:'',followup:'',notes:'',recruiter:'',offer:'',source:'',salary:'',sponsorship:'',method:'',failureReason:'',nextAction:'',receipt:'',timeline:[],...more});
+    localStorage.setItem('careerkit:tracker',JSON.stringify([row('board','Ready for review',{notes:'Ask about hours'}),row('employer','Applied',{company:'Fixture Board',date:'2026-12-30'})]));
+  });
+  await page.goto(new URL('/application-tracker/',page.url()).href);
+  await page.getByText('Same job twice?').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  page.once('dialog',dialog=>dialog.accept());
+  await button('Keep the Applied one').click();
+  await page.getByText('Merged. One record left for this job.').waitFor();
+  const merged=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
+  assert.deepEqual(merged.map(row=>[row.id,row.status,row.notes]),[['employer','Applied','Ask about hours']]);
+  assert.equal(await page.getByText('Same job twice?').count(),0);
   assert.deepEqual(errors,[]);
   console.log('Tracker passed: editing, duplicate checks, filters, mobile list, board, calendar, CSV, restore, handoffs, local files, extension outcomes and privacy.');
 } finally {

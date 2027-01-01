@@ -5,6 +5,7 @@ const adjacentSkills = new Map([
   ['AWS', ['Azure', 'Google Cloud']], ['Azure', ['AWS', 'Google Cloud']],
   ['Playwright', ['Selenium', 'Cypress']], ['Selenium', ['Playwright', 'Cypress']],
   ['SQL', ['PostgreSQL', 'MySQL', 'SQLite']], ['Power BI', ['Tableau']], ['Tableau', ['Power BI']],
+  ['Risk management', ['Risk assessment','Risk-based testing']], ['Risk assessment', ['Risk management','Risk-based testing']],
   ['Distributed systems', ['Microservices']], ['Technical leadership', ['Team leadership','Mentorship']],
 ]);
 
@@ -288,6 +289,14 @@ function durationMatches(target, claim) {
     ? target.terms.some(overlaps) : target.terms.every(overlaps)));
 }
 
+// Resume wording that shows a skill without naming it. Never applied to a
+// posting: a job asking for JUnit does not also ask for "test frameworks".
+const resumeSigns = [
+  ['Test frameworks', /\b(?:Robot Framework|TestNG|JUnit|NUnit|xUnit|PyTest|Jest|Mocha|Cucumber)\b/i],
+  ['Test frameworks', /\b(?:[\p{L}/]+ ){0,3}(?:test|testing|automation|evaluation) frameworks?\b/iu],
+  ['Risk-based testing', /\brisk[- ]based test(?:ing|s)?\b/i],
+];
+
 function resumeEvidence(resume) {
   const terms = new Map();
   const mentions = new Map();
@@ -301,6 +310,10 @@ function resumeEvidence(resume) {
       const unconfirmed = kind === 'certification' && /\b(?:exam|course|training|workshop|preparation|candidate|aspirant|prep|scheduled)\b/i.test(line);
       const context = uncertainLine || unconfirmed ? mentions : terms;
       if (!context.has(skill)) context.set(skill,quote(line,start,end));
+    }
+    for (const [skill,pattern] of resumeSigns) {
+      const hit = pattern.exec(line), context = uncertainLine ? mentions : terms;
+      if (hit && !context.has(skill)) context.set(skill,quote(line,hit.index,hit.index+hit[0].length));
     }
     const school = education(line);
     if (school) degrees.push({...school, line, uncertainLine});

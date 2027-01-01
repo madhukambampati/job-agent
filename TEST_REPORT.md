@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.70 · January 1, 2027 UTC
+
+783/783 Node tests, type check, build and all 42 browser suites passed.
+
+- An independent tester used the public site on a desktop browser, without the extension or owner sign-in. New tests cover the defects they reported and that are changed here.
+- On six saved public QA postings and one real resume, kept outside the repository, Honest and Aggressive were identical before. They now differ on five. On the sixth, the resume has nothing more to add.
+- The tester reports one application sent by hand on a Lever form and confirmed by the employer page. This is their report, not our check. **No automated application is confirmed as received.**
+
 ## 0.6.69 · January 1, 2027 UTC
 
 772/772 Node tests, type check, build and all 42 browser suites passed.

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { strFromU8, unzipSync, zipSync, strToU8 } from 'fflate';
 import { exportApplicationDocx } from '../web/lib/application.mjs';
-import { documentLayout, renderApplicationDocx, renderApplicationPdf } from '../web/lib/document-layout.mjs';
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib';
+import { documentLayout, renderApplicationDocx, renderApplicationPdf, textLinks } from '../web/lib/document-layout.mjs';
 import { cleanResumeLines, decodeText, pdfText, validateResumeText, wordXml } from '../web/lib/document-input.mjs';
 
 async function inspect(text, kind) {
@@ -11,12 +12,12 @@ async function inspect(text, kind) {
   const xml = strFromU8(files['word/document.xml']);
   const styles = strFromU8(files['word/styles.xml']);
   const paragraphs = xml.match(/<w:p>.*?<\/w:p>/gs);
-  const runs = paragraphs.map(p => p.match(/<w:t\b[^>]*>(.*?)<\/w:t>/s)[1]);
+  const runs = paragraphs.map(p => [...p.matchAll(/<w:t\b[^>]*>(.*?)<\/w:t>/gs)].map(hit => hit[1]).join(''));
   const rows = documentLayout(text, kind);
   assert.deepEqual(rows.map(row => row.text), text.trim().split(/\r?\n/).filter(line => line.trim()));
   assert.deepEqual(runs, rows.map(row => row.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')));
   assert.equal(paragraphs.length, rows.length);
-  assert.doesNotMatch(xml, /<w:(?:tbl|drawing|txbxContent|headerReference|footerReference|instrText|hyperlink|cols|br)\b/);
+  assert.doesNotMatch(xml, /<w:(?:tbl|drawing|txbxContent|headerReference|footerReference|instrText|cols|br)\b/);
   assert.match(xml, /<w:pgSz w:w="12240" w:h="15840"/);
   assert.match(styles, /w:ascii="Arial"/);
   assert.ok(paragraphs.every(p => p.includes('<w:widowControl/>')));
@@ -335,4 +336,38 @@ test('a Word resume keeps the address behind a bare link label',async()=>{
   const rels='<Relationships>'+rel('r1','https://www.linkedin.com/in/alex-example/?a=1&amp;b=2')+rel('r2','https://github.com/alex-example')+rel('r3','https://example.com/work')+rel('r4','https://evil.example/in/alex')+'</Relationships>';
   assert.deepEqual(await read({'word/document.xml':document,'word/_rels/document.xml.rels':rels}),['linkedin.com/in/alex-example','github.com/alex-example','Case study','LinkedIn','GitHub']);
   assert.deepEqual(await read({'word/document.xml':document}),['LinkedIn','GitHub','Case study','LinkedIn','GitHub']);
+});
+
+test('a letter header keeps the name and contact line, and only printed addresses become links', async () => {
+  const text = 'Sam Fixture\nsam@example.test | linkedin.com/in/sam-fixture | LinkedIn\n\nJanuary 1, 2027\n\nDear hiring team,\n\nOne example.\n\nSincerely,\nSam Fixture';
+  const { rows, xml } = await inspect(text, 'letter');
+  assert.deepEqual(rows.map(row => row.type), ['name','contact','body','salutation','body','signoff','body']);
+  assert.equal(xml.match(/<w:hyperlink /g).length, 2);
+  assert.deepEqual(textLinks(text).map(link => link.url), ['mailto:sam@example.test','https://linkedin.com/in/sam-fixture']);
+  const pdf = new TextDecoder('latin1').decode(await (await PDFDocument.load(await (await renderApplicationPdf(text,'letter')).arrayBuffer())).save({useObjectStreams:false}));
+  assert.deepEqual([...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(hit => hit[1]), ['mailto:sam@example.test','https://linkedin.com/in/sam-fixture']);
+});
+
+test('a normal bullet moves to the next page whole', async () => {
+  const bullet = '• ' + 'Checked a synthetic release step. '.repeat(9).trim();
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const file = await renderApplicationPdf(['Projects', ...Array(40).fill(bullet)].join('\n'), 'resume');
+  const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),verbosity:0}).promise;
+  assert.ok(doc.numPages > 1);
+  for (let page=2; page<=doc.numPages; page++) {
+    const first = (await (await doc.getPage(page)).getTextContent()).items.find(item => item.str.trim());
+    assert.match(first.str, /^•/);
+  }
+});
+
+test('labels printed as one run of text each get their own address', async () => {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdf = await PDFDocument.create(), page = pdf.addPage([612,792]);
+  page.drawText('Alex Example',{x:42,y:750,size:16}); page.drawText('alex@example.test | LinkedIn | GitHub',{x:42,y:730,size:10});
+  page.drawText('Maintained GitHub workflows.',{x:42,y:700,size:10});
+  const link = (rect, url) => pdf.context.register(pdf.context.obj({Type:'Annot',Subtype:'Link',Rect:rect,Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(url)}}));
+  page.node.set(PDFName.of('Annots'),pdf.context.obj([link([130,727,168,742],'https://www.linkedin.com/in/alex-example'),link([176,727,210,742],'https://github.com/alex-example')]));
+  const text = await pdfText(await pdf.save(),pdfjs);
+  assert.match(text,/alex@example\.test \| linkedin\.com\/in\/alex-example \| github\.com\/alex-example/);
+  assert.match(text,/Maintained GitHub workflows/);
 });

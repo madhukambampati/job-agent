@@ -30,7 +30,7 @@ test('matching the same QA tools leads to distinct proposals for different posti
     const draft = prepareApplication({...job,description:tools + ' ' + domain});
     const {letterText} = draft;
     checkLength(letterText);
-    assert.ok(letterText.startsWith('Dear hiring team,\n\nI built Playwright checks in TypeScript for the registration form.'));
+    assert.ok(/^Dear hiring team,\n\nI’m applying for [^\n]+\. I built Playwright checks in TypeScript for the registration form\./.test(letterText));
     assert.match(letterText,/I also verified account records using SQL\./);
     assert.match(letterText,/Senior SDET position at Example Labs/);
     assert.match(letterText,/Sincerely,\nTaylor Rivers$/);

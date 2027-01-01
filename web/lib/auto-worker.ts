@@ -1,5 +1,5 @@
 import { boardCandidates, filterCandidates, rankBoards, rankJobs } from './autopilot.mjs';
-import { prepareApplication } from './application.mjs';
+import { prepareApplication, letterDate } from './application.mjs';
 import { criterionLabel, scoreResume } from './scoring.mjs';
 
 // This worker receives text and public records only. Network requests are
@@ -25,7 +25,7 @@ self.onmessage = ({data}) => {
       const {title, company, description} = row.job;
       const report = scoreResume(options.resume, description, title);
       const evidence = report.breakdown.filter(item => item.evidence).map(item => [criterionLabel(item),item.source,item.evidence]);
-      const draft = prepareApplication({resume:options.resume,description,title,company,name});
+      const draft = prepareApplication({resume:options.resume,description,title,company,name,letterDate:letterDate()});
       return {...row, evidence, reasons:report.reasons, draft};
     });
     self.postMessage({cards, total:result.total, below:result.reasons.score, closest:result.closest, bestBelow:result.bestBelow,

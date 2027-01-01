@@ -264,7 +264,7 @@ export default function ResumeStart({versions,base,onChange,shared=false,saveWit
           ? <><span>{preferred ? 'Default in this browser' : 'Saved in this browser'}</span><Updated item={selected}/></>
           : <>{!base && <span className="rs-long">{onOriginal?'Apply · PDF or DOCX under 1 MB':'Drop a PDF, DOCX or TXT up to 5 MB'} · </span>}This tab only{!base && <span className="rs-long"> unless you save it</span>}</>}</div>
       </div>
-      <span className="rs-accessible" id="rs-types">{onOriginal?'Apply needs a PDF or DOCX under 1 MB.':'PDF, DOCX or TXT up to 5 MB.'} Your resume stays in this tab unless you save it.</span>
+      <span className="rs-accessible" id="rs-types">{onOriginal?'Apply needs a PDF or DOCX under 1 MB.':'PDF, DOCX or TXT up to 5 MB. To send employers your original file, use a PDF or DOCX under 1 MB.'} Your resume stays in this tab unless you save it.</span>
       <div className="rs-actions">
         {panel ? <button type="button" disabled={reading} onClick={()=>show(null)}>Cancel</button>
           : !base && !versions.length ? inputActions : <>
@@ -292,7 +292,7 @@ export default function ResumeStart({versions,base,onChange,shared=false,saveWit
         {saveWithProfile && base && <button type="button" disabled={reading} onClick={()=>show('save')}>Save resume text only</button>}
         {base && <button type="button" disabled={reading} onClick={()=>chooseResume(null)}>Clear selection</button>}
       </div>
-      <p>PDF, DOCX or TXT up to 5 MB.{!!versions.length && <> Manage saved versions in <a href="/profile/#resume">Profile</a>.</>}</p>
+      <p>PDF, DOCX or TXT up to 5 MB. To send employers your original file, use a PDF or DOCX under 1 MB.{!!versions.length && <> Manage saved versions in <a href="/profile/#resume">Profile</a>.</>}</p>
     </div>}
     {panel==='paste' && <div className="rs-panel">
       <label>Paste resume text

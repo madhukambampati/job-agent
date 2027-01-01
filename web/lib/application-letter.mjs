@@ -249,13 +249,14 @@ export function makeLetter(title, company, name, result, description = '',tone='
   const greeting=formal ? 'Dear Hiring Committee,' : warm ? 'Hello hiring team,' : 'Dear hiring team,';
   const signoff = name ? (warm ? 'Warm regards,' : formal ? 'Yours sincerely,' : 'Sincerely,')+'\n'+name : '';
 
-  // Open with a concrete achievement when the resume supports one. Keep
+  // Follow with a concrete achievement when the resume supports one. Keep
   // numbers, qualifiers and evidence intact even on unusually long drafts.
   function opening() {
-    const evidence = proofs.length ? asSentence(proofs[0],0)+' ' : '';
-    const intro = evidence+(formal?'I am applying for ':'I’m applying for ')+position;
-    if (result.roleOnly) return sentence(intro)+' I’d like to learn more about '+(context?.question ?? topic)+'.';
-    return sentence(intro) + (context
+    // Say which job this is about first, then give the evidence.
+    const evidence = proofs.length ? ' '+asSentence(proofs[0],0) : '';
+    const intro = sentence((formal?'I am applying for ':'I’m applying for ')+position)+evidence;
+    if (result.roleOnly) return intro+' I’d like to learn more about '+(context?.question ?? topic)+'.';
+    return intro + (context
       ? ' Your posting raised a question for me about ' + context.question + '.'
       : ' Your posting left me curious about ' + topic + '.');
   }
@@ -290,7 +291,7 @@ export function makeLetter(title, company, name, result, description = '',tone='
     // four-word paragraph stranded between two parts of a proposed check.
     if (proofs.length>1 && !profile && words(paragraphs[3])<=18) {
       const lead=asSentence(proofs[0],0);
-      paragraphs[1]=lead+' '+paragraphs[3]+paragraphs[1].slice(lead.length);
+      paragraphs[1]=paragraphs[1].replace(lead,()=>lead+' '+paragraphs[3]);
       paragraphs[3]='';
     }
     const letterText=letter();

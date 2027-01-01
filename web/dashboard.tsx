@@ -138,7 +138,7 @@ export default function Dashboard() {
       <a key={text} href={path}><Icon size={36} aria-hidden="true"/><div>{text}<strong>{value??'—'}</strong></div></a>)}</section>}
     <div id="insights" className="ck-grid ck-highlights">
       <section className="ck-panel">
-        <h2>Top matches {matches?.top?.length ? <a href="/jobs/matches/">View all <ArrowRight size={17}/></a> : null}</h2>
+        <h2>{matches && !matches.strong && matches.top?.length ? 'Closest matches' : 'Top matches'} {matches?.top?.length ? <a href="/jobs/matches/">View all <ArrowRight size={17}/></a> : null}</h2>
         {matches?.top?.map(({job,score})=>{
           const evidence=explain?.explain(job) ?? [];
           const found=evidence.find(item=>item.evidence),gap=evidence.find(item=>!item.evidence);
@@ -154,7 +154,7 @@ export default function Dashboard() {
             <p>Save a default resume to see your strongest matches in {countries.get(country)}. Your resume is checked on this device.</p>
             <a href="/profile/">Add a resume <ArrowRight size={16}/></a>
           </> : matches ? <>
-            {!matches.strong && <p>No jobs currently meet your {threshold}% target.</p>}
+            {!matches.strong && <p>No jobs currently meet your {threshold}% target.{!!matches.top?.length && ' These are the closest.'}</p>}
             {matches.rated} of {matches.total} active jobs in {countries.get(country)} have a match estimate. <a href="/settings/">Adjust {threshold}% target</a>
           </>:'Estimating matches on this device…')}
         </div>

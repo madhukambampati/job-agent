@@ -6,7 +6,7 @@ import {documentBinding} from './lib/reviewed-send.mjs';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {getFeedFile} from './lib/public-feed';
 import {extractResume} from './lib/documents';
-import {prepareApplication,prepareRoleDraft,exportApplicationDocx} from './lib/application.mjs';
+import {prepareApplication,prepareRoleDraft,letterDate,exportApplicationDocx} from './lib/application.mjs';
 import {scoreResume} from './lib/scoring.mjs';
 import {savedAnswers} from './answer-bank';
 import {TailoringChoice,type Tailoring} from './tailoring-choice';
@@ -70,7 +70,7 @@ export default function OwnerReview({job,send,close,again}) {
   const result=React.useMemo(()=>{
     if(!data) return {};
     try {
-      const source={resume:data.source,title:job.title,company:job.company,tailoring:mode,
+      const source={resume:data.source,title:job.title,company:job.company,tailoring:mode,letterDate:letterDate(),
         name:[data.setup.person.givenName,data.setup.person.familyName].join(' ')};
       const draft=description.trim() ? prepareApplication({...source,description}) : prepareRoleDraft(source);
       return {draft,score:description.trim()?scoreResume(data.source,description,job.title).score:null};

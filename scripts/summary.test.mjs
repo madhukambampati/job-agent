@@ -77,8 +77,8 @@ test('overlapping canonical labels count once in generated prose and retain sour
   for (const line of ['Test Automation Framework, SQL','test automation, Test Automation Framework, SQL']) {
     const resume = 'Skills\n'+line+'\nExperience\n- Reviewed SQL queries.';
     const packet = prepareApplication({...target,resume});
-    const labels = packet.resumeText.match(/Relevant skills · [^\n]+/)?.[0];
-    assert.equal(labels,'Relevant skills · Test Automation Framework');
+    const labels = packet.resumeText.match(/Relevant skills include [^\n]+/)?.[0];
+    assert.equal(labels,'Relevant skills include Test Automation Framework.');
     assert.doesNotMatch(packet.letterText,/test automation(?: framework)?,? (?:and )?test automation/i);
     assert.ok(packet.matchedSkills.includes('Test automation'));
     assert.ok(packet.matchedSkills.includes('Test frameworks'));

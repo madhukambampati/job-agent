@@ -49,7 +49,7 @@ function usePostingContact(url='') {
 // The applicant checks and contacts the person. This page never sends a message.
 export function FollowUp({item,save}:{item:Item,save?:(changes:{recruiter:string,followup:string})=>boolean}) {
   const [open,setOpen]=useState(false);
-  return <><button onClick={()=>setOpen(true)}><UserSearch size={15}/> Find hiring manager</button>
+  return <><button onClick={()=>setOpen(true)}><UserSearch size={15}/> Search for hiring manager</button>
     {open&&createPortal(<Sheet item={item} save={save} close={()=>setOpen(false)}/>,document.body)}</>;
 }
 

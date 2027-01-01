@@ -25,9 +25,15 @@ export function reviewAnswers(data) {
   for (const key of ['years','screening']) {
     if (!data[key]) continue;
     if (data[key].length>12000) throw new Error('Shorten the answer bank.');
-    for (const row of data[key].split(/\r?\n/).filter(r=>r.trim())) {
+    for (const [number,row] of data[key].split(/\r?\n/).entries()) {
+      if (!row.trim()) continue;
       const [label,value,...extra] = row.split('|').map(s=>s.trim());
-      if (!label || !value || extra.length || /[\p{Cc}\p{Cf}]/u.test(row)) throw new Error('Use one skill or question and one answer per line, separated by |.');
+      if (!label || !value || extra.length || /[\p{Cc}\p{Cf}]/u.test(row)) {
+        const where = (key==='years' ? 'Years of experience' : 'Screening answers')+', line '+(number+1)+' (“'+row.trim().replace(/[\p{Cc}\p{Cf}]/gu,' ').slice(0,60)+'”)';
+        throw new Error(where+(extra.length ? ' has more than one | sign. Keep a single | between the two parts.'
+          : !row.includes('|') ? ' has no | sign.' : !label || !value ? ' is missing the text before or after the | sign.' : ' has hidden characters. Type it again.')
+          +' Example: '+(key==='years' ? 'Playwright | 4' : 'Notice period | Two weeks'));
+      }
       if (key==='years' && (!/^\d{1,2}(\.\d)?$/.test(value) || Number(value)>80)) throw new Error('Use a number from 0 to 80 for years of experience.');
       const question = key==='years' ? 'How many years of experience do you have with '+label+'?' : label;
       if (question.length>240 || value.length>2000 || seen.size>=25 || seen.has(questionKey(question))) throw new Error('Use up to 25 unique questions of 240 characters and answers of 2,000 characters.');

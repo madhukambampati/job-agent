@@ -1,4 +1,4 @@
-import {progressDetails,validatePack,validateProgress} from './records.mjs';
+import {companyKey,progressDetails,validatePack,validateProgress} from './records.mjs';
 import { directDestination } from '../../extension/direct.mjs';
 import { applyTarget } from '../../cloud/request.mjs';
 import { localDateKey } from './calendar.mjs';
@@ -144,6 +144,36 @@ export const canonicalJobUrl = url => {
 };
 const normalize = text => (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const identity = (title, company, country) => [title, company, country].map(normalize).join('|');
+
+// One job often reaches Tracker twice, once from a job board and once from the
+// employer's own page. Pair an untouched draft with the record that went
+// further. Two drafts, or two places that disagree, may be different jobs.
+const untouched = ['Saved','Interested','Preparing application','Ready for review'];
+const words = text => normalize(text).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function samePlace(a,b) {
+  const [one,two] = [words(a),words(b)];
+  return !one || !two || one.includes(two) || two.includes(one) || one.split(' ')[0]===two.split(' ')[0];
+}
+export function duplicateDrafts(records) {
+  const pairs = [];
+  for (const draft of records) {
+    if (!untouched.includes(draft.status) || draft.date || draft.interview || draft.offer || draft.receipt || draft.pack?.confirmation) continue;
+    const kept = records.filter(item => item!==draft && !untouched.includes(item.status) && words(item.title) &&
+      words(item.title)===words(draft.title) && companyKey(item.company)===companyKey(draft.company) && samePlace(item.country,draft.country));
+    if (kept.length===1) pairs.push({draft,kept:kept[0]});
+  }
+  return pairs;
+}
+// Keep the record that went further, with the draft's notes and any detail it lacks.
+export function mergeDraft(records,draftId,keptId) {
+  const pair = duplicateDrafts(records).find(({draft,kept})=>draft.id===draftId && kept.id===keptId);
+  if (!pair) return null;
+  const {draft,kept} = pair, next = {...kept};
+  for (const field of ['resume','score','source','salary','sponsorship','followup','recruiter','nextAction']) if (!next[field] && draft[field]) next[field]=draft[field];
+  const notes = [kept.notes,draft.notes].filter((note,i,all)=>note?.trim() && all.indexOf(note)===i).join('\n');
+  if (notes.length<=4000) next.notes=notes;
+  return records.filter(item=>item!==draft).map(item=>item===kept ? withTrackerEvent(next,'edited') : item);
+}
 
 // Review and tracking are separate decisions. This shortcut must never
 // infer an employer submission or replace an existing record's status.

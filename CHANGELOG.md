@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.70
+
+- **Open form.** The button is now a normal link, so the employer page opens in a new tab in every browser. The outcome step keeps a link in case it did not.
+- **Resume modes differ.** Honest moves the skill rows and work the job asks for to the top. Aggressive also reorders the summary for the job and names more matching skills. Neither adds a claim. A single leftover skill is no longer added under a written summary.
+- **Cover letters.** The letter starts with your name, contact line and date, then says which job it is for. Addresses printed in a resume or letter are clickable in PDF and Word. A normal bullet is no longer split across pages.
+- **One name.** If your resume shows an initial and your profile has the full name, both documents use the full name.
+- **Application details** now include saved work permit answers to copy yourself and a button that copies the letter text.
+- **Tracker** points out a leftover draft of a job you already applied to and can merge the two.
+- **Matches.** Named test frameworks count as evidence for test frameworks, and risk-based testing is shown next to risk management. When nothing meets your target, you see the closest jobs.
+- Answer errors name the line and show an example. Resume import reads LinkedIn and GitHub links printed on one line. File size limits say what each limit is for.
+
 ## 0.6.69
 
 - **Lists on employer forms.** The desktop extension can now choose your saved country, province, city and answers from lists that open when clicked. It chooses only an option that matches your saved value. Anything else is listed for you to finish.

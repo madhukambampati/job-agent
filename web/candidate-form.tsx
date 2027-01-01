@@ -7,13 +7,14 @@ import './candidate-form.css';
 export type PublicQuestion={label:string,required:boolean,field:string,type:string};
 type Props={
   profile:Record<string,string>, answers:{question:string,value:string}[], questions:PublicQuestion[],
+  manual?:{question:string,value:string}[], letter?:string,
   onProfile:(key:string,value:string)=>void, onAnswer:(i:number,value:string)=>void,
   locked:boolean, portal:string, copy:(value:string)=>void
 };
 const nameParts=['givenName','familyName'];
 type Prompt={label:string,required:boolean,key?:string,index?:number,document?:string};
 
-export default function CandidateForm({profile,answers,questions,onProfile,onAnswer,locked,portal,copy}:Props) {
+export default function CandidateForm({profile,answers,questions,manual:saved=[],letter='',onProfile,onAnswer,locked,portal,copy}:Props) {
   const heading=useId();
   const prompts:Prompt[]=portal==='Greenhouse' ? candidatePrompts(questions,answers) : [];
   // Greenhouse always asks for the two parts. Never guess where a name splits.
@@ -69,6 +70,15 @@ export default function CandidateForm({profile,answers,questions,onProfile,onAns
         {entry(question,value,next=>onAnswer(i,next),false,'answer')}
       </React.Fragment>)}
     </details>}
+    {!!saved.length && <div className="candidate-manual">
+      <strong>Answer these yourself</strong>
+      <p>Saved in your profile. They are never filled in or shared for you. Check that each one is right for this job.</p>
+      {saved.map(({question,value})=><div className="candidate-entry" key={question}>
+        <p><b>{question}</b><br/>{value}</p>
+        <button type="button" title={'Copy '+question} aria-label={'Copy '+question} onClick={()=>copy(value)}><Copy size={16} aria-hidden="true"/></button>
+      </div>)}
+    </div>}
+    {!!letter.trim() && <p><button type="button" onClick={()=>copy(letter)}><Copy size={16} aria-hidden="true"/> Copy cover letter text</button> For forms that ask for the letter in a text box.</p>}
     {!!files.length && <p><strong>Requested documents</strong> · {files.map(q=>q.label+(q.required?' (required)':'')).join(', ')}. Review and download the drafts before attaching or pasting them yourself.</p>}
     {!!manual.length && <div className="candidate-manual">
       <strong>Complete on {portal}</strong>

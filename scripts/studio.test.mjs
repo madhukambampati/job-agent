@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {prepareApplication} from '../web/lib/application.mjs';
+import {prepareApplication, letterDate} from '../web/lib/application.mjs';
 import {studioDraft,studioFilename,reviewClaims} from '../web/lib/studio.mjs';
 
 const input={
@@ -31,7 +31,7 @@ test('letter style changes preserve the supported example and avoid new qualific
   const standard=studioDraft(input,true).draft;
   const warm=studioDraft({...input,tone:'warm'},true).draft;
   const brief=studioDraft({...input,tone:'formal',length:'brief'},true).draft;
-  assert.equal(standard.letterText,prepareApplication(input).letterText);
+  assert.equal(standard.letterText,prepareApplication({...input,letterDate:letterDate()}).letterText);
   assert.match(warm.letterText,/Warm regards,\nTaylor Rivers/);
   assert.match(brief.letterText,/Dear Hiring Committee,/);
   assert.ok(brief.letterText.length<standard.letterText.length);

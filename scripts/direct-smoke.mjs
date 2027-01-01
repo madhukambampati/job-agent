@@ -283,7 +283,7 @@ try {
   assert.ok(await button('Resume DOCX').isDisabled());
   assert.ok(await button('Cover letter DOCX').isDisabled());
   await approval.check();
-  assert.ok(await apply.isEnabled());
+  await dialog.getByRole('link',{name:'Open Lever form'}).waitFor();
   await phone.fill('555-0108');
   assert.ok(!await approval.isChecked());
   assert.ok(await apply.isDisabled());
@@ -357,11 +357,11 @@ try {
   }
   await button('Review first').click();
   await approval.check();
-  assert.ok(await apply.isEnabled());
+  await dialog.getByRole('link',{name:'Open Lever form'}).waitFor();
   assert.deepEqual(await records(),[]);
   assert.equal(visits,0);
   allow=true;
-  const [form]=await Promise.all([context.waitForEvent('page'),apply.click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.getByRole('link',{name:'Open Lever form'}).click()]);
   await form.getByRole('heading',{name:'Controlled employer page'}).waitFor();
   assert.equal(form.url(),employer.applyUrl+'/apply');
   assert.equal(await form.evaluate(()=>document.referrer),'');

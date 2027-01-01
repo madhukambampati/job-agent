@@ -135,7 +135,7 @@ try {
   await employerLink.fill(leverForm+'?utm_source=board');
   await approve.check();
   assert.equal(opened,0);
-  const [form]=await Promise.all([context.waitForEvent('page'),dialog.locator('.apply-dock').getByRole('button',{name:/Open Lever form/}).click()]);
+  const [form]=await Promise.all([context.waitForEvent('page'),dialog.locator('.apply-dock').getByRole('link',{name:/Open Lever form/}).click()]);
   await form.waitForURL(leverForm);
   await form.close();
   assert.equal(opened,1);

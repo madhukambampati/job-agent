@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.70. Fixes from an independent desktop test of the public site.
+
+- **Changed** the employer link, resume modes, letter header, document links and page breaks, application details, Tracker duplicates, match evidence, the closest matches and input messages. See [the changelog](CHANGELOG.md).
+- **Reported by the tester, not checked here** one application sent by hand on a Lever form with a resume from this site. The employer page confirmed it. No automated application is confirmed.
+- **Next** compare the phased build plan with this build.
+
+## 0.6.69
+
 January 1, 2027 UTC · 0.6.69. Lists drawn by employer sites in **Fill this form**.
 
 - **Changed** `scanAny` reads list buttons and comboboxes. `fillAny` opens a list, clicks only an exact option or one unambiguous place, checks that the page shows it and otherwise closes the list. It refuses a button that could send its form.

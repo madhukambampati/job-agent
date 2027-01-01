@@ -118,3 +118,15 @@ test('independent mandates and non-equivalent alternatives retain their own gate
   assert.equal(scoreResume('ELT','Required: ETL and ELT').score,50);
   assert.equal(scoreResume('Java','Distributed systems or Java').breakdown.length,1);
 });
+
+test('named frameworks and risk-based testing are shown as evidence without adding to a posting', () => {
+  const row = (resume,posting) => scoreResume(resume,posting).breakdown[0];
+  const wanted = 'Experience building test frameworks required';
+  assert.match(row('Skills\nRobot Framework, TestNG',wanted).evidence,/Robot Framework/);
+  assert.match(row('Projects\n• Playwright API Test Framework: typed service clients.',wanted).evidence,/API Test Framework/);
+  assert.equal(row('Skills\nlearning JUnit',wanted).evidence,undefined);
+  assert.deepEqual(scoreResume('Skills\nSQL','JUnit required').breakdown.map(item=>item.skill),['JUnit']);
+  const risk = row('• Used risk-based testing to plan releases.','Risk management required');
+  assert.equal(risk.evidence,undefined);
+  assert.deepEqual(risk.related,['Risk-based testing']);
+});

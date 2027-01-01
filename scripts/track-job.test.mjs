@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { trackJob, isTracked, recordReview, recordReportedOutcome, saveReviewMatch,
-  readTimeline, validateTimeline, withTrackerEvent, trackerStatuses } from '../web/lib/track-job.mjs';
+  readTimeline, validateTimeline, withTrackerEvent, trackerStatuses, duplicateDrafts, mergeDraft } from '../web/lib/track-job.mjs';
 import { validatePack } from '../web/lib/records.mjs';
 
 const job = { title:'QA Analyst', company:'Example', location:'Canada', applyUrl:'https://example.test/job' };
@@ -98,4 +98,17 @@ test('review and receipt keep the full 2048-character posting URL, including its
   }
   assert.equal(trackJob({...opening,title:'x'.repeat(401)}),'error');
   assert.equal(storage.size,0);
+});
+
+test('a leftover draft pairs only with one record of the same job that went further', () => {
+  const draft = {id:'a',title:'QA Analyst',company:'Example Inc.',country:'Toronto',status:'Ready for review',notes:'Call Monday',salary:'$90k',date:'',interview:'',offer:'',receipt:''};
+  const kept = {id:'b',title:'QA  Analyst',company:'Example',country:'Toronto, ON',status:'Applied',notes:'',salary:'',date:'2026-12-30',timeline:[]};
+  assert.deepEqual(duplicateDrafts([draft,kept]).map(pair=>[pair.draft.id,pair.kept.id]),[['a','b']]);
+  const merged = mergeDraft([draft,kept],'a','b');
+  assert.equal(merged.length,1);
+  assert.deepEqual([merged[0].id,merged[0].status,merged[0].date,merged[0].notes,merged[0].salary],['b','Applied','2026-12-30','Call Monday','$90k']);
+  for (const other of [{...kept,country:'Vancouver'},{...kept,title:'Senior QA Analyst'},{...kept,company:'Other'},{...kept,status:'Saved'}])
+    assert.deepEqual(duplicateDrafts([draft,other]),[]);
+  assert.deepEqual(duplicateDrafts([draft,kept,{...kept,id:'c'}]),[]);
+  assert.equal(mergeDraft([draft,kept],'a','missing'),null);
 });

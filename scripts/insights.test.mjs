@@ -73,3 +73,11 @@ test('up next shows only upcoming scheduled interviews and open follow-ups on va
     ['2026-12-15','Follow-up'],['2027-01-01','Interview'],
   ]);
 });
+
+test('with nothing at the target, the closest jobs are kept and not counted as strong',()=>{
+  const job={id:'a',title:'Analyst',skills:['SQL','Python'],description:'Required: SQL and Python.',posted:now.toISOString(),verified:now.toISOString()};
+  const report=opportunities([job],'Skills\nSQL',100,now,true);
+  assert.equal(report.strong,0);
+  assert.equal(report.top.length,1);
+  assert.ok(report.top[0].score<100);
+});

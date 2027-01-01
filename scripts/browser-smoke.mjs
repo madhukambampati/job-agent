@@ -279,7 +279,7 @@ try {
     const launch=application.getByRole('button',{name:portal==='Workday'?'Open Workday posting':'Open '+portal+' form',exact:true});
     assert.ok(await launch.isDisabled());
     await application.getByRole('checkbox').check();
-    assert.ok(await launch.isEnabled());
+    await application.getByRole('link',{name:portal==='Workday'?'Open Workday posting':'Open '+portal+' form',exact:true}).waitFor();
   }
   await application.locator('.form-help summary').first().click();
   const share = application.getByRole('button',{name:'Share with extension'});

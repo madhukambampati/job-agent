@@ -71,3 +71,47 @@ test('mode-specific reports, role relevance and the local example selector respe
   const sparse = prepareRoleDraft({...input,title:'Assistant',tailoring:'aggressive'});
   assert.equal(sparse.resumeText,input.resume);
 });
+
+const long = ['Taylor Example','taylor@example.test | 555-010-0199','Professional Summary',
+  'QA engineer with 6 years of experience testing web platforms and the services behind them. Builds browser checks in TypeScript with Playwright and runs them for every release. Validates event pipelines across Kafka and SQL for reporting teams that depend on them.',
+  'Technical Skills','• Languages: TypeScript, SQL, Python','• Messaging: Kafka, RabbitMQ','• Platform: Docker, Kubernetes, Jenkins',
+  'Experience','Sample A | 2023 - Present','• Built 42 API tests with Playwright.','• Validated Kafka events for the reporting platform.'].join('\n');
+
+test('Off, Honest and Aggressive differ on a resume with a long summary and invent nothing', () => {
+  const job = {resume:long,title:'QA Engineer',company:'Example Labs',description:'Required: Kafka, SQL, Kubernetes, Docker, Jenkins, Python.'};
+  const [off,honest,aggressive] = ['off','honest','aggressive'].map(tailoring=>prepareApplication({...job,tailoring}).resumeText);
+  assert.equal(off,long);
+  assert.equal(new Set([off,honest,aggressive]).size,3);
+  assert.ok(honest.indexOf('Platform: Docker') < honest.indexOf('Languages:'));
+  assert.ok(aggressive.indexOf('Validates event pipelines') < aggressive.indexOf('Builds browser checks'));
+  assert.ok(honest.indexOf('Builds browser checks') < honest.indexOf('Validates event pipelines'));
+  const known = new Set(long.toLowerCase().match(/[\p{L}\d]+/gu));
+  for (const text of [honest,aggressive]) {
+    const added = text.toLowerCase().match(/[\p{L}\d]+/gu).filter(word=>!known.has(word));
+    assert.deepEqual(added.filter(word=>!['selected','work','includes','relevant','skills','include','building','validating','spans'].includes(word)),[]);
+  }
+});
+
+test('one leftover skill is never added after a written summary', () => {
+  for (const tailoring of ['honest','aggressive']) {
+    const draft = prepareApplication({resume:long,title:'QA Engineer',company:'Example Labs',description:'Kafka, SQL and RabbitMQ required.',tailoring});
+    assert.doesNotMatch(draft.resumeText,/Relevant skills/);
+  }
+});
+
+test('the dated letter header uses only the resume name and contact line', () => {
+  const draft = prepareApplication({...input,letterDate:'January 1, 2027'});
+  assert.ok(draft.letterText.startsWith('Taylor Example\ntaylor@example.test\n\nJanuary 1, 2027\n\nDear hiring team,\n\nI’m applying for the Software Engineer in Test position at Example Labs.'));
+  assert.ok(prepareApplication(input).letterText.startsWith('Dear hiring team,'));
+});
+
+test('an initial in the resume header becomes the full name from the profile, never a different name', () => {
+  const resume = long.replace('Taylor Example','Taylor E');
+  const first = (name,tailoring) => prepareApplication({...input,resume,name,tailoring}).resumeText.split('\n')[0];
+  assert.equal(first('Taylor Example','honest'),'Taylor Example');
+  assert.equal(first('Taylor Example','off'),'Taylor E');
+  assert.equal(first('Taylor Smith','honest'),'Taylor E');
+  assert.equal(first('Jordan Example','aggressive'),'Taylor E');
+  const draft = prepareApplication({...input,resume,name:'Taylor Example'});
+  assert.ok(draft.changeEvidence.some(row=>row.change.includes('full name') && row.line===1 && row.evidence==='Taylor E'));
+});

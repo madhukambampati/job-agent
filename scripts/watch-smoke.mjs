@@ -241,7 +241,7 @@ try {
   assert.deepEqual(failures,[]);
 
   allowed = true;
-  const [tab] = await Promise.all([context.waitForEvent('page'),launch.click()]);
+  const [tab] = await Promise.all([context.waitForEvent('page'),dialog.getByRole('link',{name:'Open Greenhouse form'}).click()]);
   await tab.getByRole('heading',{name:'Controlled application page'}).waitFor();
   await tab.close();
   allowed = false;

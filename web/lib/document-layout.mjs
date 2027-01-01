@@ -14,6 +14,8 @@ export function documentLayout(text, kind = 'resume') {
   const letter = kind === 'letter';
   const blocks = letter ? [{lines:source.split('\n')}] : splitResume(source);
   const rows = [];
+  // Lines above "Dear …" are the applicant's own header on the letter.
+  const greeting = letter ? blocks[0].lines.findIndex(line => /^(?:dear|hello)\s/i.test(line.trim())) : -1;
   let gap = false;
   for (const block of blocks) {
     for (const [index, line] of block.lines.entries()) {
@@ -22,7 +24,8 @@ export function documentLayout(text, kind = 'resume') {
       let type = 'body';
       if (bullet.test(value)) type = 'bullet';
       else if (letter) {
-        if (/^dear\s/i.test(value) && value.length <= 100) type = 'salutation';
+        if (index < greeting && index < 2) type = contact.test(value) ? 'contact' : index ? 'body' : 'name';
+        else if (/^(?:dear|hello)\s/i.test(value) && value.length <= 100) type = 'salutation';
         else if (/^(?:sincerely|yours (?:sincerely|faithfully)|(?:best |kind |warm )?regards|best wishes|respectfully),?$/i.test(value)) type = 'signoff';
       } else if ((block !== blocks[0] && index === 0) || extraSection.test(value)) {
         type = 'heading';
@@ -39,6 +42,19 @@ export function documentLayout(text, kind = 'resume') {
     }
   }
   return rows;
+}
+
+// Addresses the applicant already wrote become clickable. Anything else,
+// including a bare word such as "LinkedIn", stays plain text.
+export function textLinks(text) {
+  const links = [];
+  const pattern = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:https?:\/\/|www\.)[^\s|<>()]+|\b(?:[a-z]{2,3}\.)?(?:linkedin|github)\.com\/[^\s|<>()]+|\b[a-z\d-]+\.github\.io\b[^\s|<>()]*/giu;
+  for (const hit of text.matchAll(pattern)) {
+    const value = hit[0].replace(/[.,;:!?'"’”]+$/u,'');
+    const url = /^https?:/i.test(value) ? value : value.includes('@') && !value.includes('/') ? 'mailto:' + value : 'https://' + value;
+    if (URL.canParse(url)) links.push({start:hit.index,end:hit.index+value.length,text:value,url});
+  }
+  return links;
 }
 
 // Measurements are in points on US Letter. Word stores type in half-points,
@@ -82,9 +98,10 @@ function exportLayout(text, kind, template) {
     salutation:{ bold:true, color:theme.title },
   };
   const rows = documentLayout(text, kind).map(({type,text,gap}, index, all) => ({
-    type, text, ...styles[type],
+    type, text, ...styles[type], links:['contact','bullet','body'].includes(type) ? textLinks(text) : [],
     keepNext:index < all.length - 1 && ['name','heading','subheading','salutation','signoff'].includes(type),
-    keepLines:text.length <= 180,
+    // Keep a normal bullet whole instead of splitting it across two pages.
+    keepLines:text.length <= (type === 'bullet' ? 480 : 180),
     indent:type === 'bullet' ? 13 : 0,
     before:!index ? 0 : type === 'heading' ? theme.section
       : gap ? (kind === 'letter' ? theme.section : theme.section * 0.55) : type === 'subheading' ? 4 : 0,
@@ -100,7 +117,19 @@ export async function renderApplicationDocx(text, kind = 'resume', template = 'c
   // Word multiplies the font's own line height (1.15 for Arial). Letters keep
   // their open spacing. Resumes match the measured PDF layout.
   const line = Math.round((kind === 'resume' ? leading / 1.15 : leading) * 240);
-  const { BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const { BorderStyle, Document, ExternalHyperlink, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const runs = row => {
+    const run = text => new TextRun({ text, size:row.size ? row.size * 2 : undefined, bold:row.bold, color:row.color });
+    const parts = [];
+    let end = 0;
+    for (const link of row.links) {
+      if (link.start > end) parts.push(run(row.text.slice(end, link.start)));
+      parts.push(new ExternalHyperlink({ link:link.url, children:[run(link.text)] }));
+      end = link.end;
+    }
+    if (end < row.text.length) parts.push(run(row.text.slice(end)));
+    return parts;
+  };
   const children = rows.map(row => new Paragraph({
     heading:row.type === 'heading' ? HeadingLevel.HEADING_1 : row.type === 'subheading' ? HeadingLevel.HEADING_2 : undefined,
     keepNext:row.keepNext, keepLines:row.keepLines, widowControl:true,
@@ -108,7 +137,7 @@ export async function renderApplicationDocx(text, kind = 'resume', template = 'c
     // Keep literal markers in w:t so plain-text parsers retain each list item.
     indent:row.indent ? { left:row.indent * 20, hanging:row.indent * 20 } : undefined,
     spacing:{ before:Math.round(row.before * spacing * 20), after:Math.round(row.after * spacing * 20), line },
-    children:[new TextRun({ text:row.text, size:row.size ? row.size * 2 : undefined, bold:row.bold, color:row.color })],
+    children:runs(row),
   }));
   const run = { font:'Arial', color, size:size * 2 };
   const edge = Math.round(margin * 20);

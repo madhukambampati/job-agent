@@ -105,3 +105,10 @@ test('local matching failures do not trigger public feed retries',async()=>{
     ()=>assert.fail('must not retry'),async()=>{}),/matching in this browser/);
   assert.equal(reads,1);
 });
+
+test('an answer that cannot be read is named by line with a working example',()=>{
+  const fail=data=>{try{reviewAnswers(data);}catch(error){return error.message;}};
+  assert.equal(fail({screening:'Notice period | Two weeks\n\nTravel yes'}),'Screening answers, line 3 (“Travel yes”) has no | sign. Example: Notice period | Two weeks');
+  assert.match(fail({years:'SQL | 4 | 5'}),/^Years of experience, line 1 .*more than one \| sign/);
+  assert.match(fail({years:'SQL |'}),/missing the text before or after/);
+});
