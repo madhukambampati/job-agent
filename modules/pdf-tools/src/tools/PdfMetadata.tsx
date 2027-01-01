@@ -10,22 +10,22 @@ export default function PdfMetadata() {
   const it = list.ready[0];
   const [meta, setMeta] = useState<Meta | null>(null);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const { results, error, beginExport, setInputError } = usePdfResults([list.items]);
 
   useEffect(() => {
     setMeta(null);
     if (!it?.bytes) return;
     let live = true;
-    openPdf(it.bytes, it.password).then((d) => live && setMeta(readMetadata(d)), (e) => live && setError(errorText(e)));
+    openPdf(it.bytes, it.password).then((d) => live && setMeta(readMetadata(d)), (e) => live && setInputError(errorText(e)));
     return () => {
       live = false;
     };
-  }, [it?.id, it?.bytes, it?.password, setError]);
+  }, [it?.id, it?.bytes, it?.password, setInputError]);
 
   const strip = async () => {
     if (!it?.bytes) return;
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const doc = await openPdf(it.bytes, it.password);

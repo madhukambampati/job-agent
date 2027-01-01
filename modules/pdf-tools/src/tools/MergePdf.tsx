@@ -10,14 +10,14 @@ export default function MergePdf() {
   const tx = useToolText();
   const list = usePdfList(true);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const { results, error, beginExport } = usePdfResults([list.items]);
   const [progress, setProgress] = useState(0);
   const waiting = list.items.some((i) => i.status === "loading" || i.status === "needs-password");
   const pages = list.ready.reduce((n, i) => n + (i.pages ?? 0), 0);
 
   const merge = async () => {
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     setProgress(0);
     try {

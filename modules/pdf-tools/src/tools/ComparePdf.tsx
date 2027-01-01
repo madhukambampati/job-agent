@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, inputClass } from "@platform/ui";
 import { renderPage } from "../browser/pdfjs";
@@ -81,6 +82,8 @@ function Comparison({ pair }: { pair: Pair }) {
   useEffect(() => () => { runId.current++; }, []);
   const run = async (target?: number) => {
     const id = ++runId.current;
+    // Preview navigation renders single pages from an existing comparison.
+    const operation = target === undefined ? beginToolOperation() : null;
     setError("");
     try {
       if (target !== undefined) {
@@ -100,9 +103,11 @@ function Comparison({ pair }: { pair: Pair }) {
           }
         }
         setSummary(kinds); setPreview(first!); setIndex(selected);
+        if (first && kinds.length === total) operation?.success();
+        else operation?.failure();
       }
     } catch (e) {
-      if (id === runId.current) setError(errorText(e));
+      if (id === runId.current) { operation?.failure(); setError(errorText(e)); }
     } finally {
       if (id === runId.current) setBusy("");
     }

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useState } from "react";
 import { Button, OutputFile, SendTo, inputClass } from "@platform/ui";
 import { initial, makeCalendar, repeatedTimes } from "./calendar";
@@ -14,11 +15,15 @@ export default function CalendarEvent() {
     setError(""); setResult(null); setData(next);
   };
   const create = () => {
+    const operation = beginToolOperation();
     try {
       const ics = makeCalendar(data, crypto.randomUUID() + "@toolkit");
-      setResult(new File([ics], "event.ics", { type: "text/calendar;charset=utf-8" }));
+      const file = new File([ics], "event.ics", { type: "text/calendar;charset=utf-8" });
+      setResult(file);
+      if (file.size && ics.endsWith("END:VEVENT\r\nEND:VCALENDAR\r\n")) operation.success();
+      else operation.failure();
       setError("");
-    } catch (e) { setResult(null); setError((e as Error).message); }
+    } catch (e) { operation.failure(); setResult(null); setError((e as Error).message); }
   };
   const occurrence = (side: "start" | "end") => {
     if (data.allDay || data.zone !== "local") return null;

@@ -18,7 +18,7 @@ export default function FillPdf() {
 function Form({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const [fields, setFields] = useState<FormField[] | null>(null), [failed, setFailed] = useState("");
   const [values, setValues] = useState<ReadonlyMap<string, FormValue>>(new Map()), [flatten, setFlatten] = useState(false), [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([values, flatten]);
+  const { results, error, beginExport } = usePdfResults([values, flatten]);
   const [shown, setShown] = usePdfOutput<Blob | null>([values, flatten], null);
   useEffect(() => { let live = true; openPdf(item.bytes!, item.password).then(readForm).then(f => { if (live) setFields(f); }, e => { if (live) setFailed(errorText(e)); }); return () => { live = false; }; }, [item]);
   if (failed) return <p role="alert" className="text-sm font-medium text-destructive">{failed}</p>;
@@ -28,7 +28,8 @@ function Form({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const set = (name: string, v: FormValue) => setValues(m => new Map(m).set(name, v));
   const missing = usable.filter(f => { const v = values.get(f.name) ?? f.value; return f.required && (Array.isArray(v) ? !v.length : !v); });
   const run = async () => {
-    setBusy(true); setError(null);
+    setBusy(true);
+    const { setResults, setError } = beginExport();
     try {
       const doc = await openPdf(item.bytes!, item.password); await fillForm(doc, new Map(values), flatten);
       const blob = pdfBlob(await savePdf(doc));

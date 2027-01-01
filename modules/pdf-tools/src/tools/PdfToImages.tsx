@@ -13,7 +13,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
   const [dpi, setDpi] = useState(150);
   const [pages, setPages] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const { results, setResults, error, setError } = usePdfResults([list.items, format, dpi, pages]);
+  const { results, error, beginExport } = usePdfResults([list.items, format, dpi, pages]);
 
   const parsed = it?.pages && pages.trim() ? parseRanges(pages, it.pages) : null;
   const pageError = parsed && !parsed.ok ? parsed.error : undefined;
@@ -21,7 +21,7 @@ export default function PdfToImages({ defaultFormat = "image/jpeg" }: { defaultF
 
   const run = async () => {
     if (!it?.view) return;
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     const out: PdfResult[] = [];
     try {

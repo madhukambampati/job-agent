@@ -14,7 +14,7 @@ const listed = (pages: number[]) => `page${pages.length === 1 ? "" : "s"} ${page
 export default function BlankPages() {
   const list = usePdfList(false), it = list.ready[0];
   const [judged, setJudged] = useState<Judged[]>([]), [chosen, setChosen] = useState<ReadonlySet<number>>(new Set()), [asking, setAsking] = useState(false), [busy, setBusy] = useState(""), [failed, setFailed] = useState("");
-  const { results, setResults, error, setError } = usePdfResults([list.items, chosen]);
+  const { results, error, beginExport } = usePdfResults([list.items, chosen]);
   const question = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     setJudged([]); setChosen(new Set()); setAsking(false); setFailed(""); setBusy("");
@@ -35,7 +35,8 @@ export default function BlankPages() {
   const blank = of("blank"), unsure = of("unsure"), kept = of("keep"), going = [...chosen].sort((a, b) => a - b), all = going.length === judged.length;
   const tick = (i: number, on: boolean) => { setAsking(false); setChosen(s => { const n = new Set(s); if (on) n.add(i); else n.delete(i); return n; }); };
   const run = async () => {
-    setAsking(false); setBusy("Saving…"); setError(null);
+    setAsking(false); setBusy("Saving…");
+    const { setResults, setError } = beginExport();
     try { const doc = await openPdf(it!.bytes!, it!.password), out = await pickPages(doc, deleteOrder(doc.getPageCount(), new Set(going)).map(index => ({ index }))); setResults([{ name: outName(it!.file.name, "-no-blanks"), blob: pdfBlob(await savePdf(out)), note: `${pagesText(out.getPageCount())} kept` }]); }
     catch (e) { setError(errorText(e)); }
     setBusy("");

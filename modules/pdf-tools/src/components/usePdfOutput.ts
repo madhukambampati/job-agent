@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { useCallback, useEffect, useState } from "react";
 import type { PdfResult } from "./pdf-list";
 
 /**
@@ -20,7 +21,22 @@ export function usePdfOutput<T>(inputs: readonly unknown[], empty: T) {
 }
 
 export function usePdfResults(inputs: readonly unknown[]) {
-  const [results, setResults] = usePdfOutput<PdfResult[]>(inputs, []);
-  const [error, setError] = usePdfOutput<string | null>(inputs, null);
-  return { results, setResults, error, setError };
+  const [results, publish] = usePdfOutput<PdfResult[]>(inputs, []);
+  const [issue, setIssue] = usePdfOutput<{ message: string; operation?: ReturnType<typeof beginToolOperation> } | null>(inputs, null);
+  const setInputError = useCallback((message: string | null) => setIssue(message ? { message } : null), [setIssue]);
+  const clearResults = () => publish([]);
+  // Capture consent, connectivity and the current visit before starting work.
+  // These setters belong to that attempt, even if another starts before it
+  // resolves. Only the accepted result or error may settle its one-shot token.
+  const beginExport = () => {
+    const operation = beginToolOperation();
+    setIssue(null);
+    return {
+      operation,
+      setResults: (files: PdfResult[]) => publish(files.map((file, i) => i ? file : { ...file, operation })),
+      setError: (message: string | null) => setIssue(message ? { message, operation } : null),
+    };
+  };
+  useEffect(() => { issue?.operation?.failure(); }, [issue]);
+  return { results, error: issue?.message ?? null, beginExport, clearResults, setInputError };
 }

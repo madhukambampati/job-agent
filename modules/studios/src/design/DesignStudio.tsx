@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText, focusResult, SendTo, OutputFile } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, downloadFile, inputClass, readTextFile, requestOfflineStartup, useHandoff } from "@platform/ui";
@@ -246,14 +247,16 @@ export default function DesignStudio() {
   };
 
   const doExport = async () => {
+    const operation = beginToolOperation();
     setBusy(true); setExported(null); setMsg("Preparing your file…");
     try {
       const pages = whichPages === "all" ? doc.pages.map((_, i) => i) : [pg];
       const r = await exportDesign(doc, pages, format, scale, transparent);
-      downloadFile(r.name, r.blob, r.blob.type);
+      downloadFile(r.name, r.blob, r.blob.type, operation.download);
+      if (r.blob.size) operation.success();
       setExported(new File([r.blob], r.name, { type: r.blob.type }));
       setMsg("Export ready.");
-    } catch (e) { setMsg(studioErrorNote(e, "The export failed.")); }
+    } catch (e) { operation.failure(); setMsg(studioErrorNote(e, "The export failed.")); }
     setBusy(false);
   };
 

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, inputClass, usePreference } from "@platform/ui";
 import { CalcError, evaluate, FUNCTIONS, formatResult, type AngleMode } from "./engine";
@@ -102,6 +103,7 @@ export default function Calculator() {
 
   function equals() {
     if (!expr.trim()) return;
+    const operation = beginToolOperation();
     try {
       const value = evaluate(expr, { angle, ans });
       const result = formatResult(value);
@@ -110,7 +112,10 @@ export default function Calculator() {
       setError(null);
       setJustEvaluated(true);
       focusAt(result.length);
+      if (Number.isFinite(value)) operation.success();
+      else operation.failure();
     } catch (e) {
+      operation.failure();
       setError(e instanceof CalcError ? e.message : "Something went wrong evaluating this expression.");
     }
   }

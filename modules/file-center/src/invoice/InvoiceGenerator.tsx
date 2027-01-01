@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { displayInvoiceNumber } from "./numbers";
 import { LocaleNumberField } from "@platform/ui/locale-number";
@@ -89,15 +90,21 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
     if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
     // Prepare offline use while the PDF is being generated. A cold registration
     // left until after export can be interrupted when opening the saved file.
+    const operation = beginToolOperation();
     requestOfflineStartup();
     setPdfBusy(true); setPdfResult(null); setMessage({ text: tx("Preparing your PDF on this device…") });
     try {
       const { invoicePdf } = await import("./pdf");
       const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: tx("Prepared {pages} PDF pages…", { pages: page }) }), tx, kind && tx(NOTICE), selectable);
       const name = `${fileBase.slice(0, 120)}${selectable || kind ? "" : "-picture"}.pdf`;
-      setPdfResult({ ...r, name, selectable }); downloadFile(name, r.blob, r.blob.type);
+      setPdfResult({ ...r, name, selectable }); downloadFile(name, r.blob, r.blob.type, operation.download);
+      if (r.pages > 0 && r.blob.size) operation.success();
+      else operation.failure();
       setMessage({ text: tx("PDF ready: {pages} pages. Review the saved file before sending it.", { pages: r.pages }) });
-    } catch (e) { setMessage({ text: e instanceof Error ? e.message : tx("The PDF could not be created. Try Print / Save as PDF."), error: true }); }
+    } catch (e) {
+      operation.failure();
+      setMessage({ text: e instanceof Error ? e.message : tx("The PDF could not be created. Try Print / Save as PDF."), error: true });
+    }
     setPdfBusy(false);
   }
 

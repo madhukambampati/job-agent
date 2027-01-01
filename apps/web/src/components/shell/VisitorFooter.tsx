@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { analyticsOptedOut, watchAnalyticsChoice } from "@/lib/analytics-choice";
 import { VisitorCount, type Counts } from "./VisitorCount";
 
 export function VisitorFooter() {
@@ -31,9 +32,7 @@ export function VisitorFooter() {
       if (stopped || document.hidden || !navigator.onLine) return pause();
       if (request || (leaving && !leaving.defaultPrevented)) return;
       const now = performance.now();
-      const readOnly = navigator.webdriver || navigator.doNotTrack === "1" ||
-        (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl ||
-        now - lastVisit < 120_000;
+      const readOnly = navigator.webdriver || analyticsOptedOut() || now - lastVisit < 120_000;
       // Scrolling to a download button can bring the footer into view for
       // just one frame. Measure dwell from entry, not from page startup.
       // Offscreen, let a file selection or edit settle. Never starve the
@@ -76,6 +75,11 @@ export function VisitorFooter() {
         }
       }
     };
+    const stopWatching = watchAnalyticsChoice(() => {
+      // New visits read the current preference. Cancel a pending request on
+      // revocation too, though an already recorded visit cannot be withdrawn.
+      if (request && analyticsOptedOut()) request.abort();
+    });
     // A pending timer rechecks this timestamp without inspecting any input.
     const activity = () => { lastInput = performance.now(); };
     const resume = () => {
@@ -101,6 +105,7 @@ export function VisitorFooter() {
     window.addEventListener("pageshow", resume);
     return () => {
       stopped = true;
+      stopWatching();
       observer?.disconnect();
       clearTimeout(timer);
       request?.abort();

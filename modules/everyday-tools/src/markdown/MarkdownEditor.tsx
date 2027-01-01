@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button, downloadFile, printElement, readTextFile, useRememberedDraft, usePreference } from "@platform/ui";
 import {
@@ -92,6 +93,17 @@ export default function MarkdownEditor() {
     });
   }
 
+  function exportHtml() {
+    const operation = beginToolOperation();
+    const output = standaloneHtml(firstHeading(text) ?? "Document", text, document.documentElement.lang || "en");
+    downloadFile(`${name}.html`, output, "text/html;charset=utf-8");
+    // Explicit conversion only. Ignore the demo, empty documents and live typing.
+    if (operation.active && text !== STARTER && text.trim() && output.endsWith("</html>\n")) {
+      const body = output.slice(output.indexOf("<body>") + 6, output.lastIndexOf("</body>"));
+      if (body.trim()) operation.success();
+    }
+  }
+
   function flash(msg: string) {
     setMessage(msg);
     setTimeout(() => setMessage(null), 2500);
@@ -132,7 +144,7 @@ export default function MarkdownEditor() {
         }} />
         <Button onClick={() => fileInput.current?.click()}>Open file</Button>
         <Button onClick={() => { downloadFile(`${name}.md`, text, "text/markdown;charset=utf-8"); setDirty(false); }}>Save .md</Button>
-        <Button onClick={() => downloadFile(`${name}.html`, standaloneHtml(firstHeading(text) ?? "Document", text, document.documentElement.lang || "en"), "text/html;charset=utf-8")}>Export HTML</Button>
+        <Button onClick={exportHtml}>Export HTML</Button>
         <Button onClick={async () => {
           try { await navigator.clipboard.writeText(html); flash("HTML copied"); } catch { flash("Your browser blocked clipboard access."); }
         }}>Copy HTML</Button>

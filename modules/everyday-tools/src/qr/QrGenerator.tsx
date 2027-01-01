@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Field, OutputFile, SendTo, focusResult, inputClass, useToolText } from "@platform/ui";
+import { beginToolOperation } from "@platform/core";
 import { matrix, maxBytes, vector } from "./engine";
 
 /** `value` comes from a form given as `children`; without it the person types the text. */
@@ -9,6 +10,8 @@ export default function QrGenerator({ value, file = "qr-code", check, children }
   const [result, setResult] = useState<{ png: File; svg: Blob; size: number }>();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const revision = useRef(0);
+  useLayoutEffect(() => { revision.current++; }, [text]);
   useEffect(() => { setResult(undefined); setError(false); }, [value]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -17,6 +20,7 @@ export default function QrGenerator({ value, file = "qr-code", check, children }
   useEffect(() => { if (result) focusResult(heading.current); }, [result]);
 
   async function create() {
+    const operation = beginToolOperation(), version = revision.current;
     setBusy(true);
     setError(false);
     try {
@@ -32,8 +36,16 @@ export default function QrGenerator({ value, file = "qr-code", check, children }
       const blob = await new Promise<Blob | null>(done => el.toBlob(done, "image/png"));
       if (!blob?.size || blob.type !== "image/png") throw new Error();
       const png = new File([blob], `${file}.png`, { type: blob.type });
-      setResult({ png, size: el.width, svg: new Blob([vector(rows)], { type: "image/svg+xml" }) });
-    } catch { setError(true); }
+      const svg = new Blob([vector(rows)], { type: "image/svg+xml" });
+      setResult({ png, size: el.width, svg });
+      if (version === revision.current) {
+        if (svg.size > 0) operation.success();
+        else operation.failure();
+      }
+    } catch {
+      if (version === revision.current) operation.failure();
+      setError(true);
+    }
     finally { setBusy(false); }
   }
 

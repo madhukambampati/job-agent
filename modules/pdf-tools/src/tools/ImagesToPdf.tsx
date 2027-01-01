@@ -29,7 +29,7 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
   const [items, setItems] = useState<Item[]>([]);
   const [opts, setOpts] = useState<ImagesToPdfOptions>({ pageSize: "a4", orientation: "auto", margin: 28 });
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([items, opts]);
+  const { results, error, beginExport } = usePdfResults([items, opts]);
 
   const add = (files: File[]) => {
     const fresh = files.slice(0, Math.max(0, MAX_IMAGES - items.length)).map((file) => ({ id: ++ids, file }));
@@ -57,8 +57,8 @@ export default function ImagesToPdf({ intro }: { intro?: string }) {
 
   const make = async () => {
     setBusy(true);
+    const { setResults, setError } = beginExport();
     setResults([]);
-    setError(null);
     try {
       let converted = 0;
       const imgs: PdfImage[] = [];

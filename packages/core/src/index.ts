@@ -284,3 +284,5 @@ export * from "./handoff";
 export * from "./usage";
 export * from "./compression";
 export * from "./release";
+export { analyticsEvents, beginToolOperation, createUsage, setUsage, trackCoffeeClick, trackDownload, type AnalyticsEvent, type AnalyticsTool } from "./analytics";
+export { umamiUsage } from "./umami";

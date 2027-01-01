@@ -12,6 +12,7 @@ import { routeTree } from "./routeTree.gen";
 import { initialLocale, LocaleProvider } from "@platform/i18n/react";
 import { loadLocale, tNow } from "./i18n";
 import { initWorkspaceStorage } from "./lib/workspace-storage";
+import { observeResolvedPages } from "./lib/analytics";
 import { listenForInstall } from "./lib/install";
 import { registerOffline } from "./lib/offline";
 import { AppErrorBoundary, NotFound, RouteError, RoutePending } from "@/components/route-error";
@@ -89,7 +90,10 @@ if (mountable) {
     departure = undefined;
     window.addEventListener("beforeunload", noteDeparture);
   });
+  const measure = observeResolvedPages();
   router.subscribe("onResolved", () => {
+    // An unmatched route, loading state or error boundary is not a tool open.
+    measure?.(router.state.matches.every(m => !m._notFound && m.status === "success") ? router.state.location.pathname : "");
     window.removeEventListener("beforeunload", noteDeparture);
     departure = undefined;
   });

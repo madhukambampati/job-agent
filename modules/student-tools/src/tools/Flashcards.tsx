@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, downloadFile, inputClass, readTextFile, useOfflineEditor, useRememberedFields } from "@platform/ui";
 import { BOX_DAYS, cardsToTsv, dueCards, parseCards, review, type Card } from "../engine";
 import { cardStorage } from "../card-storage";
@@ -13,6 +14,14 @@ export default function Flashcards() {
   const { data: { cards }, remember, setRemember, edit, warning } = useRememberedFields({
     records: cardStorage(), flag: "student.cards.remember", keys: { cards: "student.cards" }, initial: { cards: [] as Card[] },
   });
+  // Verify the last new card reached the rendered deck. These temporary local
+  // IDs never cross the analytics boundary. Edits, flips and reviews are ignored.
+  const additions = useRef(new Map<string, ReturnType<typeof beginToolOperation>>());
+  useLayoutEffect(() => {
+    if (!additions.current.size) return;
+    for (const card of cards) additions.current.get(card.id)?.success();
+    additions.current.clear();
+  }, [cards]);
   const setCards = (change: (latest: Card[]) => Card[]) => edit(p => ({ cards: change(p.cards) }));
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
@@ -51,6 +60,8 @@ export default function Flashcards() {
       setNotice("Card updated.");
     } else {
       const card = { id: newId(), front: front.trim(), back: back.trim(), box: 0, due: 0 };
+      const operation = beginToolOperation();
+      if (operation.active) additions.current.set(card.id, operation);
       setCards(latest => [...latest, card]);
     }
     setFront(""); setBack(""); setEditing(null);
@@ -61,12 +72,16 @@ export default function Flashcards() {
     frontRef.current?.scrollIntoView({ block: "center" });
   };
   const cancelEdit = () => { setEditing(null); setFront(""); setBack(""); };
-  const importText = (text: string) => {
+  const importText = (text: string, operation = beginToolOperation()) => {
     const r = parseCards(text, newId);
     if (cards.length + r.cards.length > 5000) {
+      operation.failure();
       setNotice("Import would exceed the 5,000 card limit. Nothing was added.");
       return;
     }
+    const last = r.cards.at(-1);
+    if (!last) operation.failure();
+    else if (operation.active && !r.bad.length) additions.current.set(last.id, operation);
     setCards(latest => [...latest, ...r.cards].slice(0, 5000));
     setClock(Date.now());
     setNotice(`Added ${r.cards.length} card${r.cards.length === 1 ? "" : "s"}.${r.bad.length ? ` Skipped line${r.bad.length === 1 ? "" : "s"} ${r.bad.slice(0, 10).join(", ")}${r.bad.length > 10 ? "…" : ""} (check the question, answer and any review schedule).` : ""}`);
@@ -121,7 +136,11 @@ export default function Flashcards() {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => { importText(paste); setPaste(""); }} disabled={!paste.trim()}>Add pasted cards</Button>
           <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted">Import file (.txt, .csv, .tsv)
-            <input type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { importText(await readTextFile(f, 2_000_000)); } catch (err) { setNotice(err instanceof Error ? err.message : "That file couldn't be read."); } }} />
+            <input type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+              const operation = beginToolOperation();
+              try { importText(await readTextFile(f, 2_000_000), operation); }
+              catch (err) { operation.failure(); setNotice(err instanceof Error ? err.message : "That file couldn't be read."); }
+             }} />
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">

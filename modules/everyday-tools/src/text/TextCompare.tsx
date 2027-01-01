@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useState } from "react";
 import { Button, inputClass } from "@platform/ui";
 import { diffLines, type DiffOp } from "./engine";
@@ -9,7 +10,19 @@ export default function TextCompare() {
   const [opts, setOpts] = useState({ ignoreCase: false, ignoreSpace: false });
   const [res, setRes] = useState<DiffOp[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = () => { setError(null); try { setRes(diffLines(a, b, opts)); } catch (e) { setRes(null); setError(e instanceof Error ? e.message : "Couldn't compare."); } };
+  const run = () => {
+    const operation = beginToolOperation();
+    setError(null);
+    try {
+      const result = diffLines(a, b, opts);
+      setRes(result);
+      if ((a || b) && result.length) operation.success();
+    } catch (e) {
+      setRes(null);
+      setError(e instanceof Error ? e.message : "Couldn't compare.");
+      operation.failure();
+    }
+  };
   const added = res?.filter((x) => x.op === "add").length ?? 0, removed = res?.filter((x) => x.op === "del").length ?? 0;
   return (
     <div className="space-y-4">

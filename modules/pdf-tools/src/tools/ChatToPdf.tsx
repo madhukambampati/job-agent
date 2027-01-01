@@ -20,7 +20,7 @@ export default function ChatToPdf() {
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const inputs = [text, order, me, title, from, to, photos, hideNumbers];
-  const { results, setResults, error, setError } = usePdfResults(inputs);
+  const { results, error, beginExport } = usePdfResults(inputs);
   const [notes, setNotes] = usePdfOutput<string[]>(inputs, []);
   const read = useMemo(() => { if (!text) return null; try { return { chat: readChat(text, order) }; } catch (e) { return { error: errorText(e) }; } }, [text, order]);
   const people = read?.chat ? peopleIn(read.chat) : [];
@@ -47,7 +47,9 @@ export default function ChatToPdf() {
 
   const run = async () => {
     if (!read?.chat) return;
-    setBusy(tx("Making PDF…")); setError(null); setResults([]); setNotes([]);
+    setBusy(tx("Making PDF…"));
+    const { setResults, setError } = beginExport();
+    setResults([]); setNotes([]);
     try {
       const { htmlToPdf } = await import("../browser/convert");
       const use = photos ? pictures : {};

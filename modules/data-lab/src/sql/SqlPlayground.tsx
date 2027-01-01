@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, OutputFile } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
@@ -75,11 +76,14 @@ export default function SqlPlayground() {
 
   const run = async () => {
     if (busy || !ready || !sql.trim()) return;
+    const operation = beginToolOperation();
     setBusy(true); setError(""); setResults([]); setSaved(undefined); setStatus("Running…");
     const t = performance.now(), r = await send({ type: "run", sql });
     if (r.failed === "stopped") return;
     setBusy(false);
-    if (r.failed) { setError(r.failed); setStatus(""); return; }
+    if (r.failed) { operation.failure(); setError(r.failed); setStatus(""); return; }
+    if (r.error) operation.failure();
+    else if (r.results?.length || r.changed) operation.success();
     setResults(r.results!); setTables(r.tables!); setError(r.error ?? "");
     setStatus(`${r.error ? "Stopped at an error" : "Done"} in ${((performance.now() - t) / 1000).toFixed(2)} seconds.${r.changed ? ` ${r.changed.toLocaleString("en")} row${r.changed === 1 ? "" : "s"} changed.` : ""}`);
   };

@@ -1,7 +1,8 @@
 import { SourceText as ToolText, useSourceText as useToolText } from "@platform/i18n/react";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
+import { trackDownload, compressionStats, currentRoute, handoffTargets, sendFiles, takeFiles, targetsFor } from "@platform/core";
 export { SourceText as ToolText, SourceTextProvider, useLocale as useToolLocale, useSourceText as useToolText } from "@platform/i18n/react";
+export { useSettledOperation } from "./useSettledOperation";
 export { commitRemembered, createRememberedStore, useRememberedFields, useRememberedDraft } from "./remembered";
 
 /** Ask the host to start its offline worker when a local workflow begins.
@@ -119,7 +120,7 @@ export function Limitations({ items }: { items: string[] }) {
 }
 
 /** Saves text or a Blob as a file download. Nothing leaves the device. */
-export function downloadFile(name: string, content: string | Blob, type = "text/plain;charset=utf-8") {
+export function downloadFile(name: string, content: string | Blob, type = "text/plain;charset=utf-8", onDownload = trackDownload) {
   const blob = typeof content === "string" ? new Blob([content], { type }) : content;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -128,6 +129,7 @@ export function downloadFile(name: string, content: string | Blob, type = "text/
   a.rel = "noopener";
   document.body.appendChild(a);
   a.click();
+  if (blob.size) onDownload();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -13,7 +13,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
   const [n, setN] = useState("2");
   const [ranges, setRanges] = useState("");
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, mode, n, ranges]);
+  const { results, error, beginExport } = usePdfResults([list.items, mode, n, ranges]);
   const it = list.ready[0];
   const pages = it?.pages ?? 0;
 
@@ -26,7 +26,7 @@ export default function SplitPdf({ defaultMode = "each" }: { defaultMode?: Mode 
   const split = async () => {
     if (!it) return;
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const out: PdfResult[] = [];

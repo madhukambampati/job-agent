@@ -32,7 +32,7 @@ function Editor({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const [tool, setTool] = useState<keyof typeof TOOLS>("text"), [colours, setColours] = useState<Record<string, string>>(COLOURS), [width, setWidth] = useState(2), [size, setSize] = useState(14), [text, setText] = useState("");
   const [page, setPage] = useState(0), [marks, setMarks] = useState<Mark[]>([]), [draft, showDraft] = useState<Mark | null>(null), [busy, setBusy] = useState(false);
   const [picture, setPicture] = useState<{ page: number; url: string; w: number; h: number } | null>(null), [failed, setFailed] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([marks]), area = useRef<SVGSVGElement>(null), view = item.view!;
+  const { results, error, beginExport } = usePdfResults([marks]), area = useRef<SVGSVGElement>(null), view = item.view!;
   useEffect(() => {
     let live = true, url = ""; setFailed(false);
     void (async () => {
@@ -58,7 +58,8 @@ function Editor({ item, onRestart }: { item: PdfItem; onRestart: () => void }) {
   const up = () => { const draft = latest.current; if (draft && draft.kind !== "text" && (draft.kind === "pen" ? draft.points.length > 1 : Math.hypot(draft.to[0] - draft.from[0], draft.to[1] - draft.from[1]) > 3)) add(draft); setDraft(null); };
   const nudge = (i: number, dx: number, dy: number) => setMarks(l => l.map((m, k) => { if (k !== i) return m; const go = ([x, y]: Pt): Pt => [x + dx, y + dy]; return m.kind === "text" ? { ...m, at: go(m.at) } : m.kind === "pen" ? { ...m, points: m.points.map(go) } : { ...m, from: go(m.from), to: go(m.to) }; }));
   const save = async () => {
-    setBusy(true); setError(null);
+    setBusy(true);
+    const { setResults, setError } = beginExport();
     try { const doc = await openPdf(item.bytes!, item.password); await drawMarks(doc, marks, drawLine); setResults([{ name: outName(item.file.name, "-annotated"), blob: pdfBlob(await savePdf(doc)), note: `${marks.length} mark${marks.length === 1 ? "" : "s"} added` }]); }
     catch (e) { setError(errorText(e)); }
     setBusy(false);

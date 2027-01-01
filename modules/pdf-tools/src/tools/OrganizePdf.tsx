@@ -16,7 +16,7 @@ export default function OrganizePdf() {
   const it = list.ready[0];
   const [tiles, setTiles] = useState<Tile[]>([]);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, tiles]);
+  const { results, error, beginExport } = usePdfResults([list.items, tiles]);
 
   useEffect(() => {
     setTiles(it?.pages ? Array.from({ length: it.pages }, (_, index) => ({ index, rotate: 0, removed: false })) : []);
@@ -36,8 +36,8 @@ export default function OrganizePdf() {
   const save = async () => {
     if (!it) return;
     setBusy(true);
+    const { setResults, setError } = beginExport();
     setResults([]);
-    setError(null);
     try {
       const src = await openPdf(it.bytes!, it.password);
       const bytes = await savePdf(await pickPages(src, kept.map((t) => ({ index: t.index, rotate: t.rotate }))));

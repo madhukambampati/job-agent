@@ -2,7 +2,7 @@ import { useBlobUrl } from "./useBlobUrl";
 import { useToolText } from "@platform/ui";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, CompressionResult, DownloadButton, downloadFile, focusResult, OutputFile, SendTo } from "@platform/ui";
-import { compressionStats } from "@platform/core";
+import { beginToolOperation, compressionStats } from "@platform/core";
 import { formatBytes, sizeChange } from "../engine";
 import { makeZip } from "../browser/zip";
 import type { BatchItem, BatchResult } from "./batch";
@@ -107,11 +107,12 @@ export function DownloadAll({ results, zipName }: { results: BatchResult[]; zipN
           variant="primary"
           disabled={busy}
           onClick={async () => {
+            const operation = beginToolOperation();
             const start = revision.current;
             setBusy(true);
             try {
               const archive = await makeZip(preferred);
-              if (start === revision.current) downloadFile(zipName, archive);
+              if (start === revision.current) downloadFile(zipName, archive, undefined, operation.download);
             } finally {
               setBusy(false);
             }

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useEffect, useRef, useState } from "react";
 import { Button, focusResult, OutputFile, SendTo, useOptInStorage } from "@platform/ui";
@@ -36,6 +37,7 @@ export default function SignaturePrep() {
 
   const make = async () => {
     if (!file) return;
+    const operation = beginToolOperation();
     const version = generation.current;
     setBusy(true);
     setError(null);
@@ -78,7 +80,9 @@ export default function SignaturePrep() {
       if (version !== generation.current) return;
       setOut({ name, blob: jpg.blob, url: URL.createObjectURL(jpg.blob), width: W, height: H, padded: jpg.padded });
       setChecked({ requirement: req, facts });
+      if (jpg.blob.size) operation.success();
     } catch (e) {
+      if (version === generation.current) operation.failure();
       if (version === generation.current) setError(e instanceof ImageError ? tx(e.message) : e instanceof Error ? e.message : tx("Something went wrong."));
     } finally {
       setBusy(false);

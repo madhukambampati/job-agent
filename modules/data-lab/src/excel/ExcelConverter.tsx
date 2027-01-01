@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, focusResult, inputClass, OutputFile, SendTo } from "@platform/ui";
 import { FilePicker, makeZip } from "@platform/image-tools/ui";
@@ -52,6 +53,7 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
   };
 
   const run = async () => {
+    const operation = beginToolOperation();
     fresh(); setBusy(true);
     try {
       if (direction === "from-excel") {
@@ -68,11 +70,14 @@ export default function ExcelConverter({ direction: initial = "from-excel", to =
             : { name: `${name}.json`, blob: new Blob([sheetToJson(s.rows, header) + "\n"], { type: "application/json" }) };
         });
         setResult({ files, ...(files.length > 1 ? { zip: await makeZip(files) } : {}), note: picked.map(s => `${s.rows.length.toLocaleString("en")} rows`).join(", ") });
+        if (files.length && files.every(f => f.blob.size > 0)) operation.success();
       } else {
         const sheets = texts.map(t => ({ name: t.name, rows: textToRows(t.text, numbers).rows }));
-        setResult({ files: [{ name: `${texts.length === 1 ? base(texts[0]!.name) : "workbook"}.xlsx`, blob: await writeExcel(sheets) }], note: `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}, ${sheets.reduce((n, s) => n + s.rows.length, 0).toLocaleString("en")} rows` });
+        const blob = await writeExcel(sheets);
+        setResult({ files: [{ name: `${texts.length === 1 ? base(texts[0]!.name) : "workbook"}.xlsx`, blob }], note: `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}, ${sheets.reduce((n, s) => n + s.rows.length, 0).toLocaleString("en")} rows` });
+        if (blob.size) operation.success();
       }
-    } catch (e) { setError(errorOf(e)); }
+    } catch (e) { operation.failure(); setError(errorOf(e)); }
     setBusy(false);
   };
 

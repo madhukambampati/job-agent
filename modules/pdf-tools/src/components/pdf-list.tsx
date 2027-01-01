@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -145,6 +146,20 @@ export function usePdfList(multiple = true, policy: OutputPolicy = "copy") {
   return { items, ready, add, unlock, approveCopy, remove, move, moveTo, clear, notice, policy };
 }
 
+/** A read-only report or viewer starts work on selection. Password prompts
+ * and page changes belong to that same read. The consumer confirms the result. */
+export function usePdfReader() {
+  const list = usePdfList(false, "read");
+  const [operation, setOperation] = useState<ReturnType<typeof beginToolOperation>>();
+  const add = (files: File[]) => {
+    if (files.length) setOperation(beginToolOperation());
+    list.add(files);
+  };
+  const failed = list.items[0]?.status === "error";
+  useEffect(() => { if (failed) operation?.failure(); }, [operation, failed]);
+  return { list, add, operation };
+}
+
 export function PdfPicker({ multiple = true, label, onFiles, disabled, hint }: { multiple?: boolean; label: string; onFiles: (f: File[]) => void; disabled?: boolean; hint?: string }) {
   const tx = useToolText();
   return <FilePicker multiple={multiple} accept="application/pdf,.pdf" label={label} onFiles={onFiles} disabled={disabled} hint={hint ?? tx("Nothing is uploaded: the files are read in your browser.")} />;
@@ -273,12 +288,22 @@ export interface PdfResult {
   name: string;
   blob: Blob;
   note?: string;
+  /** Only the first result of a batch carries its one-shot export token. */
+  operation?: ReturnType<typeof beginToolOperation>;
 }
 
 /** Each result with its own download button, plus "Download all as ZIP" when there are several. */
-export function PdfResults({ results, zipName, error, onRestart, busy = false }: { results: PdfResult[]; zipName: string; error?: string | null; onRestart?: () => void; busy?: boolean }) {
+export function PdfResults({ results, zipName, error, onRestart, busy = false, hasContent = true }: { results: PdfResult[]; hasContent?: boolean; zipName: string; error?: string | null; onRestart?: () => void; busy?: boolean }) {
   const tx = useToolText();
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // Never start an operation on render. A partial batch with an error is
+    // counted by its failure handler. Some text files contain only headings.
+    const operation = results[0]?.operation;
+    if (!operation || error || !hasContent) return;
+    if (results.every(item => item.blob.size > 0)) operation.success();
+    else operation.failure();
+  }, [results, error, hasContent]);
   // Place the result before its first paint. Inheriting the page's smooth
   // scroll can move Download out from under a finger between press and release.
   useLayoutEffect(() => { if (results.length) focusResult(heading.current, "instant"); }, [results]);

@@ -1,3 +1,4 @@
+import { trackCoffeeClick } from "@platform/core";
 import { Coffee, ExternalLink, Layers } from "lucide-react";
 import { useT } from "@/i18n";
 import { brand } from "@/lib/site";
@@ -9,7 +10,7 @@ export function SupportPrompt() {
   return <section aria-labelledby="support-heading" className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-sm before:absolute before:inset-y-5 before:start-0 before:w-1 before:rounded-full before:bg-primary sm:p-6">
     <h2 id="support-heading" className="flex items-center gap-3 text-lg font-semibold"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Coffee aria-hidden className="size-5" /></span>{t("support.title")}</h2>
     <p className="mt-2 text-sm text-muted-foreground">{t("support.body")}</p>
-    <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" className={supportLinkClass}>{t("support.cta")}<ExternalLink aria-hidden className="size-4 shrink-0" /></a>
+    <a href={brand.supportUrl} onClick={event => trackCoffeeClick(event.nativeEvent)} target="_blank" rel="noopener noreferrer" className={supportLinkClass}>{t("support.cta")}<ExternalLink aria-hidden className="size-4 shrink-0" /></a>
   </section>;
 }
 

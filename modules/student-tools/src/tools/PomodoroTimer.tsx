@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, NumberField, validNumber } from "@platform/ui";
 import { clock, nextPhase, type Phase } from "../engine";
@@ -25,6 +26,9 @@ export default function PomodoroTimer() {
   const [every, setEvery] = useState("4");
   const [sound, setSound] = useState(true);
   const [phase, setPhase] = useState<Phase>("focus");
+  // Count only a manually started focus interval that reaches its deadline.
+  // Automatic cycles, skipped intervals, breaks and pause/resume add no events.
+  const focusRun = useRef<ReturnType<typeof beginToolOperation> | null>(null);
   const [done, setDone] = useState(0);
   const [endAt, setEndAt] = useState<number | null>(null);
   const [left, setLeft] = useState<number | null>(null);
@@ -51,6 +55,8 @@ export default function PomodoroTimer() {
 
   useEffect(() => {
     if (endAt === null || now < endAt) return;
+    if (phase === "focus") focusRun.current?.success();
+    focusRun.current = null;
     const completed = phase === "focus" ? done + 1 : done;
     if (sound) beep();
     if (!valid) {
@@ -80,10 +86,15 @@ export default function PomodoroTimer() {
   }, [remaining, phase, endAt]);
   useEffect(() => () => { if (pageTitle.current !== null) document.title = pageTitle.current; }, []);
 
-  const start = () => { if (!valid) return; countdown(left ?? duration(phase)!); setLeft(null); };
+  const start = () => {
+    if (!valid) return;
+    if (phase === "focus" && left === null) focusRun.current = beginToolOperation();
+    countdown(left ?? duration(phase)!);
+    setLeft(null);
+  };
   const pause = () => { setLeft(Math.max(0, (endAt ?? 0) - Date.now())); setEndAt(null); };
-  const reset = () => { setEndAt(null); setLeft(null); setPhase("focus"); setDone(0); setAnnounce(""); };
-  const skip = () => { if (!valid) return; const completed = phase === "focus" ? done + 1 : done; const n = nextPhase(phase, completed, interval); setDone(completed); setPhase(n); setLeft(null); if (endAt !== null) countdown(duration(n)!); };
+  const reset = () => { focusRun.current = null; setEndAt(null); setLeft(null); setPhase("focus"); setDone(0); setAnnounce(""); };
+  const skip = () => { if (!valid) return; focusRun.current = null; const completed = phase === "focus" ? done + 1 : done; const n = nextPhase(phase, completed, interval); setDone(completed); setPhase(n); setLeft(null); if (endAt !== null) countdown(duration(n)!); };
 
   return (
     <div className="space-y-4">

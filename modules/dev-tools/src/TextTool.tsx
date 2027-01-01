@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, downloadFile, Field, inputClass, ToolText, useHandoff, useToolLocale, useToolText } from "@platform/ui";
+import { beginToolOperation } from "@platform/core";
+import { Button, useSettledOperation, downloadFile, Field, inputClass, ToolText, useHandoff, useToolLocale, useToolText } from "@platform/ui";
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { META } from "./meta";
@@ -46,13 +47,43 @@ export default function TextTool({ id }: { id: string }) {
   const fileRevision = useRef(0);
   const revision = useRef(0);
   const running = useRef<Worker | null>(null);
-  const readText = async (f: File) => {
+  const operation = useSettledOperation();
+  const sample = useRef(false);
+  const intent = useRef<{ explicit?: ReturnType<typeof beginToolOperation> } | null>(null);
+
+  // A fresh intent comes from an edit or explicit regeneration, never from
+  // an initial value, the built-in example or a render of the old result.
+  function discard() {
+    intent.current = null;
+    operation.cancel();
+  }
+  function edit() {
+    sample.current = false;
+    intent.current = {};
+    operation.change();
+  }
+  function regenerate() {
+    discard();
+    if (!sample.current) intent.current = { explicit: beginToolOperation() };
+    setNonce(n => n + 1);
+  }
+  function changeText(value: string) {
+    fileRevision.current++;
+    setFileError("");
+    if (value !== text) edit();
+    setText(value);
+  }
+  const readText = async (f: File, selected = false) => {
+    discard();
     const token = ++fileRevision.current;
     if (f.size > MAX_TEXT) { setFileError("That file is larger than 5 MB. Choose a smaller text file. Your current input is unchanged."); return; }
     try {
       const contents = new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
       if (contents.includes("\0")) throw new Error();
-      if (fileRevision.current === token) { setFileError(""); setText(contents); }
+      if (fileRevision.current === token) {
+        if (selected && contents !== text) edit();
+        setFileError(""); setText(contents);
+      }
     } catch {
       if (fileRevision.current === token) setFileError("Cannot read this file as UTF-8 text. Check the format. Your previous input is unchanged.");
     }
@@ -88,6 +119,7 @@ export default function TextTool({ id }: { id: string }) {
     if (fileError) return {};
     return sizeError ? { error: sizeError } : lookup(text);
   }, [lookup, deferredResult, text, fileError, sizeError]);
+  const lookupResult = lookup ? result : undefined;
   const compared = id === "file-checksum" && result.rows
     ? { ...result, note: checksumNote(result.rows, String(opts.expected ?? ""), result.note) }
     : result;
@@ -104,7 +136,21 @@ export default function TextTool({ id }: { id: string }) {
 
   useEffect(() => {
     setBusy(false);
-    if (lookup) return;
+    const request = intent.current;
+    function complete(value: Out | null) {
+      if (!request || request !== intent.current) return;
+      intent.current = null;
+      // Notes can be prompts for more input. Do not count them or empty results.
+      const produced = value && (value.text?.length || value.rows?.length || value.table?.rows.length || value.meter || value.swatch);
+      const status = !value || value.error ? "failure" : produced ? "success" : null;
+      if (request.explicit) {
+        if (status) request.explicit[status]();
+      } else operation.finish(status);
+    }
+    if (lookupResult) {
+      if (text.trim()) complete(lookupResult);
+      return;
+    }
     // Keep ordinary text transformations mounted while editing so the page
     // doesn't collapse and scroll. Never enable actions on a pending result.
     const keepText = meta?.group === "text" && !DRAW_TOOLS.has(id);
@@ -125,6 +171,7 @@ export default function TextTool({ id }: { id: string }) {
             if (!live || running.current !== worker) return;
             running.current = null;
             setOut(result);
+            complete(result);
             setBusy(false);
           };
           worker.onmessage = e => finish(e.data);
@@ -133,20 +180,27 @@ export default function TextTool({ id }: { id: string }) {
           return;
         }
         const r = await spec.run({ text, text2, bytes: file?.bytes, name: file?.name }, runOptions);
-        if (live) setOut(r);
+        if (live) { setOut(r); complete(r); }
       } catch (e) {
-        if (live) setOut({ error: e instanceof Error ? e.message : String(e) });
+        if (live) {
+          setOut({ error: e instanceof Error ? e.message : String(e) });
+          complete(null);
+        }
       }
       if (live) setBusy(false);
     }, spec.input === "text" && text.length > 20000 ? 250 : keepText ? 0 : 60);
     return () => { live = false; clearTimeout(t); running.current?.terminate(); running.current = null; };
-  }, [id, text, text2, file, runOptions, ready, spec, fileError, sizeError, lookup, meta?.group]);
+  }, [id, text, text2, file, runOptions, ready, spec, fileError, sizeError, lookupResult, meta?.group, operation]);
 
   const copy = async () => {
     const version = revision.current;
     try { await navigator.clipboard.writeText(resultText ?? ""); if (version === revision.current) setMsg("Copied."); } catch { if (version === revision.current) setMsg("Copying was blocked by the browser: select the result and copy it."); }
   };
-  const set = (k: string, v: string | number | boolean) => setOpts((p) => ({ ...p, [k]: v }));
+  const set = (k: string, v: string | number | boolean) => {
+    // A checksum comparison does not run the file worker a second time.
+    if (!sample.current && opts[k] !== v && id !== "file-checksum") edit();
+    setOpts((p) => ({ ...p, [k]: v }));
+  };
 
   return (
     <div className="space-y-4">
@@ -154,42 +208,38 @@ export default function TextTool({ id }: { id: string }) {
         <div className="space-y-2">
           {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
           {decimal ? (
-            <LocaleNumberField label={spec.inputLabel ?? "Number"} value={text} onChange={value => {
-              fileRevision.current++;
-              setFileError("");
-              setText(value);
-            }} />
+            <LocaleNumberField label={spec.inputLabel ?? "Number"} value={text} onChange={changeText} />
           ) : spec.short ? (
             <Field label={inputLabel ?? "Input"}>
               {(p) => (
                 <div className="flex gap-2">
-                  <input {...p} {...(spec.secret ? secretHints : {})} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />
+                  <input {...p} {...(spec.secret ? secretHints : {})} type={spec.secret && !show ? "password" : "text"} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => changeText(e.target.value)} />
                   {spec.secret && <Button onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</Button>}
                 </div>
               )}
             </Field>
           ) : (
             <Field label={inputLabel ?? "Input"}>
-              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => { fileRevision.current++; setFileError(""); setText(e.target.value); }} />}
+              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text} placeholder={spec.placeholder} onChange={e => changeText(e.target.value)} />}
             </Field>
           )}
           {spec.second && (
             <Field label={spec.second.label}>
-              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text2} onChange={(e) => setText2(e.target.value)} />}
+              {(p) => <textarea autoComplete="off" {...p} rows={9} spellCheck={false} className={`${inputClass} font-mono`} value={text2} onChange={(e) => { edit(); setText2(e.target.value); }} />}
             </Field>
           )}
           <div className="flex flex-wrap gap-2">
-            {example && <Button onClick={() => { fileRevision.current++; setFileError(""); setText(example); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
+            {example && <Button onClick={() => { discard(); sample.current = true; fileRevision.current++; setFileError(""); setText(example); if (spec.second?.sample) setText2(spec.second.sample); }}>Try an example</Button>}
             {!spec.short && (
               <label className="inline-flex cursor-pointer items-center rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-primary">
                 Open a text file
                 <input type="file" className="sr-only" accept=".txt,.json,.csv,.tsv,.xml,.yaml,.yml,.md,.html,.log,text/*" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = "";
                   if (!f) return;
-                  await readText(f);
+                  await readText(f, true);
                 }} />
               </label>
             )}
-            {(text || text2 || (id === "hmac-generator" && !!opts.key)) && <Button variant="ghost" onClick={() => { fileRevision.current++; setFileError(""); setText(""); setText2(""); setShow(false); if (id === "hmac-generator") set("key", ""); setMsg(""); }}>Clear</Button>}
+            {(text || text2 || (id === "hmac-generator" && !!opts.key)) && <Button variant="ghost" onClick={() => { fileRevision.current++; setFileError(""); setText(""); setText2(""); setShow(false); if (id === "hmac-generator") set("key", ""); discard(); sample.current = false; setMsg(""); }}>Clear</Button>}
           </div>
         </div>
       )}
@@ -201,19 +251,20 @@ export default function TextTool({ id }: { id: string }) {
               const f = e.target.files?.[0];
               if (!f) return;
               e.target.value = "";
+              discard();
               const token = ++fileRevision.current;
               setFile(null);
               setFileError("");
               if (f.size > MAX_FILE) { setFileError("Files up to 64 MB can be checked."); return; }
               try {
                 const bytes = new Uint8Array(await f.arrayBuffer());
-                if (token === fileRevision.current) setFile({ name:f.name, bytes });
+                if (token === fileRevision.current) { edit(); setFile({ name:f.name, bytes }); }
               } catch { if (token === fileRevision.current) setFileError("Could not read the file. Select it again."); }
             }} />
             <span className="mt-1 block text-xs text-muted-foreground">{file ? `${file.name} · ${file.bytes.length.toLocaleString("en")} bytes` : "Read on this device; never uploaded."}</span>
           </label>
           {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
-          {file && <Button onClick={() => { ++fileRevision.current; setFile(null); }}>Clear file</Button>}
+          {file && <Button onClick={() => { discard(); ++fileRevision.current; setFile(null); }}>Clear file</Button>}
         </div>
       )}
       {!!options?.length && (
@@ -235,11 +286,11 @@ export default function TextTool({ id }: { id: string }) {
           ))}
         </fieldset>
       )}
-      {spec.regenerate && <Button variant="primary" onClick={() => setNonce((n) => n + 1)}>{spec.regenerate}</Button>}
+      {spec.regenerate && <Button variant="primary" onClick={regenerate}>{spec.regenerate}</Button>}
 
       {busy && (id === "file-checksum" || id === "csv-to-json") && <div className="flex items-center gap-2">
         <p role="status">Processing on this device…</p>
-        <Button onClick={() => { running.current?.terminate(); running.current = null; setBusy(false); setOut({note:"Cancelled. Change the input to retry."}); }}>Cancel</Button>
+        <Button onClick={() => { discard(); running.current?.terminate(); running.current = null; setBusy(false); setOut({note:"Cancelled. Change the input to retry."}); }}>Cancel</Button>
       </div>}
       <section aria-label="Result" aria-busy={busy} className="space-y-3 aria-busy:opacity-70">
         {out.error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium text-destructive">
@@ -279,7 +330,7 @@ export default function TextTool({ id }: { id: string }) {
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy} onClick={() => void copy()}>Copy</Button>
               {spec.file && <Button disabled={busy} onClick={() => downloadFile(spec.file!(opts, file?.name), out.text!, spec.mime ? `${spec.mime};charset=utf-8` : undefined)}>Download {spec.file(opts, file?.name)}</Button>}
-              {spec.input === "text" && <Button disabled={busy} variant="ghost" onClick={() => setText(out.text!)}>Use result as input</Button>}
+              {spec.input === "text" && <Button disabled={busy} variant="ghost" onClick={() => { discard(); setText(out.text!); }}>Use result as input</Button>}
             </div>
           </div>
         )}

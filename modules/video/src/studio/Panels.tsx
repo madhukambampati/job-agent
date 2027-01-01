@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { MediaPreview } from "@platform/media/preview";
 import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -125,6 +126,7 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
   const warn = exportWarning(project, { container, resolution, quality });
   const run = async (allowOpus = false) => {
     if (abort.current) return;
+    const operation = beginToolOperation();
     setAskOpus(false);
     setError(""); setResult(null); onBusy(true);
     abort.current = new AbortController();
@@ -133,7 +135,12 @@ export function ExportPanel({ project, sources, onBusy }: { project: VProject; s
       const r = await exportVideo(project, sources, { container, resolution, quality, allowOpus }, (f, stage) => setProgress({ f, stage }), abort.current.signal);
       const name = `video-${size.width}x${size.height}.${container}`;
       setResult({ ...r, url: URL.createObjectURL(r.blob), name });
+      if (!abort.current.signal.aborted) {
+        if (r.blob.size) operation.success();
+        else operation.failure();
+      }
     } catch (e) {
+      if (!(e instanceof OpusConsentRequired) && !abort.current?.signal.aborted && (e as Error).name !== "AbortError") operation.failure();
       setAskOpus(e instanceof OpusConsentRequired);
       setError((e as Error).name === "AbortError" ? "Export cancelled." : e instanceof Error && e.message ? e.message : "The export failed.");
     }

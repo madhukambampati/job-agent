@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, OutputFile, SendTo, inputClass } from "@platform/ui";
 import { FilePicker } from "../components/FilePicker";
@@ -44,8 +45,9 @@ export default function BatchRename() {
   try { proposed = rename(files.map(f => f.name), rules); }
   catch (e) { invalid = (e as Error).message; }
   const create = () => {
+    const operation = beginToolOperation();
     setError(""); setZip(null); setBusy(true);
-    const fail = () => { cancel(); setError("Could not create the archive. Try a smaller batch."); };
+    const fail = () => { operation.failure(); cancel(); setError("Could not create the archive. Try a smaller batch."); };
     try {
       const worker = ready.current ?? startWorker();
       ready.current = null;
@@ -53,10 +55,12 @@ export default function BatchRename() {
       worker.onmessage = ({ data }) => {
         if (worker !== job.current) return;
         cancel();
+        if (data.error || !data.blob?.size) operation.failure();
+        else operation.success();
         if (data.error) setError(data.error);
         else setZip(new File([data.blob], "renamed-files.zip", { type: "application/zip" }));
       };
-      worker.onerror = fail;
+      worker.onerror = () => { if (worker === job.current) fail(); };
       worker.postMessage(files.map((blob, i) => ({ name: proposed[i], blob })));
     } catch { fail(); }
   };

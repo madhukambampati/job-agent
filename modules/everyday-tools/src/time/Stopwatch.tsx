@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { useEffect, useRef, useState } from "react";
 import { Button, useToolText } from "@platform/ui";
 import { stopwatchText } from "./engine";
 
 /** Timing uses the clock, not a count of ticks, so it stays right in a background tab. */
 export default function Stopwatch() {
   const tx = useToolText();
+  const run = useRef<ReturnType<typeof beginToolOperation> | null>(null);
   const [before, setBefore] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
@@ -18,8 +20,14 @@ export default function Stopwatch() {
     return () => clearInterval(t);
   }, [running]);
 
-  const start = () => { const t = performance.now(); setNow(t); setStartedAt(t); };
-  const stop = () => { setBefore(before + performance.now() - startedAt!); setStartedAt(null); };
+  const start = () => { run.current = beginToolOperation(); const t = performance.now(); setNow(t); setStartedAt(t); };
+  const stop = () => {
+    const measured = before + performance.now() - startedAt!;
+    setBefore(measured);
+    setStartedAt(null);
+    if (Number.isFinite(measured) && measured - before >= 10) run.current?.success();
+    run.current = null;
+  };
   const lap = () => { setLaps([...laps, before + performance.now() - startedAt!]); setCopied(""); };
   const rows = laps.map((t, i) => [String(i + 1), stopwatchText(t - (laps[i - 1] ?? 0)), stopwatchText(t)]);
   const copy = async () => {
@@ -34,7 +42,7 @@ export default function Stopwatch() {
         <div className="flex flex-wrap justify-center gap-2">
           {running ? <Button variant="primary" onClick={stop}>{tx("Stop")}</Button> : <Button variant="primary" onClick={start}>{total ? tx("Resume") : tx("Start")}</Button>}
           <Button onClick={lap} disabled={!running}>{tx("Lap")}</Button>
-          <Button variant="ghost" onClick={() => { setStartedAt(null); setBefore(0); setLaps([]); setCopied(""); }} disabled={!total}>{tx("Reset")}</Button>
+          <Button variant="ghost" onClick={() => { run.current = null; setStartedAt(null); setBefore(0); setLaps([]); setCopied(""); }} disabled={!total}>{tx("Reset")}</Button>
         </div>
       </section>
       {rows.length > 0 && (

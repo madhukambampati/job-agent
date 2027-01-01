@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useState } from "react";
 import { Button, inputClass } from "@platform/ui";
 import { clean, convertCase, type CaseMode, type CleanOptions } from "./engine";
@@ -10,7 +11,14 @@ export default function TextCleaner() {
   const [text, setText] = useState("");
   const [o, setO] = useState<CleanOptions>({ trimLines: true, removeDuplicates: true, sort: "none" });
   const [msg, setMsg] = useState("");
-  const apply = () => { const r = clean(text, o); setText(r.text); setMsg(o.removeDuplicates ? `Done. ${r.removed} duplicate line${r.removed === 1 ? "" : "s"} removed.` : "Done."); };
+  const apply = (mode?: CaseMode, label?: string) => {
+    const operation = beginToolOperation();
+    const result = mode ? { text: convertCase(text, mode), removed: 0 } : clean(text, o);
+    setText(result.text);
+    setMsg(mode ? `Converted to ${label}.` : o.removeDuplicates
+      ? `Done. ${result.removed} duplicate line${result.removed === 1 ? "" : "s"} removed.` : "Done.");
+    if (result.text && result.text !== text) operation.success();
+  };
   const copy = async () => { try { await navigator.clipboard.writeText(text); setMsg("Copied."); } catch { setMsg("Copying was blocked; select the text and copy it."); } };
   return (
     <div className="space-y-4">
@@ -19,7 +27,7 @@ export default function TextCleaner() {
       </label>
       <section aria-labelledby="case" className="space-y-2 rounded-2xl border bg-card p-4">
         <h2 id="case" className="font-semibold">Change case</h2>
-        <div className="flex flex-wrap gap-2">{CASES.map(([m, l]) => <Button key={m} onClick={() => { setText(convertCase(text, m)); setMsg(`Converted to ${l}.`); }} disabled={!text}>{l}</Button>)}</div>
+        <div className="flex flex-wrap gap-2">{CASES.map(([m, l]) => <Button key={m} onClick={() => apply(m, l)} disabled={!text}>{l}</Button>)}</div>
       </section>
       <section aria-labelledby="lines" className="space-y-2 rounded-2xl border bg-card p-4">
         <h2 id="lines" className="font-semibold">Clean up lines</h2>
@@ -31,7 +39,7 @@ export default function TextCleaner() {
             <option value="none">Keep order</option><option value="asc">A to Z</option><option value="desc">Z to A</option><option value="natural">Natural (2 before 10)</option><option value="length">Shortest first</option><option value="reverse">Reverse order</option>
           </select>
         </label>
-        <div className="flex gap-2"><Button variant="primary" onClick={apply} disabled={!text}>Clean up</Button><Button onClick={() => void copy()} disabled={!text}>Copy</Button></div>
+        <div className="flex gap-2"><Button variant="primary" onClick={() => apply()} disabled={!text}>Clean up</Button><Button onClick={() => void copy()} disabled={!text}>Copy</Button></div>
       </section>
       <p role="status" className="text-sm">{msg}</p>
     </div>

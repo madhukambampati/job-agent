@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button, Field, inputClass, useToolText } from "@platform/ui";
+import { Button, useSettledOperation, Field, inputClass, useToolText } from "@platform/ui";
 import { CSS_PAGES, defaultsOf, paletteOf, readable, styleOf } from "./engine/css";
 
 const BACK: Record<string, string> = { "css-glass-generator": "linear-gradient(120deg, #4f46e5, #db2777 50%, #f59e0b)" };
@@ -8,6 +8,8 @@ export default function CssGenerator({ id }: { id: string }) {
   const tx = useToolText(), page = CSS_PAGES[id]!;
   const [set, setSet] = useState(() => defaultsOf(page)), [message, setMessage] = useState("");
   const css = page.css(set), code = page.html ? `${page.html(set)}\n\n<style>\n${css}\n</style>` : css;
+  const operation = useSettledOperation();
+  useLayoutEffect(() => operation.finish(code.trim() ? "success" : null), [code, operation]);
   const box = useRef<HTMLElement>(null);
   const button = id === "css-button-generator", palette = id === "color-palette-generator", grid = id === "css-grid-generator";
   // Set through the style object, so no inline style text reaches the page's security policy.
@@ -18,7 +20,10 @@ export default function CssGenerator({ id }: { id: string }) {
     return () => { for (const k of Object.keys(rules)) el.style.removeProperty(k); };
   }, [css, button]);
   const top = (c: { key: string; max: number }) => page.max?.(c.key, set) ?? c.max;
-  const change = (key: string, v: string | number | boolean) => { setMessage(""); setSet(s => ({ ...s, [key]: v })); };
+  const change = (key: string, v: string | number | boolean) => {
+    if (set[key] !== v) operation.change();
+    setMessage(""); setSet(s => ({ ...s, [key]: v }));
+  };
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => setMessage(tx("Copied")), () => setMessage(tx("Your browser blocked copying. Select the text and copy it yourself.")));
   return <div className="grid items-start gap-5 lg:grid-cols-2">
     <section aria-label={tx("Options")} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
@@ -26,7 +31,7 @@ export default function CssGenerator({ id }: { id: string }) {
         : <Field key={c.key} label={"min" in c ? `${tx(c.label)}: ${Math.min(top(c), Number(set[c.key]))}${page.max?.(c.key, set) ? "%" : c.unit ?? ""}` : tx(c.label)}>{p => "min" in c ? <input {...p} type="range" min={c.min} max={top(c)} step={c.step} value={Math.min(top(c), Number(set[c.key]))} onChange={e => change(c.key, Number(e.target.value))} className="w-full accent-[var(--primary)]" />
           : "choices" in c && c.choices ? <select {...p} className={inputClass} value={String(set[c.key])} onChange={e => change(c.key, e.target.value)}>{c.choices.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
           : <input {...p} type={String(c.def).startsWith("#") ? "color" : "text"} maxLength={60} value={String(set[c.key])} onChange={e => change(c.key, e.target.value)} className={String(c.def).startsWith("#") ? "h-10 w-full cursor-pointer rounded-lg border bg-background p-1" : inputClass} />}</Field>)}
-      <div className="sm:col-span-2"><Button onClick={() => { setMessage(""); setSet(defaultsOf(page)); }}>{tx("Reset")}</Button></div>
+      <div className="sm:col-span-2"><Button onClick={() => { operation.cancel(); setMessage(""); setSet(defaultsOf(page)); }}>{tx("Reset")}</Button></div>
     </section>
     <section aria-label={tx("Result")} className="space-y-4 rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">{tx("Preview")}</h2>

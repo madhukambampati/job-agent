@@ -1,3 +1,4 @@
+import { trackDownload } from "@platform/core";
 import { AudioError, decodeWav, duration, encodeWav, length, MAX_SECONDS, resample, toChannels, type Audio, type WavFormat } from "./engine";
 import { muxOggOpus } from "./ogg";
 
@@ -118,6 +119,7 @@ export function download(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  if (blob.size) trackDownload();
 }
 
 export const baseName = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "audio";

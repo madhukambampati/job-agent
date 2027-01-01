@@ -16,20 +16,20 @@ export default function TxtToPdf() {
   const [pageSize, setPageSize] = useState<TextToPdfOptions["pageSize"]>("a4");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([text, name, font, fontSize, pageSize]);
+  const { results, error, beginExport, clearResults, setInputError } = usePdfResults([text, name, font, fontSize, pageSize]);
 
   const load = async (files: File[]) => {
     const f = files[0];
     if (!f) return;
-    setResults([]);
-    setError(null);
-    if (f.size > MAX_TEXT_BYTES) return setError("This text file is larger than 5 MB.");
+    clearResults();
+    setInputError(null);
+    if (f.size > MAX_TEXT_BYTES) return setInputError("This text file is larger than 5 MB.");
     setLoading(true);
     try {
       setText(await f.text());
       setName(f.name);
     } catch {
-      setError("Could not open this file.");
+      setInputError("Could not open this file.");
     } finally {
       setLoading(false);
     }
@@ -37,7 +37,7 @@ export default function TxtToPdf() {
 
   const run = async () => {
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const doc = await textToPdf(text, { font, fontSize, pageSize, margin: 56 });

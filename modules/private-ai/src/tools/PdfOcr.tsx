@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
@@ -30,6 +31,8 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
 
   const run = async () => {
     if (!file) return;
+    const operation = beginToolOperation();
+    let hasText = false;
     setError(null);
     setResult([]);
     stopped.current = false;
@@ -46,6 +49,7 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
         const existing = skipText ? await pageText(doc, i) : "";
         if (existing.replace(/\s/g, "").length > 20) {
           pages.push(`--- Page ${i + 1} (text already in the PDF) ---\n${existing}`);
+          hasText = true;
           copied++;
           continue;
         }
@@ -57,6 +61,7 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
           if (stopped.current) break;
           const r = await engine.current.recognize(canvas, { pageDpi: dpi });
           pages.push(`--- Page ${i + 1} ---\n${r.text}`);
+          if (r.text.trim()) hasText = true;
           conf += r.confidence;
           used++;
         } finally { canvas.width = canvas.height = 0; }
@@ -68,7 +73,9 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
         doc.numPages > MAX_PAGES ? `Only the first ${MAX_PAGES} of ${doc.numPages} pages were read.` : "",
       ].filter(Boolean).join(" ");
       setResult([{ name: file.name, text: pages.join("\n\n"), confidence: used ? Math.round(conf / used) : 100, note: note || "No pages were read." }]);
+      if (hasText && pages.length === doc.numPages) operation.success();
     } catch (e) {
+      if (!stopped.current) operation.failure();
       if (!stopped.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
       await engine.current?.terminate().catch(() => {});

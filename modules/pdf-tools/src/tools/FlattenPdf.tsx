@@ -9,17 +9,19 @@ export default function FlattenPdf() {
   const list = usePdfList(false);
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const { results, error, beginExport, setInputError } = usePdfResults([list.items]);
   const [hasFields, setHasFields] = usePdfOutput<boolean | null>([it], null);
   useEffect(() => {
     if (!it?.view) return;
     void it.view.getFieldObjects().then(fields => {
       setHasFields(!!fields?.size);
-    }).catch(e => setError(errorText(e)));
-  }, [it, setHasFields, setError]);
+    }).catch(e => setInputError(errorText(e)));
+  }, [it, setHasFields, setInputError]);
   const run = async () => {
     if (!it?.bytes || !hasFields) return;
-    setBusy(true); setError(null); setResults([]);
+    setBusy(true);
+    const { setResults, setError } = beginExport();
+    setResults([]);
     try {
       const doc = await openPdf(it.bytes, it.password);
       const n = flattenForms(doc);

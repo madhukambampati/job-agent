@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { DownloadButton, downloadFile } from "@platform/ui";
 import { inspectPdf, openPdf, type PdfReport } from "../engine";
-import { errorText, formatBytes, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
+import { errorText, formatBytes, PdfFileList, PdfPicker, usePdfReader } from "../components/pdf-list";
 
 export type InspectMode = "all" | "pages" | "sizes" | "version" | "fonts" | "attachments" | "colors" | "size";
 
@@ -23,7 +23,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
 
 /** Reads a PDF's facts: pages and paper sizes, version, fonts, attachments, colour spaces and what takes up space. Nothing is changed. */
 export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
-  const list = usePdfList(false, "read");
+  const { list, add, operation } = usePdfReader();
   const it = list.ready[0];
   const [report, setReport] = useState<PdfReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,9 +32,17 @@ export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
     setReport(null); setError(null);
     if (!it?.bytes) return;
     let live = true;
-    void openPdf(it.bytes, it.password).then((doc) => { if (live) setReport(inspectPdf(doc, it.bytes!)); }).catch((e) => live && setError(errorText(e)));
+    void openPdf(it.bytes, it.password).then((doc) => {
+      if (!live) return;
+      const result = inspectPdf(doc, it.bytes!);
+      setReport(result);
+      if (result.pages.length && result.pages.length === it.pages) operation?.success();
+      else operation?.failure();
+    }).catch((e) => {
+      if (live) { operation?.failure(); setError(errorText(e)); }
+    });
     return () => { live = false; };
-  }, [it?.id, it?.bytes, it?.password]);
+  }, [it?.id, it?.bytes, it?.password, it?.pages, operation]);
 
   const show = (m: InspectMode) => mode === "all" || mode === m;
   const r = report;
@@ -47,7 +55,7 @@ export default function InspectPdf({ mode = "all" }: { mode?: InspectMode }) {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => list.add(f)} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={add} />
       <PdfFileList list={list} label="Chosen PDF" />
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {r && (

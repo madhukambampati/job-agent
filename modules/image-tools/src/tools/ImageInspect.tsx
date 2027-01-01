@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useState } from "react";
 import { Button, downloadFile, Field, inputClass } from "@platform/ui";
 import { asciiArt, palette, toHex } from "../engine/effects";
@@ -7,7 +8,8 @@ import { FilePicker } from "../components/FilePicker";
 
 /** Pages that read one image and show text or colours: Image to Base64, Colour palette, Colour picker. */
 export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "picker" | "ascii" }) {
-  const [file, setFile] = useState<File | null>(null);
+  // One outcome per selected file, even if a slider rebuilds the preview.
+  const [selection, setSelection] = useState<{ file: File; operation: ReturnType<typeof beginToolOperation> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dataUrl, setDataUrl] = useState("");
   const [colors, setColors] = useState<{ hex: string; share: number }[]>([]);
@@ -20,7 +22,8 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
   const [pos, setPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (!file) return;
+    if (!selection) return;
+    const { file, operation } = selection;
     let live = true;
     setError(null);
     void (async () => {
@@ -31,7 +34,11 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
           if (file.size > 5 * 1024 * 1024) throw new ImageError("Images over 5 MB make data URIs too long to be useful. Compress it first.");
           const b64 = btoa(Array.from(f.bytes, (b) => String.fromCharCode(b)).join(""));
           const mime = file.type || ({ jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon" } as Record<string, string>)[f.kind] || "application/octet-stream";
-          if (live) setDataUrl(`data:${mime};base64,${b64}`);
+          if (live) {
+            setDataUrl(`data:${mime};base64,${b64}`);
+            if (b64) operation.success();
+            else operation.failure();
+          }
           return;
         }
         const d = await decodeImage(f);
@@ -41,18 +48,29 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
           const small = document.createElement("canvas"); small.width = cols; small.height = Math.max(1, Math.min(600, Math.round((cols * whole.height) / whole.width * 0.5)));
           const x = small.getContext("2d")!; x.imageSmoothingQuality = "high"; x.drawImage(whole, 0, 0, small.width, small.height);
           const id = x.getImageData(0, 0, small.width, small.height);
-          if (live) setArt(asciiArt({ data: id.data, width: id.width, height: id.height }, dark));
+          if (live) {
+            const text = asciiArt({ data: id.data, width: id.width, height: id.height }, dark);
+            setArt(text);
+            if (text.length) operation.success();
+            else operation.failure();
+          }
           return;
         }
         const r = render(d, { resize: { mode: "fit", width: mode === "picker" ? 800 : 400, height: mode === "picker" ? 800 : 400 }, nearestNeighbour: mode === "palette" });
         d.close();
         if (!live) return;
-        if (mode === "palette") { const id = r.canvas.getContext("2d")!.getImageData(0, 0, r.canvas.width, r.canvas.height); setColors(palette({ data: id.data, width: id.width, height: id.height }, count)); }
+        if (mode === "palette") {
+          const id = r.canvas.getContext("2d")!.getImageData(0, 0, r.canvas.width, r.canvas.height);
+          const result = palette({ data: id.data, width: id.width, height: id.height }, count);
+          setColors(result);
+          if (result.length) operation.success();
+          else operation.failure();
+        }
         else setCanvas(r.canvas);
-      } catch (e) { if (live) setError(e instanceof Error ? e.message : String(e)); }
+      } catch (e) { if (live) { operation.failure(); setError(e instanceof Error ? e.message : String(e)); } }
     })();
     return () => { live = false; };
-  }, [file, mode, count, cols, dark]);
+  }, [selection, mode, count, cols, dark]);
 
   const pick = (x: number, y: number) => {
     if (!canvas) return;
@@ -62,13 +80,15 @@ export default function ImageInspect({ mode }: { mode: "base64" | "palette" | "p
     const hex = toHex(d[0]!, d[1]!, d[2]!);
     setPicked((p) => [hex, ...p.filter((h) => h !== hex)].slice(0, 12));
     setMsg(`Colour at ${cx}, ${cy}: ${hex}`);
+    // Each explicit pick is a separate operation. Merely showing the image is not.
+    if (d.length === 4) beginToolOperation().success();
   };
   const copy = async (s: string) => { try { await navigator.clipboard.writeText(s); setMsg(`Copied ${s.length > 40 ? "to the clipboard" : s}.`); } catch { setMsg("Copying was blocked: select the text and copy it."); } };
   const wrapped = wrap === "url" ? dataUrl : wrap === "css" ? `background-image: url("${dataUrl}");` : wrap === "html" ? `<img src="${dataUrl}" alt="">` : dataUrl.split(",")[1] ?? "";
 
   return (
     <div className="space-y-4">
-      <FilePicker multiple={false} label="Choose an image" onFiles={(f) => { setFile(f[0] ?? null); setPicked([]); setColors([]); setDataUrl(""); setCanvas(null); setArt(""); }} />
+      <FilePicker multiple={false} label="Choose an image" onFiles={(f) => { setSelection(f[0] ? { file: f[0], operation: beginToolOperation() } : null); setPicked([]); setColors([]); setDataUrl(""); setCanvas(null); setArt(""); }} />
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {mode === "base64" && dataUrl && (
         <section aria-label="Result" className="space-y-2 rounded-2xl border bg-card p-4">

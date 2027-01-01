@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, inputClass, NumberField, toNumber, validNumber } from "@platform/ui";
+import { useSettledOperation, Button, inputClass, NumberField, toNumber, validNumber } from "@platform/ui";
 import { weightedGrade } from "../engine";
 import { card, fmt } from "../ui";
 
@@ -17,7 +17,15 @@ export default function GradeCalculator() {
   const comps = rows.map((r, i) => ({ name: r.name, weight: errors[i]!.weight ? 0 : toNumber(r.weight) ?? 0, score: r.score.trim() && !errors[i]!.score ? toNumber(r.score) : null }));
   const t = validNumber(target, { min: 0, max: 200 });
   const res = weightedGrade(comps, t ?? undefined);
-  const set = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const operation = useSettledOperation(Number.isFinite(res.current) && !errors.some(e => e.score || e.weight) ? "success" : null);
+  const set = (i: number, p: Partial<Row>) => {
+    if (p.score !== undefined || p.weight !== undefined) {
+      const row = { ...rows[i]!, ...p };
+      if (row.score.trim() && (toNumber(row.weight) ?? 0) > 0) operation.change();
+      else operation.cancel();
+    }
+    setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  };
   return (
     <div className="space-y-4">
       <section aria-labelledby="parts" className={card}>

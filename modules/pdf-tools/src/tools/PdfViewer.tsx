@@ -2,12 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Button } from "@platform/ui";
 import { findText, renderPage, type Box } from "../browser/pdfjs";
-import { PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
+import { PdfFileList, PdfPicker, usePdfReader } from "../components/pdf-list";
 
 const ZOOMS = [50, 75, 100, 125, 150, 200, 300];
 
 /** One page, rendered when it scrolls near the screen, with search matches highlighted. */
-function ViewPage({ doc, index, zoom, boxes, current }: { doc: PDFDocumentProxy; index: number; zoom: number; boxes: Box[]; current: number }) {
+function ViewPage({ doc, index, zoom, boxes, current, operation }: { operation?: ReturnType<typeof usePdfReader>["operation"]; doc: PDFDocumentProxy; index: number; zoom: number; boxes: Box[]; current: number }) {
   const holder = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number] | null>(null);
   const [near, setNear] = useState(index < 2);
@@ -32,9 +32,13 @@ function ViewPage({ doc, index, zoom, boxes, current }: { doc: PDFDocumentProxy;
       if (!live || !el) return;
       canvas.style.width = "100%"; canvas.style.height = "100%";
       el.replaceChildren(canvas);
+      // Only the first page confirms that this file was actually displayed.
+      // Its one-shot operation also covers the initial fit and later zooms.
+      if (canvas.width && canvas.height) operation?.success();
+      else operation?.failure();
     });
     return () => { live = false; };
-  }, [doc, index, zoom, near, size]);
+  }, [doc, index, zoom, near, size, operation]);
   useEffect(() => { if (current) holder.current?.scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior }); }, [current]);
   const k = zoom / 100;
   return (
@@ -47,7 +51,7 @@ function ViewPage({ doc, index, zoom, boxes, current }: { doc: PDFDocumentProxy;
 
 /** Reads a PDF on this device: zoom, page jump, search with highlights, and full-screen presentation. */
 export default function PdfViewer() {
-  const list = usePdfList(false, "read");
+  const { list, add, operation } = usePdfReader();
   const it = list.ready[0];
   const doc = it?.view;
   const n = it?.pages ?? 0;
@@ -131,7 +135,7 @@ export default function PdfViewer() {
 
   return (
     <div className="space-y-4">
-      <PdfPicker multiple={false} label="Choose a PDF" onFiles={(f) => list.add(f)} />
+      <PdfPicker multiple={false} label="Choose a PDF" onFiles={add} />
       <PdfFileList list={list} label="Chosen PDF" />
       {doc && (
         <>
@@ -157,7 +161,7 @@ export default function PdfViewer() {
           </div>
           <p role="status" className="text-sm">{searching || !searched ? "" : hits.size ? `${total} match${total === 1 ? "" : "es"} on ${hits.size} page${hits.size === 1 ? "" : "s"} (page ${hitPages[hitAt]! + 1} shown)` : `No matches for “${searched}”. Text inside scanned pages can't be searched.`}</p>
           <div ref={scroller} className="max-h-[80vh] space-y-4 overflow-auto rounded-2xl border bg-muted/50 p-4" tabIndex={0} aria-label="Pages">
-            {Array.from({ length: n }, (_, i) => <ViewPage key={i} doc={doc} index={i} zoom={zoom} boxes={hits.get(i) ?? []} current={jump?.i === i ? jump.t : 0} />)}
+            {Array.from({ length: n }, (_, i) => <ViewPage key={i} operation={i === 0 ? operation : undefined} doc={doc} index={i} zoom={zoom} boxes={hits.get(i) ?? []} current={jump?.i === i ? jump.t : 0} />)}
           </div>
         </>
       )}

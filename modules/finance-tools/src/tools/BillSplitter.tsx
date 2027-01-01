@@ -1,6 +1,6 @@
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { lazy, Suspense, useState } from "react";
-import { Button, inputClass } from "@platform/ui";
+import { useSettledOperation, Button, inputClass } from "@platform/ui";
 import { splitBill } from "../engine";
 import { card, grid, Note } from "../ui";
 
@@ -31,11 +31,12 @@ function OneBill() {
   const shares = people.map((p) => validNumber(p.share, { min: 0 }));
   const ok = t !== null && tp !== null && shares.every((s) => s !== null) && shares.some((s) => (s ?? 0) > 0);
   const res = ok ? splitBill(t, tp, people.length, shares as number[], digits) : null;
+  const operation = useSettledOperation(res && Number.isFinite(res.grand) && res.shares.every(Number.isFinite) ? "success" : null);
   const set = (i: number, patch: Partial<{ name: string; share: string }>) => setPeople(people.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   return (
     <div className="space-y-4">
       <FinanceOptions />
-      <section aria-label="Bill" className={card}>
+      <section aria-label="Bill" onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label="Bill total" value={total} onChange={setTotal} min={0} />
           <NumberField label="Tip or service charge" value={tip} onChange={setTip} min={0} max={100} suffix="%" />
@@ -49,7 +50,7 @@ function OneBill() {
               <label className="flex-1 text-xs font-medium text-muted-foreground">Name
                 <input className={inputClass} value={p.name} onChange={(e) => set(i, { name: e.target.value })} />
               </label>
-              <NumberField label={`Shares for ${p.name || `person ${i + 1}`}`} value={p.share} onChange={(v) => set(i, { share: v })} min={0} className="w-40" />
+              <NumberField label={`Shares for ${p.name || `person ${i + 1}`}`} value={p.share} onChange={(v) => { operation.change(); set(i, { share: v }); }} min={0} className="w-40" />
               <output aria-label={`${p.name || `Person ${i + 1}`} pays`} className="w-28 pb-2 text-end font-semibold tabular-nums">{res ? money(res.shares[i]) : "—"}</output>
               {people.length > 1 && <Button variant="ghost" aria-label={`Remove ${p.name || `person ${i + 1}`}`} onClick={() => setPeople(people.filter((_, j) => j !== i))}>×</Button>}
             </li>

@@ -1,6 +1,6 @@
 import { canonicalLocaleNumber } from "../format";
 import { FinanceNumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
-import { Button, downloadFile, inputClass } from "@platform/ui";
+import { useSettledOperation, Button, downloadFile, inputClass } from "@platform/ui";
 import { useBudget } from "../useBudget";
 import { budgetTotals, type BudgetLine } from "../engine";
 import { card, Note, Results } from "../ui";
@@ -20,6 +20,7 @@ export default function BudgetPlanner() {
   const { money, validNumber, digits } = useFinanceFormatting();
   const { lines, remember, setRemember, setLines, changeCurrency, warning } = useBudget(START);
   const t = budgetTotals(lines.map(l => ({ ...l, amount: l.amount.trim() ? String(validNumber(canonicalLocaleNumber(l.amount, "en") ?? l.amount, { min: 0 }) ?? "invalid") : "" })), digits);
+  const operation = useSettledOperation(!t.invalid.length && Number.isFinite(t.left) ? "success" : null);
   const set = (i: string, patch: Partial<BudgetLine>) => setLines(current => current.map((l) => (l.id === i ? { ...l, ...patch } : l)));
   const section = (kind: BudgetLine["kind"]) => (
     <section aria-labelledby={`b-${kind}`} className={card}>
@@ -33,7 +34,7 @@ export default function BudgetPlanner() {
             {kind === "expense" && <label className="w-32 text-xs font-medium text-muted-foreground">Group
               <input className={inputClass} value={l.group ?? ""} onChange={(e) => set(l.id, { group: e.target.value })} />
             </label>}
-            <FinanceNumberField className="w-40" label={`Amount for ${l.label || "item"}`} min={0} required={false} value={canonicalLocaleNumber(l.amount, "en") ?? l.amount} onChange={amount => set(l.id, { amount })} />
+            <FinanceNumberField className="w-40" label={`Amount for ${l.label || "item"}`} min={0} required={false} value={canonicalLocaleNumber(l.amount, "en") ?? l.amount} onChange={amount => { if (amount.trim()) operation.change(); else operation.cancel(); set(l.id, { amount }); }} />
             <Button variant="ghost" aria-label={`Remove ${l.label || "item"}`} onClick={() => setLines(current => current.filter((x) => x.id !== l.id))}>×</Button>
           </li>
         ))}

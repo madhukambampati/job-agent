@@ -3,6 +3,8 @@
  * and delete one group without clearing the rest (D-111). Reads only this site's storage.
  */
 
+import { analyticsOptOutKey, usageConsentKey } from "./analytics-choice";
+
 export interface StoredItem {
   key: string;
   where: "device database" | "browser storage";
@@ -32,6 +34,7 @@ const RULES: { id: string; label: string; about: string; route?: string; test: (
   { id: "budget", label: "Monthly Budget Planner", about: "Saved income, expenses and display currency.", route: "/budget-planner", test: (k) => k.startsWith("finance.budget.") },
   { id: "learning", label: "Learning progress", about: "Lessons completed and quiz results.", route: "/learn", test: (k) => k.startsWith("learn.") },
   { id: "usage", label: "Favourite and recent tools", about: "Which tools you starred, and the tools you used recently if you chose to remember them. Only tool names, never files.", test: (k) => k.startsWith("site.") },
+  { id: "analytics", label: "Counting preferences", about: "Deleting these choices turns off optional tool counts and restores the default visitor setting.", route: "/settings", test: (k) => k === analyticsOptOutKey || k === usageConsentKey },
   { id: "prefs", label: "Preferences", about: "Language, country, theme and how pages are laid out.", test: (k) => /^(ui\.|vite-ui-theme|howto\.|pref\.|i18n\.|locale|country)/.test(k) },
 ];
 

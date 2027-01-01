@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, Download, HardDrive, Languages, Settings2, Trash2, Upload, type LucideIcon } from "lucide-react";
 import { InfoPageHeader } from "@/components/InfoPageHeader";
@@ -7,6 +7,7 @@ import { LOCALES, type Locale } from "@platform/i18n";
 import { BackupError, MAX_BACKUP_BYTES, type BackupData, type BackupErrorCode } from "@platform/storage";
 import { Button, downloadFile, Field, inputClass, readTextFile } from "@platform/ui";
 import { useLocale, useT, type MessageKey } from "@/i18n";
+import { analyticsChoice, browserOptOut, setAnalyticsOptOut, setUsageConsent, usageConsented, watchAnalyticsChoice } from "@/lib/analytics-choice";
 import { useCountry } from "@/lib/preferences";
 import { careerKitLive } from "@/lib/products";
 import { brand, usePageTitle } from "@/lib/site";
@@ -47,6 +48,40 @@ function Status({ msg }: { msg: Msg }) {
   return <p role="status" aria-live="polite" className={msg?.error ? "font-medium text-destructive" : "text-muted-foreground"}>{msg?.text}</p>;
 }
 
+function AnalyticsPreference() {
+  const t = useT();
+  const choice = useSyncExternalStore(watchAnalyticsChoice, analyticsChoice);
+  const consent = useSyncExternalStore(watchAnalyticsChoice, usageConsented);
+  const signal = browserOptOut();
+  const [saveFailed, setSaveFailed] = useState(false);
+  return (
+    <div className="border-t pt-3">
+      <label className="flex min-h-11 items-center gap-2 font-medium">
+        <input id="analytics-opt-out" type="checkbox" aria-describedby="analytics-note" checked={choice !== "default"}
+          disabled={choice === "blocked"} onChange={e => setAnalyticsOptOut(e.target.checked)} />
+        {t("settings.analyticsOptOut")}
+      </label>
+      <p id="analytics-note" className="text-muted-foreground">{t("settings.analyticsNote")}</p>
+      {import.meta.env.VITE_TOOL_USAGE === "1" && <>
+        <label className="mt-2 flex min-h-11 items-center gap-2 font-medium">
+          <input id="usage-opt-in" type="checkbox" aria-describedby="usage-note" checked={consent}
+            disabled={choice !== "default" || signal}
+            onChange={e => setSaveFailed(!setUsageConsent(e.target.checked))} />
+          {t("settings.usageOptIn", { name: brand.name })}
+        </label>
+        <p id="usage-note" className="text-muted-foreground">
+          {t("settings.usageNote")}{" "}
+          <Link to="/privacy" hash="analytics" className="font-medium text-primary underline">{t("settings.usagePrivacy")}</Link>
+        </p>
+      </>}
+      <p role="status" className="text-muted-foreground">
+        {choice === "blocked" || choice === "temporary" ? t("settings.analyticsBlocked") :
+          signal ? t("settings.analyticsSignal") : saveFailed && t("settings.usageSaveFailed")}
+      </p>
+    </div>
+  );
+}
+
 function PreferencesSection() {
   const t = useT();
   const { locale, setLocale } = useLocale();
@@ -71,6 +106,7 @@ function PreferencesSection() {
           )}
         </Field>
       </div>
+      <AnalyticsPreference />
     </Section>
   );
 }

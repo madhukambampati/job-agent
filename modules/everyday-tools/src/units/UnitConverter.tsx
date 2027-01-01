@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Field, inputClass, useToolLocale, useToolText } from "@platform/ui";
+import { useSettledOperation, Button, Field, inputClass, useToolLocale, useToolText } from "@platform/ui";
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { convert, display, QUANTITIES } from "./engine";
@@ -18,16 +18,17 @@ export default function UnitConverter() {
   const error = !value.trim() ? tx("Enter a number.") : v === null ? tx("Enter a number, for example 1200 or 12.5.") : undefined;
   const belowZero = qid === "temperature" && v !== null && v < (from === "k" ? 0 : from === "f" ? -459.67 : -273.15);
   const result = v !== null && q.units.some((u) => u.id === from) && q.units.some((u) => u.id === to) ? convert(q, from, to, v) : null;
+  const operation = useSettledOperation(!belowZero && from !== to && Number.isFinite(result) ? "success" : null);
   return (
     <div className="space-y-4">
-      <section aria-label="Conversion" className="space-y-3 rounded-2xl border bg-card p-4">
+      <section aria-label="Conversion" onChangeCapture={() => operation.change()} className="space-y-3 rounded-2xl border bg-card p-4">
         <label className="block max-w-xs text-xs font-medium text-muted-foreground">Measure
           <select className={inputClass} value={qid} onChange={(e) => pick(e.target.value)}>{QUANTITIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         </label>
         <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_1fr]">
           <LocaleNumberField label="Value" value={value} onChange={setValue} error={error} />
           <Field label="From">{(p) => <select {...p} className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)}>{q.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}</Field>
-          <Button onClick={() => { setFrom(to); setTo(from); }} aria-label="Swap units">⇄</Button>
+          <Button onClick={() => { operation.change(); setFrom(to); setTo(from); }} aria-label="Swap units">⇄</Button>
           <Field label="To">{(p) => <select {...p} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>{q.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}</Field>
         </div>
         <p className="text-2xl font-semibold" aria-live="polite">{result === null || v === null ? "—" : `${display(v, locale)} ${q.units.find((u) => u.id === from)!.name} = ${display(result, locale)} ${q.units.find((u) => u.id === to)!.name}`}</p>

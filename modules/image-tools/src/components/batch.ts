@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { uniqueNames } from "../engine";
 import { checkDecodable, ImageError, loadFile, type LoadedFile } from "../browser/decode";
@@ -99,6 +100,7 @@ export function useBatch(settings: readonly unknown[], check: (f: LoadedFile) =>
 
   /** Runs `op` for every readable item, one at a time. Earlier results are replaced. */
   const run = async (op: (f: LoadedFile) => Promise<BatchResult>) => {
+    const operation = beginToolOperation();
     const job = { settings, stopped: false };
     activeJob.current = job;
     setRunning(true);
@@ -120,6 +122,19 @@ export function useBatch(settings: readonly unknown[], check: (f: LoadedFile) =>
       }
     }
     setRunning(false);
+    // One terminal event per explicit run, never per file or during preview.
+    // Ignore cancelled batches and files removed or superseded while running.
+    if (job.stopped || !todo.length || activeJob.current !== job) return;
+    const current = list.current.filter(i => i.loaded);
+    if (current.length !== todo.length) return;
+    const complete = current.every(({ result }) => {
+      if (!result?.blob.size) return false;
+      const { targetBytes, minimumBytes } = result.compression ?? {};
+      return (targetBytes === undefined || result.blob.size <= targetBytes)
+        && (minimumBytes === undefined || result.blob.size >= minimumBytes);
+    });
+    if (complete) operation.success();
+    else operation.failure();
   };
   const cancel = () => {
     if (activeJob.current) activeJob.current.stopped = true;

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from "react";
 import { Button, Field, focusResult, inputClass, OutputFile, SendTo, useOptInStorage } from "@platform/ui";
@@ -117,6 +118,7 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
 
   const make = async () => {
     if (!preview || !crop || !target) return;
+    const operation = beginToolOperation();
     const { file } = preview;
     const id = ++generation.current;
     setBusy(true);
@@ -165,8 +167,10 @@ export default function PhotoForStandard({ defaultStandard = "india-passport-pri
       if (id !== generation.current) return;
       setMade({ requirement, facts, bg: stats });
       setOutputs(out.map(o => ({ ...o, url: URL.createObjectURL(o.blob) })));
+      if (out.every(item => item.blob.size)) operation.success();
     } catch (e) {
       if (id !== generation.current) return;
+      operation.failure();
       setError(e instanceof ImageError ? tx(e.message) : e instanceof Error ? e.message : tx("Something went wrong."));
     } finally {
       if (id === generation.current) setBusy(false);

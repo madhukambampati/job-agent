@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useState } from "react";
 import { Button, NumberField, validNumber } from "@platform/ui";
 import { alphabetSize, entropyBits, generate, strengthLabel, type SetName } from "./engine";
@@ -15,7 +16,14 @@ export default function PasswordGenerator() {
   const len = validNumber(length, { min: Math.max(1, sets.length), max: 256, integer: true });
   const n = validNumber(count, { min: 1, max: 50, integer: true });
   const invalidate = () => { setList([]); setMsg(""); };
-  const make = () => { if (len === null || n === null || !sets.length) return; setList(Array.from({ length: n }, () => generate({ length: len, sets, avoidAmbiguous: avoid }))); setMsg(""); };
+  const make = (explicit = false) => {
+    if (len === null || n === null || !sets.length) return;
+    const operation = explicit ? beginToolOperation() : undefined;
+    const batch = Array.from({ length: n }, () => generate({ length: len, sets, avoidAmbiguous: avoid }));
+    setList(batch);
+    setMsg("");
+    if (operation && batch.length === n && batch.every(item => item.length === len)) operation.success();
+  };
   useEffect(make, []); // eslint-disable-line react-hooks/exhaustive-deps
   const bits = len !== null && sets.length ? entropyBits(len, alphabetSize({ sets, avoidAmbiguous: avoid })) : 0;
   const copy = async (p: string) => { try { await navigator.clipboard.writeText(p); setMsg("Copied."); } catch { setMsg("Copying was blocked; select the password and copy it."); } };
@@ -32,7 +40,7 @@ export default function PasswordGenerator() {
         </fieldset>
         {!sets.length && <p role="alert" className="text-sm text-destructive">Choose at least one kind of character.</p>}
         <p className="text-sm">Strength: <strong>{strengthLabel(bits)}</strong> ({Math.round(bits)} bits of randomness)</p>
-        <Button variant="primary" onClick={make} disabled={len === null || n === null || !sets.length}>Generate</Button>
+        <Button variant="primary" onClick={() => make(true)} disabled={len === null || n === null || !sets.length}>Generate</Button>
       </section>
       {list.length > 0 && (
         <ul aria-label="Generated passwords" className="space-y-2 print:hidden">

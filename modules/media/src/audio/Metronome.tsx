@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { audioContext } from "./browser";
@@ -10,16 +11,24 @@ export default function Metronome() {
   useEffect(() => { now.current = { bpm, beats }; }, [bpm, beats]);
   useEffect(() => {
     if (!playing) return;
+    const operation = beginToolOperation();
+    let live = true;
     const ctx = audioContext(), timers = new Set<ReturnType<typeof setTimeout>>(), nodes = new Set<OscillatorNode>(); let next = ctx.currentTime + 0.1, beat = 0;
     // Clicks are placed on the audio clock a little ahead, so a busy page doesn't make them uneven.
     const plan = () => { while (next < ctx.currentTime + 0.25) {
       const o = ctx.createOscillator(), g = ctx.createGain(), at = next, k = beat % now.current.beats;
-      o.frequency.value = k ? 900 : 1400; g.gain.setValueAtTime(0.4, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05); o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + 0.06); nodes.add(o); o.onended = () => { nodes.delete(o); g.disconnect(); };
+      o.frequency.value = k ? 900 : 1400; g.gain.setValueAtTime(0.4, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05); o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + 0.06); nodes.add(o);
+      // Observe the end of the first scheduled sound, never a stopped node.
+      const first = beat === 0;
+      o.onended = () => {
+        nodes.delete(o); g.disconnect();
+        if (live && first && ctx.state === "running") operation.success();
+      };
       const t = setTimeout(() => { timers.delete(t); setShown(k); }, Math.max(0, (at - ctx.currentTime) * 1000)); timers.add(t);
       next += 60 / now.current.bpm; beat++;
     } };
-    void ctx.resume().catch(() => setError("Sound could not start in this browser.")); plan(); const loop = setInterval(plan, 60);
-    return () => { clearInterval(loop); timers.forEach(clearTimeout); nodes.forEach(o => { try { o.stop(); } catch { /* already ended */ } }); setShown(-1); };
+    void ctx.resume().catch(() => { if (live) operation.failure(); setError("Sound could not start in this browser."); }); plan(); const loop = setInterval(plan, 60);
+    return () => { live = false; clearInterval(loop); timers.forEach(clearTimeout); nodes.forEach(o => { try { o.stop(); } catch { /* already ended */ } }); setShown(-1); };
   }, [playing]);
   const set = (v: number) => setBpm(Math.min(240, Math.max(30, v)));
   return <div className="space-y-5 rounded-2xl border bg-card p-4">
