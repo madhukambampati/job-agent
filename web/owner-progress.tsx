@@ -4,6 +4,7 @@ import {X,CheckCircle,ArrowUpRight} from 'lucide-react';
 import {cloudTarget,active} from './lib/one-tap.mjs';
 import {confirmedCloud,sendStatus} from './lib/send-status.mjs';
 import {Questions} from './owner-questions';
+import {CompletedForm} from './completed-form';
 import {FinishByHand,humanCheck} from './finish-by-hand';
 import './owner-progress.css';
 
@@ -12,6 +13,7 @@ const help:Record<string,string>={
   running:'Checking the form, filling supported fields and attaching the documents you approved.',
   submitting:'The service has reserved this attempt and is checking for a receipt. Do not apply again.',
   questions:'Nothing submitted yet. Answer the missing questions for this job to continue.',
+  review:'The form is filled and waiting for you. Nothing is submitted until you approve it.',
   login:'Sign in on the employer site. You’ll need to complete the form there.',
   captcha:'A human check stopped this attempt. Complete the form on the employer site.',
   code:'A verification code is required. Complete verification and the application on the employer site.',
@@ -61,10 +63,12 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
         :unknown?<p>We could not verify receipt for this posting. Check the employer portal or your email. This attempt will not be repeated.</p>
         :<p>{record.state==='questions'&&!needsAnswers?'An additional file or unsupported answer is required. Complete the form yourself.':help[record.state]}</p>}
     </section>
+    {record.state==='review'&&!error&&<CompletedForm key={record.form} record={record} done={refresh}/>}
     {needsAnswers&&<Questions key={record.id} record={record} done={refresh}/>}
     <div className="actions">
       {(active(record.state)||error)&&<button type="button" onClick={refresh}>Check status</button>}
       {!error&&record.state==='queued'&&<button type="button" onClick={undo}>Undo</button>}
+      {!error&&record.state==='review'&&<button type="button" onClick={undo}>Cancel application</button>}
       {!error&&target&&manual&&<a href={target.url} rel="noreferrer noopener" target="_blank">Open employer form <ArrowUpRight size={16}/></a>}
       {(confirmed||unknown)&&<><a className="primary" href="/application-tracker/">View in Tracker</a>
         <a href="/application-tracker/#inbox">Check Inbox</a></>}

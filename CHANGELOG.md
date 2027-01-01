@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.64
+
+- You can see the completed form before it is submitted. The private service fills the employer's form, stops before Submit and shows every answer as the page holds it, plus optional questions left blank. **Approve and submit** sends it only if the form fills in the same way again. Otherwise it comes back to you. A waiting form is deleted after 24 hours. Turn this off in the review to keep the shorter flow.
+- A question that appears only after another answer no longer stops an application. The service and the laptop extension read the form again, ask you for a missing answer and continue.
+
 ## 0.6.63
 
 - Apply asks fewer repeat questions. Your approved answers about the right to work in Canada, sponsorship, where you live, pay, start date, employer and name now cover more wordings, including some English and French pairs.

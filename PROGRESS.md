@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.64. The owner sees the completed form before it is submitted.
+
+- **Changed** `cloud/form.mjs` and `extension/laptop.mjs` read a form again after each pass. `cloud/worker.mjs` holds a filled form as `review` until the owner approves the same answers. `web/completed-form.tsx` shows them.
+- **Verified** with synthetic forms only, as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.63
+
 January 1, 2027 UTC · 0.6.63. Fewer repeat questions on employer forms.
 
 - **Changed** `decideAnswers` in `extension/form-reader.mjs`, shared by the private service and the extension.

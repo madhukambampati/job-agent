@@ -198,69 +198,105 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     if (plan.missing.length) return describe(plan.missing);
     if (data.reviewedDocuments && JSON.stringify(fileActions(plan).map(kindOf).filter(other => other !== kind)) !== before) return {state:'changed'};
   }
-  const late = [];
-  for (const action of plan.actions) {
-    if (action.kind === 'file') continue;
-    if (!samePage()) return {state:'changed'};
-    const target = control(action.n);
-    if (action.kind === 'text') {
-      await target.fill(action.value);
-      if (!plain(await target.inputValue()) ) late.push({question:action.label,type:'text'});
-    } else if (action.kind === 'select') await target.selectOption({label:action.value}).catch(() => target.selectOption(action.value));
-    else if (action.kind === 'button') await page.locator('[data-afy-option="' + action.n + '-' + action.picks[0] + '"]').click();
-    else if (action.kind === 'choice') {
-      for (const pick of action.picks) {
-        const box = page.locator('[data-afy-option="' + action.n + '-' + pick + '"]');
-        if (!await box.isChecked()) await box.check({force:true});
-        if (!await box.isChecked()) return {state:'changed'};
+  // What the page shows for each answer, kept under the field's own identity.
+  const answered = new Map();
+  const fill = async (actions,names) => {
+    const late = [];
+    for (const action of actions) {
+      if (action.kind === 'file') continue;
+      if (!samePage()) return {state:'changed'};
+      const target = control(action.n);
+      if (action.kind === 'text') {
+        await target.fill(action.value);
+        if (!plain(await target.inputValue()) ) late.push({question:action.label,type:'text'});
+      } else if (action.kind === 'select') await target.selectOption({label:action.value}).catch(() => target.selectOption(action.value));
+      else if (action.kind === 'button') await page.locator('[data-afy-option="' + action.n + '-' + action.picks[0] + '"]').click().then(() => answered.set(names.get(action.n),fields.find(field => field.n === action.n).options[action.picks[0]]));
+      else if (action.kind === 'choice') {
+        for (const pick of action.picks) {
+          const box = page.locator('[data-afy-option="' + action.n + '-' + pick + '"]');
+          if (!await box.isChecked()) await box.check({force:true});
+          if (!await box.isChecked()) return {state:'changed'};
+        }
+      } else {
+        const wanted = plain(action.value);
+        await target.click();
+        const search = action.kind === 'place' || action.kind === 'dial' ? action.value.split(',')[0].trim() : action.value.slice(0,60);
+        await target.pressSequentially(search,{delay:20});
+        const options = menu;
+        let pick = -1, found = [];
+        try {
+          await options.first().waitFor({timeout:5000}); await page.waitForTimeout(700);
+          found = (await options.allTextContents()).map(value => value.trim());
+          const words = wanted.split(' ').filter(word => word.length > 1);
+          const matching = found.map((value,i) => [plain(value),i]).filter(([value]) =>
+            action.kind === 'place' ? value.startsWith(plain(search)) && words.every(word => value.split(' ').includes(word))
+            : action.kind === 'dial' ? value.replace(/[\d+ ]+$/,'').trim() === wanted
+            : value === wanted);
+          if (action.kind === 'place' ? matching.length : matching.length === 1) pick = matching[0][1];
+        } catch { /* No menu opened. */ }
+        if (pick < 0) {
+          await page.keyboard.press('Escape');
+          if (action.required && !action.optional) late.push({question:action.label,type:found.length ? 'one' : 'text',...(found.length && {options:found.slice(0,80)})});
+          else await target.fill('').catch(() => {});
+          continue;
+        }
+        await options.nth(pick).click();
+        answered.set(names.get(action.n),found[pick]);
       }
-    } else {
-      const wanted = plain(action.value);
-      await target.click();
-      const search = action.kind === 'place' || action.kind === 'dial' ? action.value.split(',')[0].trim() : action.value.slice(0,60);
-      await target.pressSequentially(search,{delay:20});
-      const options = menu;
-      let pick = -1, found = [];
-      try {
-        await options.first().waitFor({timeout:5000}); await page.waitForTimeout(700);
-        found = (await options.allTextContents()).map(value => value.trim());
-        const words = wanted.split(' ').filter(word => word.length > 1);
-        const matching = found.map((value,i) => [plain(value),i]).filter(([value]) =>
-          action.kind === 'place' ? value.startsWith(plain(search)) && words.every(word => value.split(' ').includes(word))
-          : action.kind === 'dial' ? value.replace(/[\d+ ]+$/,'').trim() === wanted
-          : value === wanted);
-        if (action.kind === 'place' ? matching.length : matching.length === 1) pick = matching[0][1];
-      } catch { /* No menu opened. */ }
-      if (pick < 0) {
-        await page.keyboard.press('Escape');
-        if (action.required && !action.optional) late.push({question:action.label,type:found.length ? 'one' : 'text',...(found.length && {options:found.slice(0,80)})});
-        else await target.fill('').catch(() => {});
-        continue;
-      }
-      await options.nth(pick).click();
     }
-  }
-  if (late.length) return {state:'questions',questions:late};
-  // A portal may coerce a numeric field on blur. Never proceed with an
-  // employer-modified expectation, even if the field is non-empty.
-  for (const action of plan.actions) if (action.checkPay && action.kind==='text') {
-    const input=control(action.n);
-    await input.blur();
-    if ((await input.inputValue()).trim()!==action.value) return {state:'invalid'};
+    if (late.length) return {state:'questions',questions:late};
+    // A portal may coerce a numeric field on blur. Never proceed with an
+    // employer-modified expectation, even if the field is non-empty.
+    for (const action of actions) if (action.checkPay && action.kind==='text') {
+      const input=control(action.n);
+      await input.blur();
+      if ((await input.inputValue()).trim()!==action.value) return {state:'invalid'};
+    }
+    return null;
+  };
+  // An answer can reveal another question. Read the form again after each pass
+  // and fill only what is new, so a reply to a hidden question can be used.
+  const identify = fields => {
+    const seen = {};
+    return new Map(fields.map(({n,kind,label,name}) => {
+      const key = JSON.stringify([kind,label,name]);
+      seen[key] = (seen[key] ?? 0) + 1;
+      return [n,key + seen[key]];
+    }));
+  };
+  const signature = (action,names) => JSON.stringify([names.get(action.n),action.kind,action.value,action.picks,action.cover]);
+  const done = new Set();
+  for (let pass = 0, todo = plan.actions;; pass++) {
+    if (pass === 4) return {state:'manual',name};
+    let names = identify(fields);
+    const stopped = await fill(todo,names);
+    if (stopped) return {...stopped,name};
+    for (const action of todo) done.add(signature(action,names));
+    const reason = await page.evaluate(interruption);
+    if (reason) return {state:reason};
+    // Some forms react only when the last field is left.
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.waitForTimeout(400);
+    const current = samePage() && await read();
+    if (!current) return {state:'changed'};
+    const next = makePlan(current);
+    if (next.attachment || failed) return {state:'attachment'};
+    if (next.manual) return {state:'manual',name};
+    if (next.missing.length) return {...await describe(next.missing),name};
+    names = identify(current);
+    const now = new Set(next.actions.map(action => signature(action,names)));
+    // A reviewed form may gain a question. It may not lose or change an answer.
+    if (data.reviewedDocuments && [...done].some(item => !now.has(item))) return {state:'changed'};
+    todo = next.actions.filter(action => action.kind !== 'file' && !done.has(signature(action,names)));
+    fields = current; plan = next;
+    if (!todo.length) break;
   }
   const reason = await page.evaluate(interruption);
   if (reason) return {state:reason};
   let stamp;
   if (data.reviewedDocuments) {
-    // Dynamic questions, withdrawn uploads or an employer-modified letter
-    // invalidate this prepared state. Never submit partial documents.
-    const current = await read();
-    if (!current) return {state:'changed'};
-    const finalPlan = makePlan(current);
-    if (finalPlan.attachment || failed) return {state:'attachment'};
-    if (finalPlan.manual) return {state:'manual'};
-    if (finalPlan.missing.length) return describe(finalPlan.missing);
-    if (JSON.stringify(finalPlan.actions) !== JSON.stringify(plan.actions)) return {state:'changed'};
+    // Withdrawn uploads or an employer-modified letter invalidate this
+    // prepared state. Never submit partial documents.
     if (sent.length !== (data.cover && !plan.actions.some(action => action.kind === 'text' && action.cover) ? 2 : 1)) return {state:'attachment'};
     for (const kind of sent) if (held[kind] && !await shows(held[kind],data[kind].name)) return {state:'attachment'};
     for (const action of fileActions(plan)) {
@@ -275,7 +311,25 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
     stamp = await page.evaluate(formStamp);
     if (!stamp) return {state:'changed'};
   }
-  return samePage() ? {state:'ready',filled:plan.actions.length,name,...(stamp && {stamp})} : {state:'changed'};
+  // The owner asked to see the completed form. Report what the page holds now,
+  // including values the portal took from the resume and optional blanks.
+  let answers;
+  if (data.showForm) {
+    const names = identify(fields);
+    const held = await page.evaluate(fields => fields.map(({n,kind}) => {
+      if (['radio','checkbox'].includes(kind)) return [...document.querySelectorAll('[data-afy-option^="' + n + '-"]')].flatMap((el,i) => el.checked ? [i] : []);
+      const el = document.querySelector('[data-afy="' + n + '"]');
+      return !el || kind === 'file' ? '' : kind === 'select' ? (el.value ? el.selectedOptions[0]?.label ?? '' : '') : el.value;
+    }),fields);
+    answers = sent.map(kind => ({question:kind === 'cover' ? 'Cover letter' : 'Resume',answer:data[kind].name}));
+    const uploaded = new Set(fileActions(plan).map(action => action.n));
+    fields.forEach((field,i) => {
+      if (uploaded.has(field.n)) return;
+      const value = answered.get(names.get(field.n)) ?? (Array.isArray(held[i]) ? held[i].map(pick => field.options[pick]).join(', ') : held[i]);
+      answers.push({question:field.label || field.options?.[0] || 'Unlabelled question',answer:String(value ?? '').trim()});
+    });
+  }
+  return samePage() ? {state:'ready',filled:plan.actions.length,name,...(stamp && {stamp}),...(answers && {answers})} : {state:'changed'};
 }
 
 // Second run, once per job. The caller records the attempt before it starts.

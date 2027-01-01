@@ -43,6 +43,8 @@ export function scanForm(provider) {
     }
     return ownLabel(el);
   };
+  // A second reading numbers the form again. A field that is now hidden must not keep an old number.
+  for (const el of root.querySelectorAll('[data-afy],[data-afy-option]')) { el.removeAttribute('data-afy'); el.removeAttribute('data-afy-option'); }
   const fields = [], groups = new Map();
   let next = 0;
   for (const el of controls) {

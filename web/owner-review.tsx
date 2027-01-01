@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
 import {call,cloudTarget,oneTapKey,readSetup,readResume,reusable,resumeFile} from './lib/one-tap.mjs';
 import {documentBinding} from './lib/reviewed-send.mjs';
+import {readLocal,saveLocal} from './lib/local.mjs';
 import {getFeedFile} from './lib/public-feed';
 import {extractResume} from './lib/documents';
 import {prepareApplication,prepareRoleDraft,exportApplicationDocx} from './lib/application.mjs';
@@ -53,6 +54,7 @@ export default function OwnerReview({job,send,close,again}) {
   const [letter,setLetter]=useState<string>();
   const [cover,setCover]=useState(false);
   const [include,setInclude]=useState(false);
+  const [showForm,setShowForm]=useState(()=>readLocal('oneTapShowForm',true)!==false);
   const [busy,setBusy]=useState(false);
   const [approved,setApproved]=useState(false);
   useEffect(()=>{
@@ -91,7 +93,7 @@ export default function OwnerReview({job,send,close,again}) {
       if(!dialog.current?.open || document.visibilityState!=='visible') {
         setError('Return to this review to approve sending.');return;
       }
-      await send({binding:data.binding,resume,...extra,answers:include?data.extras:[]});
+      await send({binding:data.binding,resume,...extra,answers:include?data.extras:[],showForm});
     } catch(reason) {setError(reason.message);}
     finally {setBusy(false);}
   }
@@ -131,7 +133,10 @@ export default function OwnerReview({job,send,close,again}) {
         {!!data.extras.length&&<><ul>{data.extras.map(entry=><li key={entry.question}>{entry.question} · {entry.answer}</li>)}</ul>
           <label className="check"><input type="checkbox" disabled={busy} checked={include}
             onChange={event=>{setInclude(event.target.checked);setApproved(false);}}/>Include these additional answer bank entries for this job</label></>}
-        <p>The private service will fill and submit to {job.company} using these files, profile and answers. Missing answers pause submission. Keep this tab open to answer them with the same files for up to one hour. Login and human checks require the employer site.</p>
+        <label className="check"><input type="checkbox" disabled={busy} checked={showForm}
+          onChange={event=>{setShowForm(event.target.checked);saveLocal('oneTapShowForm',event.target.checked);}}/>Show me the completed form before it is submitted</label>
+        <p>{showForm?'The private service fills the form at '+job.company+' with these files, your profile and answers, then waits up to 24 hours for your approval. The employer’s form receives the files while it is filled.'
+          :'The private service will fill and submit to '+job.company+' using these files, profile and answers.'} Missing answers pause submission. Keep this tab open to answer them with the same files for up to one hour. Login and human checks require the employer site.</p>
         <label className="check"><input type="checkbox" disabled={busy||pending} checked={approved}
           onChange={event=>setApproved(event.target.checked)}/>I reviewed these details and documents for this job.</label>
       </>}
@@ -139,6 +144,6 @@ export default function OwnerReview({job,send,close,again}) {
     {(result.error||error)&&<p role="alert">{result.error||error}</p>}
     {pending&&<p role="status">Update drafts to use the edited description.</p>}
     <div className="apply-dock"><button className="primary" onClick={deliver} disabled={!draft||busy||!approved||pending||cover&&!text.trim()}>
-      {busy?'Preparing to send…':again?'Apply anyway':'Approve and send'}</button></div>
+      {busy?'Preparing to send…':again?'Apply anyway':showForm?'Approve and fill the form':'Approve and send'}</button></div>
   </dialog>,document.body);
 }

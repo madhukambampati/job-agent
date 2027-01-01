@@ -6,13 +6,13 @@ import {ashby,facts,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
 const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
 const compile=source=>(0,eval)('('+source+')');
-async function open(form,options,answers=[]) {
+async function open(form,options,answers=[],extra={}) {
   const context=await browser.newContext(),page=await context.newPage(),writes=[];
   await context.route('**/*',route=>{
     const request=route.request();if(request.method()!=='GET')writes.push(request.url());
     return request.url().includes('fixtureco')?route.fulfill({contentType:'text/html',body:form.html(options)}):route.fulfill({contentType:'text/html',body:''});
   });
-  const {data}=validateRequest({url:form.url,title:'QA',company:'Fixture',canada:true,person,facts,answers,resume});
+  const {data}=validateRequest({url:form.url,title:'QA',company:'Fixture',canada:true,person,facts,answers,resume,...extra});
   const first=await compile(browserScript('prepare',data))({page});
   assert.equal(await page.evaluate(()=>window.submits??0),0,'preparing never submits');
   const submit=()=>compile(browserScript('submit',{provider:data.provider,url:data.url}))({page});
@@ -110,6 +110,37 @@ try {
       }
       assert.deepEqual(run.writes,[]);await run.close();done.push('ambiguous receipts');
     })(),
+    ...[greenhouse,ashby].map(async form=>{
+      // One answer reveals a question, and its answer reveals another.
+      const chain=['Do you hold a security clearance?','Which clearance level?','When does it expire?'];
+      const script=`<script>{const ask=(i,after)=>{if(document.querySelector('[name=chain'+i+']'))return;const row=document.createElement('div');
+        row.className='${form===ashby?'ashby-application-form-field-entry':'field-wrapper'}';
+        row.innerHTML='<label class="ashby-application-form-question-title" for="chain'+i+'">'+${JSON.stringify(chain)}[i]+'</label><input type="text" required id="chain'+i+'" name="chain'+i+'">';
+        after.after(row);row.querySelector('input').onchange=e=>{if(i<2&&e.target.value)setTimeout(()=>ask(i+1,row),100);};};
+        ask(0,document.querySelector('${form===ashby?'.ashby-application-form-field-entry':'.field-wrapper'}'));}<\/script>`;
+      const made={...form,html:options=>form.html(options)+script.replace('<\\/','</')};
+      const answers=[{question:'Do you have any impediments to travelling internationally?',answer:'No'}];
+      for(const question of chain) {
+        const run=await open(made,{},answers);
+        assert.deepEqual(run.first.questions?.map(item=>item.question),[question],JSON.stringify(run.first));
+        answers.push({question,answer:'Fixture '+question});await run.close();
+      }
+      const run=await open(made,{},answers,{showForm:true});
+      assert.equal(run.first.state,'ready',JSON.stringify(run.first));
+      const seen=Object.fromEntries(run.first.answers.map(row=>[row.question,row.answer]));
+      for(const question of chain) assert.equal(seen[question],'Fixture '+question);
+      assert.equal(seen.Resume,'alex-example.pdf');
+      if(form===ashby) assert.deepEqual([seen.Name,seen['Do you require sponsorship to work in Canada?'],seen.Location,seen['Do you have any impediments to travelling internationally?']],['Alex Example','No','Toronto, Ontario, Canada','No'],'shown values come from the page');
+      else assert.deepEqual([seen['First Name'],seen.Country,seen['Are you legally authorized to work in Canada?'],seen['I acknowledge the privacy policy']],['Alex','Canada +1','Yes','I agree']);
+      assert.equal((await run.submit()).state,'submitted');
+      await run.close();done.push('revealed questions '+(form===ashby?'ashby':'greenhouse'));
+    }),
+    (async()=>{
+      // A form that keeps adding questions goes to the owner.
+      const extra='<script>{let i=0;const ask=()=>{const row=document.createElement("div");row.className="field-wrapper";row.innerHTML="<label for=e"+i+">Email</label><input type=text required id=e"+i+" name=e"+i+">";i++;document.querySelector("form").prepend(row);row.querySelector("input").onchange=ask;};ask();}</script>';
+      const run=await open({...greenhouse,html:options=>greenhouse.html(options)+extra});
+      assert.equal(run.first.state,'manual',JSON.stringify(run.first));await run.close();done.push('endless form');
+    })(),
     ...['captcha','code','invalid'].map(async submit=>{
       const run=await open(greenhouse,{submit});assert.equal(run.first.state,'ready');
       assert.deepEqual(await run.submit(),{state:submit,clicked:true});assert.equal(await run.page.evaluate(()=>window.submits),1);await run.close();done.push(submit);
@@ -120,5 +151,5 @@ try {
       run=await open(greenhouse,{extra:'<iframe src="https://hcaptcha.com/x" style="width:300px;height:300px"></iframe>'});assert.equal(run.first.state,'captcha');await run.close();done.push('stops');
     })(),
   ]);
-  assert.equal(done.length,9);console.log('Cloud form smoke passed:',done.join(', '));
+  assert.equal(done.length,12);console.log('Cloud form smoke passed:',done.join(', '));
 } finally { await browser.close(); }

@@ -73,8 +73,22 @@ async function lever(tabId,data,report) {
   if (attached?.state !== 'ready') return {state:attached?.state ?? 'attachment'};
   fields = await read();
   if (!fields) return {state:'changed'};
-  const rest = decideAnswers(fields,data), done = await inject(tabId,fillForm,rest.actions.filter(action => action.kind !== 'file'),null,'lever');
-  if (done?.state !== 'ready') return done?.questions ? {state:'questions',questions:done.questions} : {state:done?.state ?? 'changed'};
+  // An answer can reveal another question. Read again and fill only what is new.
+  const filled = new Set(), key = action => JSON.stringify([fields.find(field => field.n === action.n)?.name,action.label,action.kind,action.value,action.picks]);
+  for (let pass = 0;; pass++) {
+    if (pass === 4) return {state:'manual'};
+    const next = decideAnswers(fields,data);
+    if (next.manual) return {state:'manual'};
+    if (next.missing.length) return {state:'questions',questions:next.missing.map(({question,type,options}) => ({question,type,...(options && {options})}))};
+    const todo = next.actions.filter(action => action.kind !== 'file' && !filled.has(key(action)));
+    if (pass && !todo.length) break;
+    const done = await inject(tabId,fillForm,todo,null,'lever');
+    if (done?.state !== 'ready') return done?.questions ? {state:'questions',questions:done.questions} : {state:done?.state ?? 'changed'};
+    for (const action of todo) filled.add(key(action));
+    await pause(400);
+    fields = await read();
+    if (!fields) return {state:'changed'};
+  }
   // The filled form stays open when a person has to finish it.
   const stopped = await inject(tabId,interruption);
   if (stopped) return {state:stopped};

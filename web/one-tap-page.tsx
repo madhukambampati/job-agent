@@ -1,4 +1,5 @@
 import {Questions} from './owner-questions';
+import {CompletedForm} from './completed-form';
 import {EmployerQuestions} from './employer-questions';
 import {sendStatus} from './lib/send-status.mjs';
 import {recallReview,discardReview} from './lib/reviewed-send.mjs';
@@ -91,8 +92,9 @@ function Applications({results}) {
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {humanCheck(job)?<FinishByHand job={job}/>:note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
+      {job.state==='review'&&<CompletedForm record={job} done={again}/>}
       <div className="actions">
-        {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&!humanCheck(job)&&job.state!=='unconfirmed'&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
+        {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&!humanCheck(job)&&!['unconfirmed','review'].includes(job.state)&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
         {!job.laptop&&retry.includes(job.state)&&!(job.state==='attachment'&&withLetter(job))&&<button onClick={()=>void act(()=>apply(listingFor(job),job.again,[],recallReview(job)))}>Try again</button>}
         {!job.laptop&&job.state==='attachment'&&withLetter(job)&&<button onClick={()=>void act(()=>{const {cover,coverText,...rest}=recallReview(job);return apply(listingFor(job),job.again,[],rest);})}>Try again without the cover letter</button>}
@@ -100,7 +102,7 @@ function Applications({results}) {
         {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,url:job.url,date:localDateKey(new Date(job.updated))}}/>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
-        {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Remove from list</button>}
+        {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>{job.state==='review'?'Cancel application':'Remove from list'}</button>}
       </div></article>)}</div>)}
   </section><AlreadyApplied changed={again}/></>;
 }

@@ -104,8 +104,11 @@ try {
   // An unanswered required question returns to the owner. Nothing is sent.
   const second=await apply(leverUrl(id(2)));await fire();await until(()=>state(second)==='questions','questions');
   assert.deepEqual(data.get('job:'+second).questions,[{question:'Which timezone are you currently located in?',type:'one',options:['PST','EST']}]);assert.equal(sent.length,1);
-  const answered=await apply(leverUrl(id(2)),[{question:'Which timezone are you currently located in?',answer:'EST'}]);
-  await fire();await until(()=>state(answered)==='submitted','answered submit');assert.equal(sent[1]['cards[1][field2]'],'EST');
+  const zone={question:'Which timezone are you currently located in?',answer:'EST'};
+  const revealed=await apply(leverUrl(id(2)),[zone]);await fire();await until(()=>state(revealed)==='questions','revealed question');
+  assert.deepEqual(data.get('job:'+revealed).questions,[{question:'Which shift do you prefer?',type:'text'}]);assert.equal(sent.length,1);
+  const answered=await apply(leverUrl(id(2)),[zone,{question:'Which shift do you prefer?',answer:'Day'}]);
+  await fire();await until(()=>state(answered)==='submitted','answered submit');assert.equal(sent[1]['cards[1][field2]'],'EST');assert.equal(sent[1]['cards[1][field3]'],'Day');
 
   // A visible human check: filled, never pressed, left open for the owner.
   const third=await apply(leverUrl(id(3)));await fire();await until(()=>state(third)==='captcha','check before');

@@ -108,10 +108,10 @@ export function OneTapButton({job,notice,changed,applied=undefined as undefined|
       await checkResults();
     };
     return <span className="one-tap-state">
-      <a className="one-tap-status" href={record.state==='questions'?'/one-tap/#needs':'/one-tap/#applications'}>
+      <a className="one-tap-status" href={['questions','review'].includes(record.state)?'/one-tap/#needs':'/one-tap/#applications'}>
         {sendStatus(record).startsWith('Sent')&&<Check size={14}/>}{sendStatus(record)}</a>
       <button type="button" onClick={()=>setWatch(key)} aria-haspopup="dialog">
-        {record.state==='questions'?'Answer questions':'View progress'}</button>
+        {record.state==='questions'?'Answer questions':record.state==='review'?'Check and submit':'View progress'}</button>
       {watch===key&&<React.Suspense fallback={<span role="status">Loading application progress…</span>}>
         <OwnerProgress record={record} close={()=>setWatch('')} refresh={recheck} undo={undo} error={error}/>
       </React.Suspense>}

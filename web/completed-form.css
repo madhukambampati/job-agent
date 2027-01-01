@@ -1,0 +1,8 @@
+.completed-form{display:grid;gap:.9rem;margin:.9rem 0;overflow-wrap:anywhere}
+.completed-form>p{margin:0}
+.completed-form dl{display:grid;gap:.75rem;margin:0;padding:.9rem;border:1px solid var(--line);border-radius:var(--round)}
+.completed-form dt{font-size:.85rem;color:var(--muted)}
+.completed-form dd{margin:.15rem 0 0;white-space:pre-wrap}
+.completed-form ul{margin:.5rem 0 0;padding-left:1.2rem}
+.completed-form .primary{justify-self:start;min-height:44px}
+.completed-form small{color:var(--muted)}

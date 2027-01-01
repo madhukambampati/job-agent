@@ -18,6 +18,8 @@ $('#resume-upload-input').onchange=e=>{$('.filename').textContent=e.target.files
 $('#location-input').oninput=()=>setTimeout(()=>{$('.dropdown-results').innerHTML='<div>Toronto, OH, USA</div><div>Toronto, Ontario, Canada</div>';for(const row of $('.dropdown-results').children)row.onmousedown=()=>{$('#location-input').value=row.textContent;$('#selected-location').value=JSON.stringify({name:row.textContent});$('.dropdown-results').innerHTML='';};},300);
 const check=()=>$('#h-captcha').innerHTML='<iframe title="check" width="300" height="80" src="https://newassets.hcaptcha.com/fixture"></iframe>';
 ${captcha==='before'?'check();':''}
+// One answer reveals another required question.
+for(const zone of document.querySelectorAll('[name="cards[1][field2]"]'))zone.onchange=()=>setTimeout(()=>zone.closest('li.custom-question').insertAdjacentHTML('afterend',${JSON.stringify(question('Which shift do you prefer?',true,'<input type="text" name="cards[1][field3]" required>'))}),100);
 form.onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(form));data.resume=data.resume.name;fetch('/sent',{method:'POST',body:JSON.stringify(data)}).then(()=>location.assign(location.pathname.replace(/apply$/,'thanks')));};
 window.solve=()=>$('#hcaptchaSubmitBtn').click();
 $('#btn-submit').onclick=()=>${captcha==='after'?'check()':'solve()'};</script>`;

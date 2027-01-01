@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.64 · January 1, 2027 UTC
+
+750/750 Node tests, type check, build and all 40 browser suites passed.
+
+- Synthetic Greenhouse and Ashby forms revealed three questions one after another. Each missing answer came back to the applicant, and the answered form was submitted once. A form that never stops adding questions goes to the applicant. A synthetic Lever form on the laptop did the same with one revealed question.
+- The completed form waited with no browser open and the website closed. It was approved on a phone-sized screen and submitted once. A script click, another device, an old approval, a second approval and a form that filled in differently all submitted nothing. Cancelling, or waiting 24 hours, deleted the files and answers.
+- This has not run on a live employer's form. Each approval fills the form twice, so it uses about twice the browser time.
+- **No real application is confirmed as received.**
+
 ## 0.6.63 · January 1, 2027 UTC
 
 748/748 Node tests, type check, build and all 40 browser suites passed.

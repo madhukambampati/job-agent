@@ -5,7 +5,7 @@ import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
 import {mergeReplies,readReplies} from './replies.mjs';
-import {active,cloudTarget,laptopReport,linkTitle,maxRequestBytes,states,answersAt,validateEmployers,validateRequest} from './request.mjs';
+import {active,cloudTarget,laptopReport,linkTitle,maxCoverText,maxRequestBytes,states,answersAt,validateEmployers,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
 const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queueLimit = 25, deviceLimit = 5;
@@ -22,6 +22,14 @@ const reply = (status,body) => Response.json(body,{status,headers:{'cache-contro
 const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2,'0')).join('');
 const reviewedDigest = ({resume,cover,coverText}) => digest(JSON.stringify(
   [resume.name,resume.type,resume.bytes,cover?.name,cover?.type,cover?.bytes,coverText]));
+// The completed form as the employer page shows it. Page text is untrusted, so it is bounded here.
+function completedForm(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 320) return null;
+  const rows = list.map(item => ({question:String(item?.question ?? '').slice(0,1000),answer:String(item?.answer ?? '').slice(0,maxCoverText)}));
+  return JSON.stringify(rows).length <= 400_000 ? rows : null;
+}
+// A job record without the answers it showed and without an approval.
+const bare = ({answers,form,approved,revised,...job}) => job;
 const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 export default {
@@ -153,6 +161,8 @@ export class ApplyQueue {
       const reported = method === 'POST' && pathname.match(/^\/cloud\/laptop\/([a-f\d-]{36})$/)?.[1];
       if (reported) return await this.reportFromLaptop(reported,await request.json());
       if (method === 'DELETE' && pathname === '/cloud/device') { await this.storage.delete(await this.device(request)); return reply(200,{}); }
+      const approved = method === 'POST' && pathname.match(/^\/cloud\/jobs\/([a-f\d-]{36})\/approve$/)?.[1];
+      if (approved) return await this.approve(approved,(await request.json()).form);
       const id = pathname.match(/^\/cloud\/jobs\/([a-f\d-]{36})$/)?.[1];
       if (method === 'DELETE' && id) {
         const job = await this.storage.get('job:' + id);
@@ -220,7 +230,7 @@ export class ApplyQueue {
     const before = (await this.appliedBefore())({key:target.key,company:job.company,title:job.title === linkTitle ? '' : job.title});
     if (before && (before.kind === 'same' || !input.again)) return [409,{error:(before.kind === 'same' ? 'You already applied to this job' : 'You already applied to a job with this title at ' + job.company) +
       (before.entry.date ? ' on ' + before.entry.date : '') + ' (' + before.entry.source + ').',past:before}];
-    if (jobs.filter(item => item.state === 'queued').length >= queueLimit) return [429,{error:'The queue is full. Try again later.'}];
+    if (jobs.filter(item => ['queued','review'].includes(item.state)).length >= queueLimit) return [429,{error:'The queue is full. Try again later.'}];
     const today = (await this.storage.list({prefix:'sent:'}));
     if ([...today.values()].filter(at => at > now - day).length + jobs.filter(item => active(item.state)).length >= dailyLimit)
       return [429,{error:'The daily limit of ' + dailyLimit + ' applications is reached.'}];
@@ -238,6 +248,23 @@ export class ApplyQueue {
     await this.storage.put({['data:' + id]:data,['job:' + id]:record,...(review && {['review:' + id]:review})});
     await this.wake(laptop ? now + day : Math.max(now + grace,(await this.storage.get('last') ?? 0) + spacing));
     return [202,{job:record}];
+  }
+
+  // The owner saw the completed form and approved exactly those answers. The form
+  // is filled again, and Submit is pressed only if it ends up the same.
+  async approve(id,form) {
+    const job = await this.storage.get('job:' + id), now = Date.now();
+    if (job?.state !== 'review') return reply(409,{error:'This application already moved on.'});
+    if (job.updated < now - day) { await this.finish(job,'expired'); return reply(409,{error:'This form waited more than 24 hours and was deleted. Apply again.'}); }
+    if (typeof form !== 'string' || form !== job.form) return reply(409,{error:'This form changed. Check it again.'});
+    const before = (await this.appliedBefore())({key:job.key,company:job.company,title:''}), sent = await this.storage.list({prefix:'sent:'});
+    if (sent.has('sent:' + job.key) || before?.kind === 'same') return reply(409,{error:'You already applied to this job.'});
+    if ([...sent.values()].filter(at => at > now - day).length + (await this.list()).filter(item => active(item.state)).length >= dailyLimit)
+      return reply(429,{error:'The daily limit of ' + dailyLimit + ' applications is reached.'});
+    const record = {...bare(job),approved:form,state:'queued',at:now,updated:now};
+    await this.storage.put('job:' + id,record);
+    await this.wake(Math.max(now + 1000,(await this.storage.get('last') ?? 0) + spacing));
+    return reply(202,{job:record});
   }
 
   // The owner's extension asks for one job at a time.
@@ -391,7 +418,7 @@ export class ApplyQueue {
 
   // The resume and answers leave storage with the first outcome, whatever it is.
   async finish(job,state,extra = {}) {
-    await this.storage.put('job:' + job.id,{...job,...extra,state:Object.hasOwn(states,state) ? state : 'unavailable',updated:Date.now()});
+    await this.storage.put('job:' + job.id,{...bare(job),...extra,state:Object.hasOwn(states,state) ? state : 'unavailable',updated:Date.now()});
     await this.storage.delete(['data:' + job.id,...(job.reviewedDocuments && !['questions','repeat'].includes(state) ? ['review:' + job.id] : [])]);
     if (['submitted','unconfirmed'].includes(state)) await this.remember(job,state);
   }
@@ -412,6 +439,8 @@ export class ApplyQueue {
       if (job.state === 'submitting') await this.finish(job,'unconfirmed');
       else if (job.state === 'running') await this.finish(job,'unavailable');
       else if (job.state === 'queued' && job.at < now - (job.laptop ? laptopWait : 2 * day)) await this.finish(job,'expired');
+      // A completed form keeps the resume and answers, so it waits one day only.
+      else if (job.state === 'review') { if (job.updated <= now - day) await this.finish(job,'expired'); else await this.wake(job.updated + day); }
       else if (!active(job.state) && job.updated < now - 30 * day) await this.storage.delete(['job:' + job.id,'review:' + job.id]);
     }
     const job = (await this.list()).filter(item => item.state === 'queued' && !item.laptop).at(-1);
@@ -465,6 +494,16 @@ export class ApplyQueue {
       if (state === 'questions') extra = {questions:first.result.questions};
       // A pasted link has no title until its form opens. Stop before Submit.
       else if (state === 'ready' && !job.again && (await this.repeatTitle(job))) state = 'repeat';
+      if (state === 'ready' && data.showForm) {
+        const answers = completedForm(first.result.answers), form = answers && await digest(JSON.stringify(answers));
+        if (!form) state = 'changed';
+        else if (job.approved !== form) {
+          const now = Date.now();
+          await this.storage.put('job:' + job.id,{...bare(job),...(job.approved && {revised:true}),answers,form,state:'review',updated:now});
+          await this.wake(now + day);
+          return 0;
+        }
+      }
       if (state === 'ready') {
         // Record the attempt before Submit is pressed, so a crash cannot repeat it.
         pressed = true; state = 'unconfirmed';

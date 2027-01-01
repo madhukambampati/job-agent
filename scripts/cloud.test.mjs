@@ -156,6 +156,47 @@ test('the queue waits when free browser time is not available',async()=>{
   await s.alarm();assert.equal((await jobs(s,key))[0].state,'submitted');
 });
 
+test('a completed form waits for the owner and is submitted only if it is filled the same way again',async()=>{
+  const answers=[{question:'Email',answer:'alex@example.com'},{question:'Pronouns',answer:''}],receipt={state:'submitted',confirmation:{provider:'greenhouse',url:job}};
+  const ready=(rows=answers)=>({state:'ready',answers:rows}),shown={...input(),showForm:true};
+  const s=service([ready(),ready([{question:'Email',answer:'other@example.com'}]),ready(),ready(),receipt]),key=await s.pair();
+  const only=async()=>(await jobs(s,key))[0],approve=(id,form)=>s.call('POST','/cloud/jobs/'+id+'/approve',{form},key);
+  assert.equal((await s.call('POST','/cloud/jobs',shown,key)).status,202);await s.alarm();
+  let item=await only();
+  assert.equal(item.state,'review');assert.deepEqual(item.answers,answers);assert.equal(s.calls.length,1,'nothing was submitted');assert.deepEqual(s.closed,['session'],'no browser stays open while it waits');
+  await s.alarm();assert.equal((await only()).state,'review');assert.equal(s.calls.length,1);
+  assert.equal((await approve(item.id,'0'.repeat(64))).status,409);
+  assert.equal((await s.call('POST','/cloud/jobs/'+item.id+'/approve',{form:item.form},'x'.repeat(43))).status,401);
+  assert.equal((await approve(item.id,item.form)).status,202);assert.equal((await approve(item.id,item.form)).status,409,'one approval, one attempt');
+  await s.alarm();
+  const first=item.form;item=await only();
+  assert.equal(item.state,'review','a different result goes back to the owner');assert.equal(item.revised,true);assert.equal(s.calls.length,2);
+  assert.equal((await approve(item.id,first)).status,409,'an old approval does not cover new answers');
+  await approve(item.id,item.form);await s.alarm();item=await only();
+  assert.equal(item.form,first);await approve(item.id,item.form);await s.alarm();
+  item=await only();assert.equal(item.state,'submitted');assert.equal(s.calls.length,5);
+  assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER|approved/,'the form and files are deleted');
+  assert.equal((await approve(item.id,first)).status,409);
+});
+test('an unapproved form is deleted after a day or when cancelled, and a malformed one is never shown',async()=>{
+  const s=service([{state:'ready',answers:[{question:'Email',answer:'alex@example.com'}]}]),key=await s.pair();
+  await s.call('POST','/cloud/jobs',{...input(),showForm:true},key);await s.alarm();
+  const [item]=await jobs(s,key);assert.ok(s.storage.alarmAt<=Date.now()+86_400_000);
+  await s.storage.put('job:'+item.id,{...item,updated:Date.now()-86_400_001});
+  assert.equal((await s.call('POST','/cloud/jobs/'+item.id+'/approve',{form:item.form},key)).status,409);
+  assert.equal((await jobs(s,key))[0].state,'expired');assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER/);
+  const c=service([{state:'ready',answers:[{question:'Email',answer:'alex@example.com'}]}]),other=await c.pair();
+  await c.call('POST','/cloud/jobs',{...input(),showForm:true},other);await c.alarm();
+  assert.equal((await c.call('DELETE','/cloud/jobs/'+(await jobs(c,other))[0].id,undefined,other,{'content-length':'0'})).status,200);
+  assert.doesNotMatch(JSON.stringify([...c.storage.data]),/alex@example|JVBER/);
+  for(const answers of [undefined,[],'x',Array(400).fill({question:'a',answer:'b'})]){
+    const b=service([{state:'ready',answers}]),k=await b.pair();
+    await b.call('POST','/cloud/jobs',{...input(),showForm:true},k);await b.alarm();
+    assert.equal((await jobs(b,k))[0].state,'changed');assert.equal(b.calls.length,1);
+  }
+  assert.throws(()=>validateRequest({...input('https://jobs.lever.co/example/11111111-2222-4333-8444-555555555555'),showForm:true}));
+});
+
 const field=(label,extra={})=>({n:1,label,name:'',required:true,kind:'radio',options:['Yes','No'],...extra});
 const facts={workCanada:'Yes',sponsorship:'No',workedBefore:'No',adult:'Yes',consent:true,source:'Job board'};
 const decide=(item,data={})=>decideAnswers([item],{facts,person:{},answers:[],...data});

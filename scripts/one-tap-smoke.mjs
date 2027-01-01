@@ -200,6 +200,8 @@ try {
   // A slow connection must not allow a second tap to enqueue the same job.
   const send=card('QA Engineer').getByRole('button',{name:'Apply',exact:true});
   const sheet=page.getByRole('dialog'),approve=sheet.getByLabel(/I reviewed these details/);
+  // These flows use the shorter choice. owner-login-smoke covers the completed form.
+  await page.evaluate(()=>localStorage.setItem('careerkit:oneTapShowForm','false'));
   const deliver=sheet.getByRole('button',{name:'Approve and send'});
   const progress=page.getByRole('dialog',{name:'Application progress'});
   const dismiss=()=>progress.getByRole('button',{name:'Close progress'}).click();

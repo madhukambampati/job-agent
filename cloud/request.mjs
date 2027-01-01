@@ -8,7 +8,7 @@ export const maxCoverBytes = 300_000;
 export const maxCoverText = 12_000;
 export const maxRequestBytes = 2_000_000;
 export const states = Object.freeze({
-  queued:'Waiting', running:'Filling the form', submitting:'Submitting', submitted:'Submitted', questions:'Needs your answers',
+  queued:'Waiting', running:'Filling the form', submitting:'Submitting', submitted:'Submitted', questions:'Needs your answers', review:'Ready for your approval',
   captcha:'Human check required', code:'Email code required', login:'Sign-in required', manual:'Manual application needed',
   attachment:'Check the selected documents', closed:'Job closed', unavailable:'Form could not be opened', changed:'Form changed',
   invalid:'Employer form rejected a value', refused:'Employer site refused the application', unconfirmed:'Check your email for a receipt',
@@ -80,8 +80,8 @@ const validAnswers = answers => Array.isArray(answers) && answers.length <= 200 
 
 export function validateRequest(input) {
   const fail = message => { throw new Error(message); };
-  if (!only(input,['url','title','company','canada','person','facts','answers','resume','again','reviewedDocuments','cover','coverText']) ||
-      ![undefined,true].includes(input.again) || ![undefined,true].includes(input.reviewedDocuments)) fail('Invalid request.');
+  if (!only(input,['url','title','company','canada','person','facts','answers','resume','again','reviewedDocuments','cover','coverText','showForm']) ||
+      ![undefined,true].includes(input.again) || ![undefined,true].includes(input.reviewedDocuments) || ![undefined,true].includes(input.showForm)) fail('Invalid request.');
   const target = applyTarget(input.url);
   if (!target) fail('Choose a direct Greenhouse, Ashby, Lever or Workday job link.');
   if (!line(input.title,240) || !input.title.trim() || !line(input.company,240) || typeof input.canada !== 'boolean') fail('Invalid job details.');
@@ -91,6 +91,7 @@ export function validateRequest(input) {
     fail('Add your first name, last name, email and phone.');
   if (!only(facts,Object.keys(factKeys)) || Object.entries(facts).some(([key,value]) => factKeys[key] ? !factKeys[key].includes(value) : !line(value,240))) fail('Check your saved facts.');
   if (!validAnswers(answers)) fail('Check your saved answers.');
+  if (input.showForm && !cloudTarget(input.url)) fail('The completed form can be shown only for a direct Greenhouse or Ashby form.');
   if (!validFile(resume,maxResumeBytes)) fail('Add a PDF or DOCX resume under 1 MB.');
   if ((cover !== undefined || coverText !== undefined) && !reviewedDocuments) fail('Review the documents before sending.');
   if (reviewedDocuments && !cloudTarget(input.url)) fail('Reviewed documents require a direct Greenhouse or Ashby form.');
@@ -106,7 +107,7 @@ export function validateRequest(input) {
   const {url,title,company,canada} = input;
   const job = {url,title:title.trim(),company:company.trim(),...(reviewedDocuments && {reviewedDocuments})};
   const data = {url:target.url,provider:target.provider,canada,person,facts,answers,resume,hasResume:true,
-    ...(reviewedDocuments && {reviewedDocuments}),...(cover && {cover}),...(coverText && {coverText})};
+    ...(reviewedDocuments && {reviewedDocuments}),...(cover && {cover}),...(coverText && {coverText}),...(input.showForm && {showForm:true})};
   return {target,job,data};
 }
 

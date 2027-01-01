@@ -187,6 +187,7 @@ export async function pair(code) {
   if (typeof key!=='string' || !/^[\w-]{43}$/.test(key) || !setDevice(key)) throw new Error('Could not save the connection. Open a new private link in a regular browser window.');
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
+export const approveForm = record => call('POST','jobs/' + record.id + '/approve',{form:record.form});
 export const cancel = id => call('DELETE','jobs/' + id);
 
 // The private history can lag a local edit, and undated Tracker entries
@@ -232,7 +233,7 @@ export async function apply(job, again = false, confirmed = [], documents = unde
   const extras=documents?.answers?.filter(reusable)??[];
   const answers=newestAnswers(exact,extras,base.answers).slice(0,200);
   const request={...base,answers,...(again && {again:true}),...(documents && {
-    reviewedDocuments:true,resume:documents.resume,
+    reviewedDocuments:true,resume:documents.resume,...(documents.showForm && {showForm:true}),
     ...(documents.cover && {cover:documents.cover,coverText:documents.coverText})
   })};
   validateRequest(request);
