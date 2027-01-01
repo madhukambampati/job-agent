@@ -49,9 +49,8 @@ function StudioCard({ s }: { s: (typeof STUDIOS)[number] }) {
   );
 }
 
-function QuickTools() {
+function QuickTools({ tools, total }: { tools: typeof registry; total: number }) {
   const t = useT();
-  const tools = useMemo(() => availableTools(registry), []);
   const renderGroup = (g: (typeof GROUPS)[number]) => {
           const Icon = g.icon;
           const count = g.match ? tools.filter((x) => !x.variantOf && g.match!(x)).length : 0;
@@ -85,7 +84,7 @@ function QuickTools() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="quick-heading" className="text-2xl font-semibold tracking-tight">{t("home.quickTools")}</h2>
-          <p className="text-sm text-muted-foreground">{t("home.quickToolsIntro")}</p>
+          <p className="text-sm text-muted-foreground">{t("home.quickToolsIntro", { tools: total, shortcuts: tools.length - total })}</p>
         </div>
       </div>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
@@ -279,8 +278,9 @@ function Home() {
   const tagline = brand.customTagline ? brand.tagline : t("home.title");
   const split = brand.customTagline ? -1 : Math.max(tagline.lastIndexOf(". "), tagline.lastIndexOf("। "));
   usePageTitle(undefined, tagline);
-  const count = useMemo(() => availableTools(registry).filter((x) => !x.variantOf).length, []);
-  const pages = useMemo(() => availableTools(registry).length, []);
+  const tools = useMemo(() => availableTools(registry), []);
+  const count = tools.filter((x) => !x.variantOf).length;
+  const pages = tools.length;
 
   return (
     <>
@@ -309,7 +309,7 @@ function Home() {
             <ArrowRight aria-hidden className="size-6 shrink-0 text-primary rtl:rotate-180" />
           </Link>
         </section>
-        <QuickTools />
+        <QuickTools tools={tools} total={count} />
         <Discovery />
         <LearningPaths />
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><PassportWidget /><Aside /></div>

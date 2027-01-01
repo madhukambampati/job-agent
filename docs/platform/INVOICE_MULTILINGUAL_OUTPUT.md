@@ -1,5 +1,13 @@
 # Invoice multilingual output verification
 
+## Current download options, 1 January 2027
+
+Download PDF now adds a selectable Unicode text layer at the positions used for the rendered invoice. Download picture PDF keeps the previous image-only format. Neither file is a tagged PDF. Review copied text, particularly mixed-direction fields. Use the standalone HTML when the original Unicode text and semantic structure are important. Browser printing still uses the browser's own PDF engine.
+
+The direct download tests reopen saved files in PDF.js, check amounts and written text, render the first and last pages and verify that the optional picture copy contains no text. The archived observations below describe the earlier implementation.
+
+## Earlier verification
+
 Local premium implementation, 11 December 2026. This is Chromium lab evidence; other engines, physical devices, real screen readers and native-language quality remain untested.
 
 ## Implemented

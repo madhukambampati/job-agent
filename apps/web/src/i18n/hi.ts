@@ -245,7 +245,7 @@ export const hi: Translations<MessageKey> = {
   "home.studio.photo": "फ़ोटो एडिट करें, बेहतर बनाएँ और जोड़ें।",
   "home.studio.audio": "ऑडियो और पॉडकास्ट रिकॉर्ड और एडिट करें।",
   "home.quickTools": "श्रेणी के अनुसार देखें",
-  "home.quickToolsIntro": "अपने काम के अनुसार सभी टूल खोजें।",
+  "home.quickToolsIntro": "कुल {tools} अलग-अलग टूल और {shortcuts} शॉर्टकट हैं। कुछ एक से ज़्यादा श्रेणियों में दिखते हैं।",
   "home.viewAll": "सभी टूल देखें",
   "home.shortcutCount": {"one": "+ {count} शॉर्टकट पेज", "other": "+ {count} शॉर्टकट पेज"},
   "home.pagesTotal": "कुल {tools} टूल और {pages} पेज (HEIC to JPG जैसे शॉर्टकट पेज मिलाकर)।",

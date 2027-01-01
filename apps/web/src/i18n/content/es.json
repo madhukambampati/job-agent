@@ -2659,5 +2659,11 @@
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "Compruebe el nombre y el ID de UPI antes de compartir el código. El dinero enviado a un ID equivocado puede no recuperarse.",
   "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "Úselo solo para operaciones reales. Compruebe nombres, importes, impuestos y normas locales antes de enviar. No es asesoramiento contable ni fiscal.",
   "1 document · {pages} total pages.": "1 documento · {pages} páginas en total.",
-  "Show password": "Mostrar contraseña"
+  "Show password": "Mostrar contraseña",
+  "This PDF has selectable text. Try Clean up first to keep it searchable. Converting pages to pictures can make the file larger.": "Este PDF tiene texto seleccionable. Prueba primero la limpieza para poder seguir buscando en el texto. Convertir las páginas en imágenes puede aumentar el tamaño del archivo.",
+  "Download picture PDF": "Descargar PDF de imágenes",
+  "Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device.": "El PDF descargado incluye texto seleccionable. El PDF de imágenes solo contiene imágenes. Al copiar desde un PDF impreso, algunos alfabetos pueden presentar errores. Usa HTML para conservar el texto Unicode exacto. Todos los archivos se quedan en este dispositivo.",
+  "{pages} A4 page · selectable PDF · last exported version": "{pages} página A4 · PDF con texto seleccionable · última versión exportada",
+  "{pages} A4 pages · selectable PDF · last exported version": "{pages} páginas A4 · PDF con texto seleccionable · última versión exportada",
+  "The default PDF adds selectable text over each page image. It is not a tagged PDF. Check copied text in mixed languages and tables. Use HTML for the original Unicode text.": "El PDF predeterminado añade texto seleccionable sobre la imagen de cada página. No tiene etiquetas de accesibilidad. Revisa el texto copiado de tablas o con varios idiomas. Usa HTML para obtener el texto Unicode original."
 }

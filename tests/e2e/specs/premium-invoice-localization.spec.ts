@@ -22,7 +22,7 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   page.on("request", r => { if (unexpectedTransfer(r)) uploads.push(r.url()); });
   await page.addInitScript(l => { localStorage.setItem("ui.locale", l); window.print = () => {}; }, locale);
   await page.goto("/invoice-generator");
-  await expect(page.getByText(text("Direct PDF downloads use picture pages without selectable text or document accessibility. Browser-printed PDFs can copy or search Telugu, Hindi and Arabic text incorrectly. Use HTML for selectable Unicode text, and review PDFs before sharing. All exports stay on this device."), { exact: true })).toBeVisible();
+  await expect(page.getByText(text("Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device."), { exact: true })).toBeVisible();
   await page.getByLabel(text("Business or your name"), { exact: true }).fill("Invoice");
   await page.getByLabel(text("Client name"), { exact: true }).fill("Synthetic Client — నమూనా");
   await page.getByRole("combobox", { name: text("Currency"), exact: true }).selectOption("USD");
@@ -70,6 +70,8 @@ for (const [locale, input] of Object.entries(inputs)) test(`invoice ${locale}: l
   const saved = await pending, path = info.outputPath(`invoice-localized-${locale}-${info.project.name}.pdf`);
   await saved.saveAs(path); const bytes = await readFile(path), pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(1); expect(pdf.getTitle()).toContain(text("Invoice"));
+  const direct = (await pdfText(new Uint8Array(bytes))).join("").normalize("NFC").replace(/[\s\u061c\u200e\u200f]/g, "");
+  for (const phrase of ["SyntheticClient", "నమూనా", "User-writtenTaxInvoice"]) expect(direct).toContain(phrase);
   await expectAccessible(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: text("Print / Save as PDF"), exact: true }).click();

@@ -21,7 +21,7 @@ export const tools: ToolEntry[] = [
     dependencies: ["Existing PDF tools engine (local export)"],
     knownLimitations: [
       "Does arithmetic only. It doesn't know which taxes apply to you, or the legal invoice requirements in your country: enter your own rates and check local rules.",
-      "Direct PDF downloads use picture pages without selectable text or document accessibility. Browser printing may not preserve correct copied text for complex scripts; HTML keeps Unicode text.",
+      "The default PDF adds selectable text over each page image. It is not a tagged PDF. Check copied text in mixed languages and tables. Use HTML for the original Unicode text.",
       "Business details are remembered only if you turn on \"Remember my business details on this device\".",
     ],
   },

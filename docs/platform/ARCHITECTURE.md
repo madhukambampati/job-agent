@@ -211,7 +211,7 @@ Finance engine precision arguments are optional and default to the existing two 
 
 ## Invoice language and portable text output
 
-The file-center invoice uses the public shared `@platform/i18n/numbers` helpers for exact locale input/presentation. Finance retains its previous formatting interface as reexports; amounts remain canonical strings and existing saved grouped values are not reinterpreted on locale changes. Direct picture-PDF export takes the host source-text translator; Arabic columns/parties mirror while user-written content is preserved.
+The file-center invoice uses the public shared `@platform/i18n/numbers` helpers for exact locale input/presentation. Finance retains its previous formatting interface as reexports; amounts remain canonical strings and existing saved grouped values are not reinterpreted on locale changes. Direct invoice PDF export renders localized lines on the device. The same line measurements place a non-painting text layer with a Unicode map over the canvas image. The picture-only export omits that layer. Arabic columns and parties mirror while user-written content is preserved.
 
 Independent saved-print extraction found Unicode mapping failures in Chromium's Telugu/Hindi/Arabic PDFs. No font experiment is shipped. The warning is visible and a standalone HTML export preserves the actual Unicode DOM text, headings, table headers and RTL direction without scripts, remote fonts or other external resources. Its element/attribute allowlist, existing data-logo validation and restrictive exported-file CSP keep user text inert. PDF/HTML results support the existing in-memory handoff. See INVOICE_MULTILINGUAL_OUTPUT.md for evidence and limits.
 

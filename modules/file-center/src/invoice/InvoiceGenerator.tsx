@@ -53,7 +53,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   const [advanced, setAdvanced] = useState(false);
   const [currencySearch, setCurrencySearch] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdfResult, setPdfResult] = useState<{ blob: Blob; pages: number; name: string } | null>(null);
+  const [pdfResult, setPdfResult] = useState<{ blob: Blob; pages: number; name: string; selectable: boolean } | null>(null);
   const [htmlResult, setHtmlResult] = useState<File | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
@@ -85,7 +85,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
   }, [message]);
   const say = (text: string, error = false) => setMessage({ text, error });
   const fileBase = (inv.number || "invoice").replace(/[^\p{L}\p{N}._-]+/gu, "-");
-  async function downloadPdf() {
+  async function downloadPdf(selectable = !kind) {
     if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
     // Prepare offline use while the PDF is being generated. A cold registration
     // left until after export can be interrupted when opening the saved file.
@@ -93,9 +93,9 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
     setPdfBusy(true); setPdfResult(null); setMessage({ text: tx("Preparing your PDF on this device…") });
     try {
       const { invoicePdf } = await import("./pdf");
-      const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: tx("Prepared {pages} PDF pages…", { pages: page }) }), tx, kind && tx(NOTICE));
-      const name = `${fileBase.slice(0, 120)}.pdf`;
-      setPdfResult({ ...r, name }); downloadFile(name, r.blob, r.blob.type);
+      const r = await invoicePdf(inv, totals, locale, page => setMessage({ text: tx("Prepared {pages} PDF pages…", { pages: page }) }), tx, kind && tx(NOTICE), selectable);
+      const name = `${fileBase.slice(0, 120)}${selectable || kind ? "" : "-picture"}.pdf`;
+      setPdfResult({ ...r, name, selectable }); downloadFile(name, r.blob, r.blob.type);
       setMessage({ text: tx("PDF ready: {pages} pages. Review the saved file before sending it.", { pages: r.pages }) });
     } catch (e) { setMessage({ text: e instanceof Error ? e.message : tx("The PDF could not be created. Try Print / Save as PDF."), error: true }); }
     setPdfBusy(false);
@@ -142,6 +142,7 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
       </div>
       <div className="no-print flex flex-wrap items-center gap-2">
         <Button variant="primary" disabled={pdfBusy} onClick={() => void downloadPdf()}>{pdfBusy ? tx("Preparing PDF…") : tx("Download PDF")}</Button>
+        {!kind && <Button disabled={pdfBusy} onClick={() => void downloadPdf(false)}>{tx("Download picture PDF")}</Button>}
         <Button onClick={() => {
           if (hasErrors) return say(tx("Fix the highlighted fields first."), true);
           printElement(sheet.current);
@@ -173,8 +174,11 @@ export default function InvoiceGenerator({ defaultCurrency, locale = typeof navi
         <Button className="lg:hidden" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? tx("Hide preview") : tx("Show preview")}</Button>
         <span role={message?.error ? "alert" : "status"} aria-live={message?.error ? "assertive" : "polite"} className={`text-sm ${message?.error ? "font-medium text-destructive" : "text-muted-foreground"}`}>{message?.text}</span>
       </div>
-      <p className="text-xs text-muted-foreground">{tx("Direct PDF downloads use picture pages without selectable text or document accessibility. Browser-printed PDFs can copy or search Telugu, Hindi and Arabic text incorrectly. Use HTML for selectable Unicode text, and review PDFs before sharing. All exports stay on this device.")}</p>
-      {pdfResult && <section aria-label={tx("Downloaded invoice PDF")} className="space-y-3"><OutputFile name={pdfResult.name} blob={pdfResult.blob} note={tx(pdfResult.pages === 1 ? "{pages} A4 page · picture PDF · last exported version" : "{pages} A4 pages · picture PDF · last exported version", { pages: pdfResult.pages })} /><SendTo files={[new File([pdfResult.blob], pdfResult.name, { type: "application/pdf" })]} from="Invoice Generator" /></section>}
+      <p className="text-xs text-muted-foreground">{kind ? tx("Direct PDF downloads use picture pages without selectable text or document accessibility. Browser-printed PDFs can copy or search Telugu, Hindi and Arabic text incorrectly. Use HTML for selectable Unicode text, and review PDFs before sharing. All exports stay on this device.")
+        : tx("Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device.")}</p>
+      {pdfResult && <section aria-label={tx("Downloaded invoice PDF")} className="space-y-3"><OutputFile name={pdfResult.name} blob={pdfResult.blob} note={tx(pdfResult.selectable
+        ? (pdfResult.pages === 1 ? "{pages} A4 page · selectable PDF · last exported version" : "{pages} A4 pages · selectable PDF · last exported version")
+        : (pdfResult.pages === 1 ? "{pages} A4 page · picture PDF · last exported version" : "{pages} A4 pages · picture PDF · last exported version"), { pages: pdfResult.pages })} /><SendTo files={[new File([pdfResult.blob], pdfResult.name, { type: "application/pdf" })]} from="Invoice Generator" /></section>}
       {htmlResult && <section className="space-y-3"><OutputFile name={htmlResult.name} blob={htmlResult} note={tx("Standalone HTML with selectable Unicode text · no scripts or external resources · last exported version")} /><SendTo files={[htmlResult]} from="Invoice Generator" /></section>}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

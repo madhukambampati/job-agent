@@ -13,6 +13,10 @@ test("task-first home exposes real quick actions before sponsorship without load
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your files. Your tools. Your device.");
   await expect(page.getByText(/tools and .* pages in all, counting shortcut pages/)).toBeVisible();
+  const unique = await page.locator("#quick-heading + p").innerText();
+  expect(unique).toMatch(/^\d+ unique tools and \d+ shortcuts\. Some appear in more than one category\.$/);
+  const [tools, shortcuts] = unique.match(/\d+/g)!.map(Number);
+  await expect(page.getByText(new RegExp(`${tools} tools and ${tools! + shortcuts!} pages in all`))).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/working tools|only once it works|has been tested/i);
   await expect(page.getByRole("heading", { name: "Start with your file", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your favourite tools", exact: true })).toHaveCount(0);

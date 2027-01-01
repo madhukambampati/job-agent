@@ -245,7 +245,7 @@ export const te: Translations<MessageKey> = {
   "home.studio.photo": "ఫోటోలను ఎడిట్ చేయండి, మెరుగుపరచండి, కలపండి.",
   "home.studio.audio": "ఆడియో, పాడ్‌కాస్ట్‌లను రికార్డ్ చేసి ఎడిట్ చేయండి.",
   "home.quickTools": "వర్గం ప్రకారం చూడండి",
-  "home.quickToolsIntro": "మీరు చేయాలనుకున్న పనిని బట్టి అన్ని టూల్స్ చూడండి.",
+  "home.quickToolsIntro": "మొత్తం {tools} వేర్వేరు టూల్స్, {shortcuts} షార్ట్‌కట్‌లు ఉన్నాయి. కొన్ని ఒకటి కంటే ఎక్కువ విభాగాల్లో కనిపిస్తాయి.",
   "home.viewAll": "అన్ని టూల్స్ చూడండి",
   "home.shortcutCount": {"one": "+ {count} షార్ట్‌కట్ పేజీ", "other": "+ {count} షార్ట్‌కట్ పేజీలు"},
   "home.pagesTotal": "మొత్తం {tools} టూల్స్, {pages} పేజీలు (HEIC to JPG వంటి షార్ట్‌కట్ పేజీలతో కలిపి).",
