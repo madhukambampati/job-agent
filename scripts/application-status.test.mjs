@@ -90,6 +90,9 @@ test('review approval is scoped to the current device, profile, file and job',as
     const copy=structuredClone(args);copy[i]='other';
     assert.notEqual(await documentBinding(...copy),expected);
   }
+  // Saved answers are compared one by one in apply instead.
+  const remembered=structuredClone(args);remembered[1].answers=[{question:'Tool?',answer:'Playwright'}];
+  assert.equal(await documentBinding(...remembered),expected);
 });
 
 test('missing, cleared, expired or finished reviews cannot fall back to the regular resume',()=>{

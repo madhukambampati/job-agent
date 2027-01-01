@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.65
+
+- **Remember these answers for other jobs.** When an employer form asks something new, you can save your answer and the next form that asks the same question gets it. It is off until you tick it. Pay, notice, legal and personal questions, and questions about one office, team or role, are never saved this way. Apply has a **Saved answers** list under Settings where you can remove any of them.
+- Missing answers no longer depend on one browser tab. With the completed form shown before sending, the private service keeps your reviewed files for up to 24 hours while it waits. You can answer from any connected device, then approve the completed form. Cancel deletes the files at once.
+- Saving an answer no longer cancels another reviewed job that waits for you.
+- Answers to employer questions can be sent only by your own tap, not by a script click on the button.
+
 ## 0.6.64
 
 - You can see the completed form before it is submitted. The private service fills the employer's form, stops before Submit and shows every answer as the page holds it, plus optional questions left blank. **Approve and submit** sends it only if the form fills in the same way again. Otherwise it comes back to you. A waiting form is deleted after 24 hours. Turn this off in the review to keep the shorter flow.

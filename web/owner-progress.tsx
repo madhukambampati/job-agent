@@ -68,7 +68,7 @@ export default function OwnerProgress({record,close,refresh,undo,error}) {
     <div className="actions">
       {(active(record.state)||error)&&<button type="button" onClick={refresh}>Check status</button>}
       {!error&&record.state==='queued'&&<button type="button" onClick={undo}>Undo</button>}
-      {!error&&record.state==='review'&&<button type="button" onClick={undo}>Cancel application</button>}
+      {!error&&(record.state==='review'||record.held)&&<button type="button" onClick={undo}>Cancel application</button>}
       {!error&&target&&manual&&<a href={target.url} rel="noreferrer noopener" target="_blank">Open employer form <ArrowUpRight size={16}/></a>}
       {(confirmed||unknown)&&<><a className="primary" href="/application-tracker/">View in Tracker</a>
         <a href="/application-tracker/#inbox">Check Inbox</a></>}

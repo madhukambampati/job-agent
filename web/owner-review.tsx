@@ -93,7 +93,7 @@ export default function OwnerReview({job,send,close,again}) {
       if(!dialog.current?.open || document.visibilityState!=='visible') {
         setError('Return to this review to approve sending.');return;
       }
-      await send({binding:data.binding,resume,...extra,answers:include?data.extras:[],showForm});
+      await send({binding:data.binding,resume,...extra,answers:include?data.extras:[],known:data.setup.answers,showForm});
     } catch(reason) {setError(reason.message);}
     finally {setBusy(false);}
   }
@@ -135,8 +135,8 @@ export default function OwnerReview({job,send,close,again}) {
             onChange={event=>{setInclude(event.target.checked);setApproved(false);}}/>Include these additional answer bank entries for this job</label></>}
         <label className="check"><input type="checkbox" disabled={busy} checked={showForm}
           onChange={event=>{setShowForm(event.target.checked);saveLocal('oneTapShowForm',event.target.checked);}}/>Show me the completed form before it is submitted</label>
-        <p>{showForm?'The private service fills the form at '+job.company+' with these files, your profile and answers, then waits up to 24 hours for your approval. The employer’s form receives the files while it is filled.'
-          :'The private service will fill and submit to '+job.company+' using these files, profile and answers.'} Missing answers pause submission. Keep this tab open to answer them with the same files for up to one hour. Login and human checks require the employer site.</p>
+        <p>{showForm?'The private service fills the form at '+job.company+' with these files, your profile and answers, then waits up to 24 hours for your approval. The employer’s form receives the files while it is filled. Missing answers wait for you too, on any of your devices.'
+          :'The private service will fill and submit to '+job.company+' using these files, profile and answers. Missing answers pause submission. Keep this tab open to answer them with the same files for up to one hour.'} Login and human checks require the employer site.</p>
         <label className="check"><input type="checkbox" disabled={busy||pending} checked={approved}
           onChange={event=>setApproved(event.target.checked)}/>I reviewed these details and documents for this job.</label>
       </>}

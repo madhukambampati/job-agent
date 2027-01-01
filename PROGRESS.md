@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.65. Answers can be reused, and a form can wait for them on any connected device.
+
+- **Changed** `POST /cloud/jobs/<id>/answer` in `cloud/worker.mjs` continues a held form with the same files. `rememberable` in `web/lib/one-tap.mjs` decides what may be reused. `web/saved-answers.tsx` lists it. `documentBinding` no longer covers saved answers. `apply` compares those one by one.
+- **Verified** with synthetic forms only, as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.64
+
 January 1, 2027 UTC · 0.6.64. The owner sees the completed form before it is submitted.
 
 - **Changed** `cloud/form.mjs` and `extension/laptop.mjs` read a form again after each pass. `cloud/worker.mjs` holds a filled form as `review` until the owner approves the same answers. `web/completed-form.tsx` shows them.

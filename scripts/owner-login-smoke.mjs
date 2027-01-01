@@ -230,6 +230,57 @@ try {
   await page.goto(base+'/application-tracker/');
   await page.locator('.tracker-table tbody tr').filter({hasText:'Fixture Co'}).getByText('Applied',{exact:true}).waitFor();
   if(process.env.ONE_TAP_SHOTS)await page.locator('.tracker-table').screenshot({path:process.env.ONE_TAP_SHOTS+'/confirmed.png'});
+  // A question the form still asks waits with the reviewed files, not with the tab.
+  const question='Do you have any impediments to travelling internationally?';
+  await page.goto(base+'/jobs/');
+  await page.locator('article.job').filter({has:page.getByRole('button',{name:'QA Automation Engineer',exact:true})}).getByRole('button',{name:'Apply',exact:true}).click();
+  await review.getByRole('button',{name:'Off',exact:true}).click();
+  await review.getByLabel(/I reviewed these details/).check();
+  await review.getByRole('button',{name:'Approve and fill the form'}).click();
+  await page.getByText('Applying…').first().waitFor();
+  await page.goto('about:blank');
+  await queue.alarm();
+  const held=(await queue.list()).find(job=>job.state==='questions');
+  assert.equal(held.held,true);assert.equal(data.has('data:'+held.id),true);
+  // Another tab has no copy of the files, like another device.
+  const other=await context.newPage();
+  await other.setViewportSize({width:390,height:844});
+  await other.goto(base+'/one-tap/#needs');
+  const asked=other.locator('article[data-state=questions]');
+  assert.equal(await other.evaluate(()=>Object.keys(sessionStorage).some(key=>key.startsWith('careerkit:reviewed-send:'))),false);
+  await asked.getByLabel('Location').fill('Toronto, Ontario, Canada');
+  await asked.getByLabel(question).selectOption('No');
+  const remember=asked.getByLabel('Remember these answers for other jobs');
+  assert.equal(await remember.isChecked(),false,'nothing is remembered unless the owner asks');
+  await remember.check();
+  if(process.env.ONE_TAP_SHOTS)await asked.screenshot({path:process.env.ONE_TAP_SHOTS+'/held-question.png'});
+  const send=asked.getByRole('button',{name:'Save answers and continue'});
+  await send.evaluate(el=>el.click());
+  assert.equal((await queue.list()).find(job=>job.id===held.id).state,'questions','a script click answers nothing');
+  await send.click();
+  await other.locator('article[data-state=queued]').waitFor();
+  await queue.alarm();
+  assert.equal(submits.length,1,'answers alone do not submit');
+  await other.reload();
+  const second=other.locator('article[data-state=review]');
+  await second.getByText(question).waitFor();
+  await second.getByRole('button',{name:'Approve and submit'}).click();
+  await other.locator('article[data-state=queued]').waitFor();
+  await queue.alarm();
+  assert.equal(submits.length,2);assert.equal(submits[1].travel,'No');assert.equal(submits[1].location,'Toronto, Ontario, Canada');
+  assert.equal([...data.keys()].some(key=>key.startsWith('data:')),false,'the files are deleted after the send');
+  // The remembered answer is listed and can be removed.
+  await other.goto(base+'/one-tap/#settings');
+  await other.getByRole('heading',{name:'Saved answers (2)'}).waitFor();
+  assert.equal(await other.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if(process.env.ONE_TAP_SHOTS)await other.getByRole('heading',{name:'Saved answers (2)'}).locator('..').screenshot({path:process.env.ONE_TAP_SHOTS+'/saved-answers.png'});
+  const saved=()=>other.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:oneTap')).answers);
+  assert.deepEqual(await saved(),[{question:'Location',answer:'Toronto, Ontario, Canada'},{question,answer:'No'}]);
+  await other.getByRole('button',{name:'Remove the answer to: '+question}).click();
+  await other.getByText('Removed.',{exact:true}).waitFor();
+  assert.deepEqual((await saved()).map(row=>row.question),['Location']);
+  await other.close();
+  await page.goto(base+'/application-tracker/');
   // A clean browser uses the single-tab sign-in and returns directly to Profile.
   await page.evaluate(()=>localStorage.clear());
   await page.goto(base+'/one-tap/');
@@ -266,9 +317,9 @@ try {
   env.OWNER_ORIGIN=undefined;
   await verify.click();
   await alert.filter({hasText:'not configured'}).waitFor();
-  assert.equal(submits.length,1);
+  assert.equal(submits.length,2);
   assert.deepEqual(errors,[]);
-  console.log('Owner sign-in smoke passed. Wrong account, forged return, rate, expiry, capacity and unconfigured cases checked. One synthetic Greenhouse submission confirmed in Tracker.');
+  console.log('Owner sign-in smoke passed. Wrong account, forged return, rate, expiry, capacity and unconfigured cases checked. One synthetic Greenhouse and one Ashby submission confirmed.');
 } finally {
   globalThis.fetch=network;
   await browser.close();

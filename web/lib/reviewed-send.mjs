@@ -4,7 +4,9 @@ const prefix='careerkit:reviewed-send:';
 const lifetime=60*60*1000;
 const missing='The reviewed documents are unavailable or the approved profile changed. Nothing was sent. Finish on the employer form, or remove this stopped request and review the job again.';
 
-export async function documentBinding(device,setup,resume,key) {
+// Saved answers are compared one by one in apply, so remembering a new one
+// does not cancel another job that waits for its own answers.
+export async function documentBinding(device,{answers,...setup},resume,key) {
   const bytes=new TextEncoder().encode(JSON.stringify([device,setup,resume,key]));
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');

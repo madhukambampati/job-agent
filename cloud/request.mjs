@@ -75,7 +75,7 @@ function validFile(file,limit) {
   return size <= limit && atob(bytes.slice(0,8)).startsWith(pdf ? '%PDF' : 'PK\x03\x04');
 }
 
-const validAnswers = answers => Array.isArray(answers) && answers.length <= 200 && answers.every(item => only(item,['question','answer']) && line(item.question,1000) && item.question.trim() &&
+export const validAnswers = answers => Array.isArray(answers) && answers.length <= 200 && answers.every(item => only(item,['question','answer']) && line(item.question,1000) && item.question.trim() &&
   (prose(item.answer,5000) || (Array.isArray(item.answer) && item.answer.length <= 40 && item.answer.every(value => line(value,500)))));
 
 export function validateRequest(input) {
@@ -122,6 +122,15 @@ export function validateEmployers(input, companies) {
 
 // The employer's own answers come first. A saved general answer never replaces them.
 const asked = value => value.normalize('NFKC').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N}+#']+/gu,' ').trim();
+// New answers replace older ones to the same question.
+export const newerAnswers = (fresh, old) => { const known = new Set(fresh.map(item => asked(item.question))); return [...fresh,...old.filter(item => !known.has(asked(item.question)))].slice(0,200); };
+// Every question the form still asks has an answer, and nothing else is added.
+export function answersAll(answers, questions) {
+  if (!validAnswers(answers) || answers.length !== questions.length) return false;
+  const given = new Set(answers.map(item => asked(item.question))), wanted = new Set(questions.map(item => asked(item.question)));
+  return given.size === wanted.size && [...given].every(name => wanted.has(name)) && answers.every(item => Array.isArray(item.answer) ? item.answer.length : item.answer.trim());
+}
+
 export function answersAt(employers, key, answers) {
   const own = employers?.[(key ?? '').split(':').slice(0,2).join(':').toLowerCase()] ?? [], known = new Set(own.map(item => asked(item.question)));
   return [...own,...answers.filter(item => !known.has(asked(item.question)))].slice(0,200);

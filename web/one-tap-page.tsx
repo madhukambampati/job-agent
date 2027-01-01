@@ -1,3 +1,4 @@
+import {SavedAnswers} from './saved-answers';
 import {Questions} from './owner-questions';
 import {CompletedForm} from './completed-form';
 import {EmployerQuestions} from './employer-questions';
@@ -102,7 +103,7 @@ function Applications({results}) {
         {job.state==='submitted'&&<FollowUp item={{title:job.title,company:job.company,url:job.url,date:localDateKey(new Date(job.updated))}}/>}
         {job.state==='repeat'&&<button onClick={()=>void act(()=>apply(listingFor(job),true,[],recallReview(job)))}>Apply anyway</button>}
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
-        {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>{job.state==='review'?'Cancel application':'Remove from list'}</button>}
+        {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>{job.state==='review'||job.held?'Cancel application':'Remove from list'}</button>}
       </div></article>)}</div>)}
   </section><AlreadyApplied changed={again}/></>;
 }
@@ -235,7 +236,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
+      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

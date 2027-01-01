@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.65 · January 1, 2027 UTC
+
+752/752 Node tests, type check, build and all 40 browser suites passed.
+
+- A synthetic Ashby form asked two questions after the website was closed. A second tab with no copy of the files answered them, showed the completed form and submitted once after approval. The files were then deleted.
+- Another device, a script click, a second answer, a missing, repeated or extra answer, and an answer after 24 hours were all refused. Waiting 24 hours deleted the files and answers.
+- The test first showed that a script click on the button could send answers. The button now checks for a real tap.
+- A remembered answer appeared in the list and could be removed. Reuse on a later form was checked only through the request the site builds.
+- This has not run on a live employer's form. **No real application is confirmed as received.**
+
 ## 0.6.64 · January 1, 2027 UTC
 
 750/750 Node tests, type check, build and all 40 browser suites passed.

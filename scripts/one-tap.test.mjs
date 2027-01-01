@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {saveLocal} from '../web/lib/local.mjs';
-import {cloudTarget,apply,applyLabel,localApplyHold,manualForm,oneTapJob,readSetup,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
+import {cloudTarget,apply,applyLabel,localApplyHold,manualForm,oneTapJob,readSetup,rememberable,requestFor,saveAnswers,setupReady} from '../web/lib/one-tap.mjs';
 import {ashby,greenhouse,person,resume} from './cloud-fixtures.mjs';
 
 function device(t) {
@@ -74,6 +74,15 @@ test('job-specific declarations and pay exceptions go only to that request, neve
   assert.deepEqual(sent.answers,batch);
   assert.deepEqual(requestFor(job).answers,[ordinary]);
   assert.deepEqual(requestFor(job).facts,facts);
+});
+
+test('only general answers are offered for reuse on other jobs',()=>{
+  const offered=question=>rememberable({question,answer:''});
+  for(const question of ['Which testing tool do you prefer?','GitHub profile','What are your pronouns?','Highest level of education','Years of experience with Playwright','What time zone are you in?'])
+    assert.equal(offered(question),true,question);
+  for(const question of ['Why do you want to work with us?','Can you work from our Toronto office three days a week?','Are you open to relocating?','Have you worked here before?','Can you commute on-site?',
+    'Are you comfortable with a hybrid schedule?','Why this role?','What interests you about the company?','Any non-compete?','What salary do you expect?','Do you need sponsorship?','When can you start?','Any criminal history?'])
+    assert.equal(offered(question),false,question);
 });
 
 test('validated older Greenhouse addresses share a single direct employer form and duplicate key',async t=>{

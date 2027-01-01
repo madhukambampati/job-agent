@@ -48,6 +48,10 @@ export function reusable(entry) {
   const normalized=words.normalize('NFD').replace(/\p{M}/gu,'').replace(/[\p{Pd}\s]+/gu,' ');
   return !manualQuestion.test(words) && !manualQuestion.test(normalized) && !individual.test(normalized);
 }
+// A question about this office, team or posting has another answer elsewhere,
+// even when the next employer uses the same words.
+const posting = /\b(?:office|on ?site|in ?person|hybrid|remote(?:ly)?|commut\w*|relocat\w*|days? (?:a|per) week|this (?:role|position|job|location|company|opportunity|schedule|employer)|the (?:role|position|company|team)|here|us|our|we)\b/i;
+export const rememberable = entry => reusable(entry) && !posting.test(entry.question.normalize('NFKC').replace(/[\p{Pd}\s]+/gu,' '));
 const savedSetup = () => object(readLocal('oneTap',{}));
 const answersFor = saved => Array.isArray(saved.answers) ? saved.answers.filter(reusable) : [];
 // Kept apart from reusable answers, so a declaration made to one employer never reaches another.
@@ -188,6 +192,7 @@ export async function pair(code) {
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
 export const approveForm = record => call('POST','jobs/' + record.id + '/approve',{form:record.form});
+export const answerForm = (record,answers) => call('POST','jobs/' + record.id + '/answer',{answers});
 export const cancel = id => call('DELETE','jobs/' + id);
 
 // The private history can lag a local edit, and undated Tracker entries
@@ -218,13 +223,16 @@ export function localApplyHold(url,records) {
 // The browser checks the reviewed file, identity and destination a second
 // time after async document generation. The Worker independently authorizes
 // the device and enforces the application and document replay rules.
+const stillSaved = (known=[],saved) => known.every(item => saved.some(now => now.question===item.question && JSON.stringify(now.answer)===JSON.stringify(item.answer)));
 export async function apply(job, again = false, confirmed = [], documents = undefined) {
   const setup=readSetup();
-  const base=requestFor(job,setup);
+  // A reviewed job keeps the saved answers the owner saw. Later additions are
+  // not part of that review, and a changed or removed one needs a new review.
+  const base=requestFor(job,documents?.known ? {...setup,answers:documents.known} : setup);
   const key=cloudTarget(base.url)?.key;
   if(documents) {
     const device=oneTapKey();
-    if(!key || !device || documents.binding!==await documentBinding(device,setup,base.resume,key) ||
+    if(!key || !device || documents.binding!==await documentBinding(device,setup,base.resume,key) || !stillSaved(documents.known,setup.answers) ||
       oneTapKey()!==device || JSON.stringify(readSetup())!==JSON.stringify(setup) || readResume()?.bytes!==base.resume.bytes) {
       throw new Error('Your profile, resume or connection changed. Review this job again before sending.');
     }
@@ -365,4 +373,8 @@ export function saveAnswers(entries) {
   const setup = readSetup(), key = value => value.normalize('NFKC').toLowerCase().trim();
   const fresh = new Set(entries.map(item => key(item.question)));
   return saveLocal('oneTap',{...setup,answers:[...entries.filter(reusable),...setup.answers.filter(item => !fresh.has(key(item.question)))].slice(0,200)});
+}
+export function forgetAnswer(question) {
+  const setup=readSetup();
+  return !mismatched(savedSetup()) && saveLocal('oneTap',{...setup,answers:setup.answers.filter(item=>item.question!==question)});
 }

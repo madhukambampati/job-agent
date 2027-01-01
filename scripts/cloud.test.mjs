@@ -178,6 +178,35 @@ test('a completed form waits for the owner and is submitted only if it is filled
   assert.doesNotMatch(JSON.stringify([...s.storage.data]),/alex@example|JVBER|approved/,'the form and files are deleted');
   assert.equal((await approve(item.id,first)).status,409);
 });
+test('missing answers wait with the reviewed files for a day, and only the questions asked can be answered',async()=>{
+  const questions=[{question:'Which testing tool do you prefer?',type:'short'},{question:'Any non-compete?',type:'choice',options:['Yes','No']}];
+  const waiting={state:'questions',questions},shown={...input(),showForm:true};
+  const s=service([waiting,{state:'ready',answers:[{question:'Email',answer:'alex@example.com'}]}]),key=await s.pair();
+  const only=async()=>(await jobs(s,key))[0],answer=(id,answers,k=key)=>s.call('POST','/cloud/jobs/'+id+'/answer',{answers},k);
+  await s.call('POST','/cloud/jobs',shown,key);await s.alarm();
+  let item=await only();assert.equal(item.state,'questions');assert.equal(item.held,true);assert.ok(s.storage.alarmAt<=Date.now()+86_400_000);
+  const good=[{question:questions[0].question,answer:'Playwright'},{question:questions[1].question,answer:'No'}];
+  assert.equal((await answer(item.id,good,'x'.repeat(43))).status,401);
+  for(const bad of [undefined,[],[good[0]],[good[0],good[0]],[good[0],{question:'Salary?',answer:'1'}],[...good,{question:'Salary?',answer:'1'}],[good[0],{...good[1],answer:' '}],[good[0],{...good[1],answer:[]}],[good[0],{...good[1],extra:1}]])
+    assert.equal((await answer(item.id,bad)).status,400,JSON.stringify(bad));
+  assert.equal((await answer(item.id,good)).status,202);assert.equal((await answer(item.id,good)).status,409,'answered once');
+  item=await only();assert.equal(item.state,'queued');assert.equal(item.held,undefined);assert.equal(item.questions,undefined);
+  const stored=(await s.storage.get('data:'+item.id));
+  assert.deepEqual(stored.answers,[...good,...input().answers]);assert.equal(stored.resume.bytes,input().resume.bytes,'the reviewed file is unchanged');
+  await s.alarm();assert.equal((await only()).state,'review');assert.equal(s.calls.length,2,'nothing was submitted');
+  // A day without an answer, a cancelled form, and the shorter flow keep no personal data.
+  const late=service([waiting]),k=await late.pair();
+  await late.call('POST','/cloud/jobs',shown,k);await late.alarm();
+  const [old]=await jobs(late,k);await late.storage.put('job:'+old.id,{...old,updated:Date.now()-86_400_001});await late.alarm();
+  assert.equal((await jobs(late,k))[0].state,'expired');assert.doesNotMatch(JSON.stringify([...late.storage.data]),/alex@example|JVBER/);
+  for(const [body,questions] of [[input(),waiting.questions],[shown,[{question:'Portfolio',type:'file'}]]]) {
+    const b=service([{state:'questions',questions}]),own=await b.pair();
+    await b.call('POST','/cloud/jobs',body,own);await b.alarm();
+    const [row]=await jobs(b,own);assert.equal(row.state,'questions');assert.equal(row.held,undefined);
+    assert.doesNotMatch(JSON.stringify([...b.storage.data]),/alex@example|JVBER/);
+    assert.equal((await b.call('POST','/cloud/jobs/'+row.id+'/answer',{answers:questions.map(q=>({question:q.question,answer:'x'}))},own)).status,409);
+  }
+});
 test('an unapproved form is deleted after a day or when cancelled, and a malformed one is never shown',async()=>{
   const s=service([{state:'ready',answers:[{question:'Email',answer:'alex@example.com'}]}]),key=await s.pair();
   await s.call('POST','/cloud/jobs',{...input(),showForm:true},key);await s.alarm();
