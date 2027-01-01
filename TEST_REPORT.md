@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.62 · January 1, 2027 UTC
+
+747/747 Node tests, type check, build and all 40 browser suites passed.
+
+- One job from each of 130 employers that show Greenhouse openings on their own site was looked up by its Greenhouse address. 129 led to that employer's own site and had a Greenhouse form. The last one sent every address back to its general page.
+- 32 of the new jobs, including all 12 testing roles, were opened as public forms with synthetic details held on the test machine. All 32 were open and could be read. Nothing was typed, uploaded or sent.
+- The collector ran once against the real daily file. Canada has 3,388 jobs, 990 of them on Greenhouse or Ashby, and 173 testing roles. The worldwide list stays at its size limit, so 196 of the oldest listings outside Canada were left out.
+- Duplicate protection was checked on this machine with a private application list. It recognized jobs already applied to under another spelling of the company name.
+- **No real application is confirmed as received.**
+
 ## 0.6.61 · January 1, 2027 UTC
 
 747/747 Node tests, type check, build and all 40 browser suites passed.

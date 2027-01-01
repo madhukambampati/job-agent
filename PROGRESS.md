@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.62. Greenhouse jobs shown on an employer's own site.
+
+- **Changed** `greenhouseLink` in `scripts/open-apply-collector.mjs`. The published address is the existing Greenhouse form, so the apply service did not change.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.61
+
 January 1, 2027 UTC · 0.6.61. More Canadian and testing jobs.
 
 - **Changed** the Open-Apply limits in `scripts/open-apply-collector.mjs`, added 186 reviewed employers in `scripts/open-apply-employers.mjs`, and allowed links from that daily board file to stay longer in `web/lib/publication-window.mjs`.

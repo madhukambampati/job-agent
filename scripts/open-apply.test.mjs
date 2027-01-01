@@ -6,6 +6,7 @@ import { employers } from './open-apply-employers.mjs';
 import { normalizeRemotive } from './refresh.mjs';
 import { sources, validPosting } from './sources.mjs';
 import { resolveAtsUrl } from './ats-url.mjs';
+import { cloudTarget } from '../cloud/request.mjs';
 import { creditsFor } from '../web/lib/job-credits.mjs';
 
 const stamp='2026-12-30T17:00:00.000Z', now='2026-12-31T05:00:00.000Z', at=Date.parse(stamp);
@@ -115,6 +116,14 @@ test('Open-Apply skips unreviewed employers, other countries, and old or future 
   assert.ok(pick(workday({posted_at:null,title:'QA automation engineer'}),'workday'));
   assert.equal(pick(green(1,{title:'<img src=x>'})),undefined);
   assert.equal(pick(lever()),undefined);
+  // A job shown on the employer's own site keeps its Greenhouse identity.
+  const site=apply_url=>pick(green(1,{apply_url}))?.raw.url;
+  const id=green(1).id.split(':').at(-1), slug=green(1).source_slug;
+  const board='https://boards.greenhouse.io/'+slug+'/jobs/'+id;
+  for (const query of ['?gh_jid='+id,'?id=7&gh_jid='+id,'?gh_jid='+id+'&gh_jid='+id]) assert.equal(site('https://www.example.com/careers/'+query),board);
+  for (const link of ['https://www.example.com/careers/','https://www.example.com/careers/?gh_jid=9','https://www.example.com/?gh_jid='+id+'&gh_jid=9',
+    'https://user@www.example.com/?gh_jid='+id,'javascript:alert(1)?gh_jid='+id,'https://boards.greenhouse.io/other/jobs/'+id+'?gh_jid='+id]) assert.equal(site(link),undefined,link);
+  assert.equal(cloudTarget(board).url,'https://job-boards.greenhouse.io/embed/job_app?for='+slug+'&token='+id);
   // The site part matters where one tenant hosts several employers.
   assert.equal(pick(workday({id:'workday:bb:/job/Ottawa/Dev_1',source_slug:'bb/wd3/other',locations:['Ottawa'],
     apply_url:'https://bb.wd3.myworkdayjobs.com/other/job/Ottawa/Dev_1'}),'workday'),undefined);

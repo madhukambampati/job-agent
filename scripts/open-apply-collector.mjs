@@ -44,12 +44,24 @@ const employerName = (platform, slug, tenant, site) => {
   return platform === 'workday' ? names[tenant+'/'+site] ?? names[tenant] : names[slug];
 };
 
+// Some employers show Greenhouse jobs on their own site, with the Greenhouse
+// number in the link. Publish the same job's Greenhouse address, which opens
+// that employer page. The number must equal the one in the record.
+function greenhouseLink(platform, row) {
+  const link = row.apply_url, id = String(row.id).split(':').at(-1);
+  if (platform !== 'greenhouse' || typeof link !== 'string' || link.length > 2048 || !URL.canParse(link)) return link;
+  const url = new URL(link), numbers = url.searchParams.getAll('gh_jid');
+  if (/(?:^|\.)greenhouse\.io$/.test(url.hostname) || url.username || url.password || !/^https?:$/.test(url.protocol)
+    || !numbers.length || numbers.some(number=>number !== id)) return link;
+  return 'https://boards.greenhouse.io/'+row.source_slug+'/jobs/'+id;
+}
+
 export function openApplyCandidate(platform, row, stamp) {
   if (typeof row?.id !== 'string' || typeof row.source_slug !== 'string' || !row.id.startsWith(platform+':') || !Array.isArray(row.locations)) return;
   const [tenant,,site] = platform === 'workday' ? row.source_slug.split('/') : [row.source_slug];
   const company = employerName(platform,row.source_slug,tenant,site);
-  const title = clean(row.title);
-  if (!company || !title || !validOpenApply({company,sourceId:row.id,applyUrl:row.apply_url})) return;
+  const title = clean(row.title), link = greenhouseLink(platform,row);
+  if (!company || !title || !validOpenApply({company,sourceId:row.id,applyUrl:link})) return;
   const places = [...new Set(row.locations.flatMap(value=>clean(value).split(/\s*[;|]\s*/)).filter(Boolean))].slice(0,12);
   const local = places.filter(canadian);
   if (!local.length) return;
@@ -77,7 +89,7 @@ export function openApplyCandidate(platform, row, stamp) {
     posted:platform === 'lever' || !row.posted_at || dateOnly ? undefined : new Date(row.posted_at).toJSON(),
     postedDay:dateOnly ? row.posted_at : undefined,
     salary:{ min:Number(row.salary_min), max:Number(row.salary_max), currency:row.salary_currency, interval:periods.get(row.salary_period) },
-    raw:{ id:row.id, title, company_name:company, candidate_required_location:location, url:row.apply_url, workplace,
+    raw:{ id:row.id, title, company_name:company, candidate_required_location:location, url:link, workplace,
       job_type:types.get((row.employment_type ?? '').toLowerCase().replace(/[^a-z]/g,'')) ?? '', description:'' } };
 }
 

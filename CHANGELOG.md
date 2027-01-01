@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.62
+
+- Jobs from employers that show Greenhouse openings on their own site are now in the list, such as Okta, Konrad, T2 Systems, Stripe and Dropbox. They work with one-tap Apply. Greenhouse and Ashby jobs in Canada go from 818 to 990, and testing roles among them from 37 to 49.
+
 ## 0.6.61
 
 - More Canadian jobs. The Canada list grows by about 1,280 openings, from about 2,010 to about 3,300, with 173 more employers.

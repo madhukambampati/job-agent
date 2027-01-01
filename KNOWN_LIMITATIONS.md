@@ -24,7 +24,7 @@
 
 - Jobs from the new open list carry a title, employer, place and direct link, and sometimes a salary. They have no description until one can be read from Greenhouse, so matching is based on less text.
 - Only reviewed employers are included. Other companies in the open list are left out.
-- Workday, SmartRecruiters and Lever jobs from this list open the employer's form. They are not automatic. Greenhouse links on an employer's own domain are skipped.
+- Workday, SmartRecruiters and Lever jobs from this list open the employer's form. They are not automatic. Greenhouse jobs shown on an employer's own site are included when their Greenhouse number is in the link.
 - Workday testing jobs without a posted date show no date.
 
 ## 0.6.49
