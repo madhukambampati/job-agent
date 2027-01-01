@@ -12,7 +12,8 @@ export function Questions({record,done}) {
   const [current]=useState(()=>JSON.stringify([readSetup(),readResume()]));
   const [values,setValues]=useState<Record<number,any>>({});
   const [error,setError]=useState(''); const [busy,setBusy]=useState(false); const [keep,setKeep]=useState(false); const [remember,setRemember]=useState(false);
-  const general=record.reviewedDocuments ? record.questions.filter(item=>rememberable({question:item.question,answer:''})) : [];
+  const waiting=record.reviewedDocuments||record.held;
+  const general=waiting ? record.questions.filter(item=>rememberable({question:item.question,answer:''})) : [];
   async function send(event) {
     event.preventDefault();
     if(busy || !event.nativeEvent.isTrusted || !navigator.userActivation?.isActive || window.top!==window.self ||
@@ -21,7 +22,7 @@ export function Questions({record,done}) {
     if(entries.some(item=>!answered(item.answer))) {setError('Answer every question.');return;}
     setBusy(true);setError('');
     try {
-      if(!record.reviewedDocuments && current!==JSON.stringify([readSetup(),readResume()])) throw new Error('Your profile, resume or connection changed. Reopen this application and check the selected profile.');
+      if(!waiting && current!==JSON.stringify([readSetup(),readResume()])) throw new Error('Your profile, resume or connection changed. Reopen this application and check the selected profile.');
       if(remember && !saveAnswers(entries.filter(rememberable))) throw new Error('Could not save on this device.');
       if(remember) void syncAuto().catch(()=>{});
       if(record.held) {
@@ -43,16 +44,16 @@ export function Questions({record,done}) {
   }
   if(record.questions.some(item=>item.type==='file')) return <p>This employer needs another file, such as a cover letter. Open the form and apply there.</p>;
   return <form onSubmit={send} className="ot-questions">
-    {!record.reviewedDocuments&&<p>Check before sending · {readSetup().person.email} · {readResume()?.name}</p>}
+    {!waiting&&<p>Check before sending · {readSetup().person.email} · {readResume()?.name}</p>}
     {record.questions.some(item=>/\b(?:salary|pay|compensation)\b/i.test(item.question)) && readSetup().facts.salary &&
       <p>Your saved expectation is <b>{readSetup().facts.salary}</b>. Check the employer’s range before answering. This answer will not change your saved amount.</p>}
     <QuestionFields questions={record.questions} values={values} setValues={setValues}/>
-    <p>{record.reviewedDocuments?'We’ll use the files you already reviewed.'+(record.held?' Nothing is submitted until you approve the completed form.':''):'Personal declarations and exceptions apply only to this job. Other answers are saved on this device for reuse.'}</p>
+    <p>{waiting?(record.reviewedDocuments?'We’ll use the files you already reviewed.':'We’ll use your approved resume.')+(record.held?' Nothing is submitted until you approve the completed form.':''):'Personal declarations and exceptions apply only to this job. Other answers are saved on this device for reuse.'}</p>
     {!!general.length&&<><label className="check"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>{general.length===record.questions.length?'Remember these answers for other jobs':'Remember '+general.length+' of these answers for other jobs'}</label>
       {general.length<record.questions.length&&<small>{general.map(item=>item.question).join(' · ')}. The others depend on this job, or are personal, pay or legal questions.</small>}</>}
-    {!record.reviewedDocuments&&!record.laptop&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Use all of these answers for other jobs at {record.company} too</label>}
+    {!waiting&&!record.laptop&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Use all of these answers for other jobs at {record.company} too</label>}
     {error&&<p role="alert">{error}</p>}
     {/* The form event counts as trusted even after a script click, so check the click itself. */}
-    <button className="primary" disabled={busy} onClick={event=>{if(!event.nativeEvent.isTrusted) event.preventDefault();}}><Zap size={15}/> {record.reviewedDocuments?record.held?'Save answers and continue':'Approve answers and send':'Save and apply'}</button>
+    <button className="primary" disabled={busy} onClick={event=>{if(!event.nativeEvent.isTrusted) event.preventDefault();}}><Zap size={15}/> {waiting?record.held?'Save answers and continue':'Approve answers and send':'Save and apply'}</button>
   </form>;
 }

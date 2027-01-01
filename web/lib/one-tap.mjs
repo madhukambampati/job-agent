@@ -240,7 +240,7 @@ export async function apply(job, again = false, confirmed = [], documents = unde
   const exact=newestAnswers(confirmed.filter(item=>documents || !reusable(item)),documents?.jobAnswers??[]);
   const extras=documents?.answers?.filter(reusable)??[];
   const answers=newestAnswers(exact,extras,base.answers).slice(0,200);
-  const request={...base,answers,...(again && {again:true}),...(documents && {
+  const request={...base,answers,...(again && {again:true}),...(!documents && job.ask && {showForm:true}),...(documents && {
     reviewedDocuments:true,resume:documents.resume,...(documents.showForm && {showForm:true}),
     ...(documents.cover && {cover:documents.cover,coverText:documents.coverText})
   })};
@@ -269,7 +269,7 @@ export const listingFor = record => {
   // A stale local cache may supplement a cloud result, never redirect it
   // to a different posting or supply the wrong resume name.
   const details=saved?.applyUrl===record.url ? saved : {location:'',countries:[]};
-  return {...details,applyUrl:record.url,title:record.title,company:record.company};
+  return {...details,applyUrl:record.url,title:record.title,company:record.company,...(record.ask && {ask:true})};
 };
 export function linkJob(value, canada) {
   const target = cloudTarget(value.trim());

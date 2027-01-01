@@ -195,7 +195,7 @@ export function markSeen(company, jobs) {
 const autoSaved = () => { const saved = readLocal('oneTapAuto',{}); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; };
 export const autoRules = () => {
   const saved = autoSaved(), list = (value,other) => Array.isArray(value) ? value.filter(word => typeof word === 'string') : other;
-  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3};
+  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3,ask:saved.ask !== false};
 };
 const autoBody = rules => {
   const {person,facts,answers,resume} = requestFor({applyUrl:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x'});

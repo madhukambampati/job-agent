@@ -36,7 +36,7 @@ export default function ApplyOverview() {
       {!jobs&&!message&&<p role="status">Loading…</p>}
       {auto&&<div className="ck-event"><div><b>Auto-apply: {!auto.on?'off':auto.paused?'paused':'on'}</b>
         <small>{!auto.on?'Set it up once and it applies to new matching jobs by itself.':auto.paused?'Nothing is checked or sent.':
-          'Up to '+auto.perDay+' a day · '+auto.next.length+(auto.next.length===1?' job next':' jobs next')+(auto.checked?' · Last check '+new Date(auto.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}</small></div>
+          (auto.ask?'Asks you first · ':'')+'Up to '+auto.perDay+' a day · '+auto.next.length+(auto.next.length===1?' job next':' jobs next')+(auto.checked?' · Last check '+new Date(auto.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}</small></div>
         {auto.on?<button disabled={busy} onClick={()=>void toggle()}>{auto.paused?<><Play size={15}/> Resume</>:<><Pause size={15}/> Pause</>}</button>:<a href="/one-tap/">Set up</a>}</div>}
       {recent.map(job=><div className="ck-event" key={job.id}><div><b>{job.title}</b><small>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''}</small></div><time>{day(job.updated)}</time></div>)}
       {jobs&&!recent.length&&<p>No applications yet. Open <a href="/jobs/canada/">Jobs</a> to start.</p>}

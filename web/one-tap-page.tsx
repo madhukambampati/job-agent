@@ -1,3 +1,4 @@
+import {ApplyAlerts} from './apply-alerts';
 import {SavedAnswers} from './saved-answers';
 import {Questions} from './owner-questions';
 import {CompletedForm} from './completed-form';
@@ -236,7 +237,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
+      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ApplyAlerts/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

@@ -5,7 +5,7 @@ import {defaultSkips,matchJob,validateRules} from '../cloud/match.mjs';
 
 const network=globalThis.fetch;afterEach(()=>{globalThis.fetch=network;});
 const now=Date.now(),hour=3_600_000,companies=['a','b'].map(board=>({provider:'greenhouse',board,name:board.toUpperCase()}));
-const rules={companies,places:[],skip:defaultSkips,perDay:3};
+const rules={companies,places:[],skip:defaultSkips,perDay:3,ask:false};
 const person={person:{givenName:'Alex',familyName:'Example',name:'Alex Example',email:'alex@example.com',tel:'4165550100'},facts:{workCanada:'Yes'},answers:[],
   resume:{name:'resume.pdf',type:'application/pdf',bytes:'JVBERi0='}};
 const posting=(id,title='QA Engineer',place='Toronto, Canada',age=1)=>({id,title,location:{name:place},absolute_url:'https://job-boards.greenhouse.io/x/jobs/'+id,first_published:new Date(now-age*24*hour).toISOString()});
@@ -225,3 +225,39 @@ test('saving changed settings releases waiting jobs to the new plan instead of l
   assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['submitted','submitted']);
   assert.equal(s.forms.length,4,'one preparation and one submit for each job');
 });
+
+// The safer choice and the default. Auto-apply prepares, the owner decides.
+const shown=[{question:'Email',answer:'alex@example.com'}];
+const asking=answers=>source=>source.includes('submitForm')?{state:'submitted',confirmation:{provider:'greenhouse',url:source.match(/"url":"([^"]+)"/)?.[1]}}:answers.shift()??{state:'ready',answers:shown};
+const {ask:_,...unset}=rules;
+test('asking first is the default and nothing is submitted without an approval',async()=>{
+  assert.equal(validateRules(unset).ask,true);assert.throws(()=>validateRules({...rules,ask:'no'}));
+  const s=service({a:[posting(1)],b:[posting(2,'SDET')]},asking([]));
+  assert.equal((await s.call('auto',{on:true,...unset,...person})).ask,true);await s.run(5);
+  let jobs=(await s.call('jobs')).jobs;
+  assert.deepEqual(jobs.map(job=>job.state),['review','review']);assert.ok(jobs.every(job=>job.ask&&job.auto));
+  assert.equal([...s.data.keys()].some(key=>key.startsWith('sent:')),false);assert.equal(s.forms.length,2,'each form was filled once and none was submitted');
+  // A later change of settings keeps the forms that already wait.
+  await s.call('auto',{on:true,update:true,...unset,...person,places:['Toronto']});
+  assert.equal((await s.call('jobs')).jobs.length,2);
+  const [first,second]=jobs;
+  assert.equal((await s.call('jobs/'+first.id+'/approve',{form:first.form})).status,202);
+  // Turning it off deletes the other form. The approved one is the owner's own decision.
+  assert.equal((await s.call('auto',{on:false})).on,false);
+  jobs=(await s.call('jobs')).jobs;assert.deepEqual(jobs.map(job=>job.id),[first.id]);assert.equal(s.data.has('data:'+second.id),false);
+  await s.run(1);
+  assert.equal((await s.call('jobs')).jobs[0].state,'submitted');assert.equal([...s.data.keys()].filter(key=>key.startsWith('sent:')).length,1);
+  assert.doesNotMatch(JSON.stringify([...s.data]),/alex@example|JVBER/);
+});
+test('a question on a form found by auto-apply waits for the owner, and a settings change does not lose the answer',async()=>{
+  const question='Which testing tool do you prefer?';
+  const s=service({a:[posting(1)],b:[]},asking([{state:'questions',questions:[{question,type:'short'}]}]));
+  await s.call('auto',{on:true,...unset,...person});await s.run(2);
+  let [job]=(await s.call('jobs')).jobs;assert.equal(job.held,true);
+  assert.equal((await s.call('jobs/'+job.id+'/answer',{answers:[{question,answer:'Playwright'}]})).status,202);
+  await s.call('auto',{on:true,update:true,...unset,...person,answers:[{question,answer:'Playwright'}]});
+  await s.run(2);[job]=(await s.call('jobs')).jobs;
+  assert.equal(job.state,'review');assert.equal([...s.data.keys()].some(key=>key.startsWith('sent:')),false);
+  await s.call('auto',{on:false});assert.equal((await s.call('jobs')).jobs.length,0);assert.doesNotMatch(JSON.stringify([...s.data]),/alex@example|JVBER|Playwright/);
+});
+

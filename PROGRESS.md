@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.66. Auto-apply asks first, and phone alerts.
+
+- **Changed** `ask` in the Auto-apply rules, on unless it is turned off. `autoQueue` then uses the completed-form hold from 0.6.64. A job the owner answered or approved (`owner`) no longer depends on the Auto-apply plan. `cloud/push.mjs` sends empty Web Push messages with a key pair made in the private storage. `public/alerts.js` shows one fixed sentence.
+- **Verified** with synthetic forms only, as recorded in [the test report](TEST_REPORT.md). No alert was sent through a real push provider.
+- **Next** the owner connects a phone, turns alerts on, imports the private application list and tries one real application.
+
+## 0.6.65
+
 January 1, 2027 UTC · 0.6.65. Answers can be reused, and a form can wait for them on any connected device.
 
 - **Changed** `POST /cloud/jobs/<id>/answer` in `cloud/worker.mjs` continues a held form with the same files. `rememberable` in `web/lib/one-tap.mjs` decides what may be reused. `web/saved-answers.tsx` lists it. `documentBinding` no longer covers saved answers. `apply` compares those one by one.

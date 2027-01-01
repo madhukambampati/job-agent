@@ -12,13 +12,14 @@ export const defaultSkips = ['intern','co-op','student','manager','manufacturing
 const plain = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
 const words = (value,max) => Array.isArray(value) && value.length <= max && value.every(word => typeof word === 'string' && word.trim() && word.length <= 60 && !/[\p{Cc}\p{Cf}]/u.test(word));
 export function validateRules(input) {
-  const {companies,places,skip,perDay} = input ?? {};
+  const {companies,places,skip,perDay,ask} = input ?? {};
   if (!Array.isArray(companies) || !companies.length || companies.length > companyLimit || companies.some(item => !validBoard(item) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 120))
     throw new Error('Add at least one company.');
   if (!words(places,20) || !words(skip,60)) throw new Error('Check the places and the words to skip.');
   if (!dailyChoices.includes(perDay)) throw new Error('Choose how many applications a day.');
+  if (![undefined,true,false].includes(ask)) throw new Error('Choose whether to approve each application.');
   const tidy = list => [...new Set(list.map(word => word.trim()))];
-  return {companies:companies.map(({provider,board,name}) => ({provider,board,name:name.trim()})),places:tidy(places),skip:tidy(skip),perDay};
+  return {companies:companies.map(({provider,board,name}) => ({provider,board,name:name.trim()})),places:tidy(places),skip:tidy(skip),perDay,ask:ask !== false};
 }
 
 const hasWord = (text,word) => new RegExp('(?<![\\p{L}\\p{N}])' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '(?:s|ship|ships)?(?![\\p{L}\\p{N}])','u').test(text);

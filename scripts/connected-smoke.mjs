@@ -145,7 +145,7 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
     }
     if (url.origin===base) {
       if (pages.has(url.pathname)) return route.fulfill({json:pages.get(url.pathname)});
-      if (/^\/(?:apply\/|autopilot\/|jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg)$/.test(url.pathname))
+      if (/^\/(?:apply\/|autopilot\/|jobs\/canada\/|application-tracker\/|assets\/[\w.-]+|favicon\.svg|flight\.svg|app\.webmanifest|app-icon-192\.png)$/.test(url.pathname))
         return route.continue();
     } else if (allowed?.url===request.url() && request.isNavigationRequest() && !headers.referer) {
       const {body}=allowed;

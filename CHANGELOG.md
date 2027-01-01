@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.66
+
+- **Auto-apply can ask you first, and now does by default.** It finds new matching QA jobs at the companies you follow, fills each form and waits up to 24 hours for your approval. Your phone and computer can be off. **Submit without asking** is a separate choice. Auto-apply stays off until you start it.
+- **Phone alerts.** Turn them on under Apply, Settings. A connected device gets an alert when a form is ready for approval, asks something or meets a human check, or when a new employer reply is found. The alert names no job or employer.
+- Turning Auto-apply off also deletes forms that still wait for your approval. An application you already approved goes on. Changing your settings keeps waiting forms.
+- The site can be added to a phone's Home Screen. On iPhone, alerts need this.
+
 ## 0.6.65
 
 - **Remember these answers for other jobs.** When an employer form asks something new, you can save your answer and the next form that asks the same question gets it. It is off until you tick it. Pay, notice, legal and personal questions, and questions about one office, team or role, are never saved this way. Apply has a **Saved answers** list under Settings where you can remove any of them.

@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.66 · January 1, 2027 UTC
+
+758/758 Node tests, type check, build and all 41 browser suites passed.
+
+- With synthetic jobs, Auto-apply filled the matching forms and submitted none. The owner approved one, which was then submitted once. Turning Auto-apply off deleted the other form and its files. A change of settings kept waiting forms and answers.
+- The website's default was **Ask me first**. **Submit without asking** had to be chosen and then behaved as before.
+- The alert script showed its one fixed sentence in Chromium. Signature, allowed push hosts, a push address that is gone, a failing push service and disconnecting a device were checked with made-up addresses. **No alert was sent through a real push service or to a real phone.**
+- In the first full run, `connected` and `partner-export` failed because their lists of allowed site files did not include the new web app manifest and icon. Both lists now name those two files, and both suites passed when run again.
+- This has not run on a live employer's form. **No real application is confirmed as received.**
+
 ## 0.6.65 · January 1, 2027 UTC
 
 752/752 Node tests, type check, build and all 40 browser suites passed.

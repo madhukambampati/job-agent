@@ -464,6 +464,16 @@ try {
   await auto.getByRole('heading',{name:'2 jobs match now'}).waitFor();assert.equal(data.has('auto'),false);await auto.scrollIntoViewIfNeeded();await shot('auto-preview');
   await auto.locator('article').filter({hasText:'QA Analyst'}).getByRole('button',{name:'Skip this job'}).click();
   await auto.getByRole('heading',{name:'1 job matches now'}).waitFor();
+  // Asking first is the default. The form waits, and turning it off deletes it.
+  assert.equal(await auto.getByLabel(/Ask me first/).isChecked(),true);
+  await auto.getByRole('button',{name:'Start auto-apply'}).click();await auto.getByText(/Nothing is submitted until you approve it/).waitFor();await auto.scrollIntoViewIfNeeded();await shot('auto-ask');
+  assert.equal(data.get('auto').ask,true);data.set('auto',{...data.get('auto'),due:Date.now()});await alarm();await alarm();
+  const prepared=[...data.values()].find(job=>job?.auto&&job.state==='review');assert.ok(prepared,'a form waits for approval');assert.equal(submits.length,4,'nothing was submitted');
+  await page.reload();await tab('Applications').click();await page.locator('article[data-state=review]').getByRole('button',{name:'Approve and submit'}).waitFor();
+  await tab('Jobs').click();await auto.getByRole('button',{name:'Turn off'}).click();await auto.getByRole('button',{name:'Set up Auto-apply'}).waitFor();
+  assert.equal(data.has('job:'+prepared.id),false);assert.doesNotMatch(JSON.stringify([...data]),/alex@example/);data.delete('tried:'+prepared.key);
+  await auto.getByLabel(/Submit without asking/).check();await auto.getByRole('button',{name:'Set up Auto-apply'}).click();
+  await auto.getByRole('heading',{name:'1 job matches now'}).waitFor();await auto.getByText(/It does not ask you before each one/).waitFor();
   await auto.getByRole('button',{name:'Start auto-apply'}).click();await auto.getByRole('button',{name:'Turn off'}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scrolling');
   // The dashboard shows the same counts and can pause.

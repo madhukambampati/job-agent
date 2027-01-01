@@ -1,6 +1,7 @@
 import {fetchBoard,fetchQuestions,validBoard,validIds} from './boards.mjs';
 import {fetchPosting} from './posting.mjs';
 import {matchJob,validateRules} from './match.mjs';
+import {pushAddress,pushKeys,wakeDevice} from './push.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
 import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
@@ -30,6 +31,8 @@ function completedForm(list) {
 }
 // A job record without the answers it showed and without an approval.
 const bare = ({answers,form,approved,revised,questions,held,...job}) => job;
+// States that wait for the owner, so a connected phone gets an alert.
+const waitsForOwner = ['questions','review','captcha','code','login'];
 const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 export default {
@@ -157,10 +160,19 @@ export class ApplyQueue {
       if (pathname === '/cloud/auto' && method === 'POST') return await this.setAuto(await request.json());
       if (pathname === '/cloud/auto/preview' && method === 'POST') return reply(200,await this.preview(await request.json()));
       if (pathname === '/cloud/auto/skip' && method === 'POST') return await this.skip((await request.json()).key);
+      if (pathname === '/cloud/alerts') {
+        const own = (await this.device(request)).replace('device:','alert:');
+        if (method === 'GET') return reply(200,{key:(await pushKeys(this.storage)).open,on:Boolean(await this.storage.get(own))});
+        if (method === 'DELETE') { await this.storage.delete(own); return reply(200,{}); }
+        const address = method === 'POST' && pushAddress((await request.json()).address);
+        if (!address) return reply(400,{error:'This browser’s alert service is not supported.'});
+        await this.storage.put(own,{address,site:new URL(request.url).origin});
+        return reply(200,{});
+      }
       if (method === 'POST' && pathname === '/cloud/laptop/next') return reply(200,await this.nextForLaptop());
       const reported = method === 'POST' && pathname.match(/^\/cloud\/laptop\/([a-f\d-]{36})$/)?.[1];
       if (reported) return await this.reportFromLaptop(reported,await request.json());
-      if (method === 'DELETE' && pathname === '/cloud/device') { await this.storage.delete(await this.device(request)); return reply(200,{}); }
+      if (method === 'DELETE' && pathname === '/cloud/device') { const own = await this.device(request); await this.storage.delete([own,own.replace('device:','alert:')]); return reply(200,{}); }
       const approved = method === 'POST' && pathname.match(/^\/cloud\/jobs\/([a-f\d-]{36})\/approve$/)?.[1];
       if (approved) return await this.approve(approved,(await request.json()).form);
       const answering = method === 'POST' && pathname.match(/^\/cloud\/jobs\/([a-f\d-]{36})\/answer$/)?.[1];
@@ -179,6 +191,18 @@ export class ApplyQueue {
   async wake(at) {
     const planned = await this.storage.getAlarm();
     if (planned === null || planned > at) await this.storage.setAlarm(at);
+  }
+
+  // An alert must never change or delay the outcome of an application.
+  async alert() {
+    try {
+      const devices = await this.storage.list({prefix:'alert:'});
+      if (!devices.size) return;
+      const keys = await pushKeys(this.storage);
+      await Promise.all([...devices].map(async ([name,device]) => {
+        try { if (await wakeDevice(device,keys)) await this.storage.delete(name); } catch { /* Try again with the next alert. */ }
+      }));
+    } catch { /* The list on the site still shows it. */ }
   }
 
   async add(input) {
@@ -216,8 +240,10 @@ export class ApplyQueue {
     if (request.method !== 'POST') return reply(404,{error:'Not found.'});
     const now = Date.now(), rows = readReplies((await request.json()).replies,now);
     const next = {'replies:at':now};
-    if (rows.length) next.replies = mergeReplies(await this.storage.get('replies') ?? [],rows);
+    const known = await this.storage.get('replies') ?? [];
+    if (rows.length) next.replies = mergeReplies(known,rows);
     await this.storage.put(next);
+    if (rows.length && next.replies.some(row => !known.some(old => old.id === row.id))) await this.alert();
     return reply(200,{});
   }
 
@@ -246,7 +272,7 @@ export class ApplyQueue {
       return [409,{error:'Auto-apply settings changed.'}];
     if (old.length) await this.storage.delete(old.flatMap(item => ['job:' + item.id,'data:' + item.id,'review:' + item.id]));
     const laptop = ['lever','workday'].includes(target.provider);
-    const record = {id,key:target.key,...job,...extra,...(input.again && {again:true}),...(laptop && {laptop}),state:'queued',at:now,updated:now};
+    const record = {id,key:target.key,...job,...extra,...(extra.auto && data.showForm && {ask:true}),...(input.again && {again:true}),...(laptop && {laptop}),state:'queued',at:now,updated:now};
     await this.storage.put({['data:' + id]:data,['job:' + id]:record,...(review && {['review:' + id]:review})});
     await this.wake(laptop ? now + day : Math.max(now + grace,(await this.storage.get('last') ?? 0) + spacing));
     return [202,{job:record}];
@@ -276,7 +302,8 @@ export class ApplyQueue {
     if (sent.has('sent:' + job.key) || before?.kind === 'same') return reply(409,{error:'You already applied to this job.'});
     if ([...sent.values()].filter(at => at > now - day).length + (await this.list()).filter(item => active(item.state)).length >= dailyLimit)
       return reply(429,{error:'The daily limit of ' + dailyLimit + ' applications is reached.'});
-    const record = {...bare(job),...extra,state:'queued',at:now,updated:now};
+    // From here the owner's own decision counts, not the Auto-apply plan that found the job.
+    const record = {...bare(job),...extra,owner:true,state:'queued',at:now,updated:now};
     await this.storage.put({['job:' + job.id]:record,...(data && {['data:' + job.id]:data})});
     await this.wake(Math.max(now + 1000,(await this.storage.get('last') ?? 0) + spacing));
     return reply(202,{job:record});
@@ -316,8 +343,8 @@ export class ApplyQueue {
   async autoStatus() {
     const auto = await this.storage.get('auto');
     if (!auto?.on) return {on:false};
-    const {companies,places,skip,perDay,checked,failed} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
-    return {on:true,paused:!activeAuto(auto),companies,places,skip,perDay,checked:checked ?? 0,failed:failed ?? [],next:jobs.slice(0,50),repeats};
+    const {companies,places,skip,perDay,ask,checked,failed} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
+    return {on:true,paused:!activeAuto(auto),companies,places,skip,perDay,ask:ask !== false,checked:checked ?? 0,failed:failed ?? [],next:jobs.slice(0,50),repeats};
   }
 
   // Leaves out anything already tried, skipped, sent or in the list.
@@ -371,9 +398,11 @@ export class ApplyQueue {
     return reply(200,await this.autoStatus());
   }
 
-  // Waiting auto-apply jobs. With "again" they can be chosen later.
+  // Waiting auto-apply jobs. With "again" they can be chosen later, and forms that
+  // already wait for the owner stay. Turning it off also deletes those forms. A job
+  // the owner approved is theirs and goes on.
   async dropAuto(again) {
-    const waiting = (await this.list()).filter(job => job.auto && job.state === 'queued');
+    const waiting = (await this.list()).filter(job => job.auto && !job.approved && (job.state === 'queued' ? !again || !job.owner : !again && (job.state === 'review' || job.held)));
     if (waiting.length) await this.storage.delete(waiting.flatMap(job => ['job:' + job.id,'data:' + job.id,...(again ? ['tried:' + job.key] : [])]));
   }
   // A pause keeps the settings and the stored resume. Nothing is checked or sent.
@@ -424,7 +453,7 @@ export class ApplyQueue {
       // A pause or stop during this loop ends it.
       const current = await this.storage.get('auto');
       if (!currentAuto(current,auto.revision)) break;
-      const [status] = await this.enqueue({url,title,company,canada,...data,answers:answersAt(employers,key,data.answers)},{auto:true,autoRevision:auto.revision});
+      const [status] = await this.enqueue({url,title,company,canada,...data,answers:answersAt(employers,key,data.answers),...(auto.ask !== false && {showForm:true})},{auto:true,autoRevision:auto.revision});
       if (status === 429) break;
       // A refused repeat is not marked. If the first job closes, this one gets its turn.
       if (status === 202) { await this.storage.put('tried:' + key,mark); past.push(mark); left--; }
@@ -484,14 +513,15 @@ export class ApplyQueue {
     await this.storage.put('job:' + job.id,{...job,state:'running',updated:Date.now()});
     await this.storage.put('last',Date.now());
     let session, state = 'unavailable', extra = {}, pressed = false;
+    const planned = job.auto && !job.owner;
     try {
-      if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+      if (planned && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
         await this.finish(job,'manual',{stopped:true});
         return 0;
       }
       const first = await this.run('prepare',data,{timeout:110_000,keepAlive:60_000});
       session = first.session;
-      if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+      if (planned && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
         await this.finish(job,'manual',{stopped:true});
         return 0;
       }
@@ -513,6 +543,7 @@ export class ApplyQueue {
         const now = Date.now();
         await this.storage.put('job:' + job.id,{...bare(job),...extra,held:true,state,updated:now});
         await this.wake(now + day);
+        await this.alert();
         return 0;
       }
       if (state === 'ready' && data.showForm) {
@@ -522,6 +553,7 @@ export class ApplyQueue {
           const now = Date.now();
           await this.storage.put('job:' + job.id,{...bare(job),...(job.approved && {revised:true}),answers,form,state:'review',updated:now});
           await this.wake(now + day);
+          await this.alert();
           return 0;
         }
       }
@@ -532,7 +564,7 @@ export class ApplyQueue {
         // Stop even if permission changed during the durable reservation.
         // Only here do we know dispatch never began. Once run starts, keep
         // its receipt or uncertainty regardless of later owner controls.
-        if (job.auto && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+        if (planned && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
           await this.storage.delete('sent:' + job.key);
           await this.finish(job,'manual',{stopped:true});
           return 0;
@@ -555,6 +587,7 @@ export class ApplyQueue {
       if (session) try { await this.env.BROWSER.closeSession(session); } catch { /* It closes itself when idle. */ }
     }
     await this.finish(job,state,extra);
+    if (waitsForOwner.includes(state)) await this.alert();
     return 0;
   }
 }
