@@ -260,4 +260,3 @@ test('a question on a form found by auto-apply waits for the owner, and a settin
   assert.equal(job.state,'review');assert.equal([...s.data.keys()].some(key=>key.startsWith('sent:')),false);
   await s.call('auto',{on:false});assert.equal((await s.call('jobs')).jobs.length,0);assert.doesNotMatch(JSON.stringify([...s.data]),/alex@example|JVBER|Playwright/);
 });
-

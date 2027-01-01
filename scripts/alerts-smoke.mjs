@@ -27,7 +27,9 @@ const server=createServer(async(request,response)=>{
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const base='http://127.0.0.1:'+server.address().port,errors=[];
-const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
+// The small headless shell always denies notifications, so this needs full Chromium.
+const executablePath=process.env.CAREERKIT_CHROMIUM||undefined;
+const browser=await chromium.launch({executablePath,...(!executablePath&&{channel:'chromium'}),args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox']});
 const open=async(options={},setup=()=>{})=>{
   const context=await browser.newContext({viewport:{width:390,height:844},...options});context.setDefaultTimeout(12000);
   const saved={oneTapKey:'k'.repeat(43),oneTap:{person,facts,answers:[],approved:true},oneTapResume:resume};

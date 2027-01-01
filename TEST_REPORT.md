@@ -8,6 +8,7 @@
 - The website's default was **Ask me first**. **Submit without asking** had to be chosen and then behaved as before.
 - The alert script showed its one fixed sentence in Chromium. Signature, allowed push hosts, a push address that is gone, a failing push service and disconnecting a device were checked with made-up addresses. **No alert was sent through a real push service or to a real phone.**
 - In the first full run, `connected` and `partner-export` failed because their lists of allowed site files did not include the new web app manifest and icon. Both lists now name those two files, and both suites passed when run again.
+- The first GitHub run failed in `alerts-smoke`, because Playwright's small headless browser always denies notifications. The suite now uses full Chromium, as the extension suites do. The website did not change.
 - This has not run on a live employer's form. **No real application is confirmed as received.**
 
 ## 0.6.65 · January 1, 2027 UTC
