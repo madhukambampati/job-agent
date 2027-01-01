@@ -522,6 +522,15 @@ try {
   everyone=true;await follow.getByRole('button',{name:'Add all'}).click();
   await follow.getByText(/Added StackAdapt .*Capco .*Thinkific\. No Greenhouse/).waitFor();
   assert.equal(await follow.getByRole('button',{name:/^Remove /}).count(),starters.length-1);assert.equal(await follow.getByRole('button',{name:'Thinkific',exact:true}).count(),1);
+  // One switch stops everything, says so on every tab and can be turned on again.
+  await page.getByRole('button',{name:'Stop everything'}).click();
+  await page.getByText('All applying is stopped.',{exact:true}).waitFor();
+  assert.ok(await data.get('stopped'));
+  await page.reload();await page.getByText('All applying is stopped.',{exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('p.notice').getByRole('button',{name:'Turn on again'}).click();
+  await page.getByText('All applying is stopped.',{exact:true}).waitFor({state:'detached'});
+  assert.equal(await data.get('stopped'),undefined);
   assert.deepEqual(errors,[]);
   console.log('One-tap smoke passed');
 } finally { globalThis.fetch=network;await browser?.close();preview.kill(); }

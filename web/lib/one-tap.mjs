@@ -288,6 +288,8 @@ export function linkJob(value, canada) {
 
 // When the owner's laptop last asked for work. 0 means it is not connected.
 export let laptopSeen = 0;
+export let allStopped = false;
+export const stopAll = async stopped => { allStopped = (await call('POST','stop',{stopped})).stopped === true; return allStopped; };
 export const finished = record => call('POST','laptop/' + record.id,{state:'submitted'});
 
 // Applications made here or with another tool. The private service holds the list.
@@ -344,10 +346,10 @@ export const groupOf = job => active(job.state) ? 'progress' : mailedReceipt(job
 // Copy each final result into Tracker once, even when the site was closed.
 export async function refresh({shareTracker=true}={}) {
   const device=oneTapKey(), previous=Object.keys(object(readLocal('oneTapJobs',{})));
-  const {jobs,laptop = 0,past:turn = 0} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
+  const {jobs,laptop = 0,past:turn = 0,stopped = false} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
   if (oneTapKey()!==device) return [];
   pruneReviews(jobs);
-  laptopSeen = laptop;
+  laptopSeen = laptop; allStopped = stopped === true;
   if (shareTracker) await loadPast(turn).catch(() => {});
   if (oneTapKey()!==device) return [];
   const seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);

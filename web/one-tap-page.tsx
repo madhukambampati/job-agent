@@ -8,7 +8,7 @@ import {recallReview,discardReview} from './lib/reviewed-send.mjs';
 import {FinishByHand,ReviewedFiles,humanCheck,reviewed} from './finish-by-hand';
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
-import {active,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,watchDevice} from './lib/one-tap.mjs';
+import {active,allStopped,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,stopAll,watchDevice} from './lib/one-tap.mjs';
 import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
 import {OneTapButton} from './one-tap-button';
@@ -196,6 +196,19 @@ function SelectedJob({selection,from,dismiss,applied}) {
   </section>;
 }
 
+// One control over single applications, approved forms and Auto-apply.
+function StopAll({changed}:{changed:()=>void}) {
+  const [busy,setBusy]=useState(false);
+  const set=async(value:boolean)=>{
+    setBusy(true);
+    try {await stopAll(value);changed();} catch(error) {alert((error as Error).message);} finally {setBusy(false);}
+  };
+  return <section className="ck-panel"><h2>Stop all applying</h2>
+    <p>{allStopped?'Nothing is checked or sent. Waiting applications and your settings are kept until they expire.':'Stops Auto-apply and every application that is waiting. If Submit was already pressed, that one cannot be called back.'}</p>
+    <button disabled={busy} onClick={()=>void set(!allStopped)}>{allStopped?'Turn on again':'Stop everything'}</button>
+  </section>;
+}
+
 function Workspace() {
   const [spot,setSpot]=useState(()=>spotNow()||'jobs'); const [turn,setTurn]=useState(0); const [ready,setReady]=useState(setupReady);
   const [selection,setSelection]=useState(()=>pendingTap());
@@ -219,6 +232,7 @@ function Workspace() {
   if(!ready) return <><a className="primary" href="/profile/#resume">Complete Profile</a><AutoApply turn={turn} changed={next}/></>;
   const fromProfile=!!readSetup().binding && readLocal('oneTapAuto',{})?.on!==true;
   return <><div className="ot-tabs" role="group" aria-label="Apply">{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={tab===id} onClick={()=>{setSpot(id);keep(id);scrollTo(0,0);}}><Icon size={17}/>{label}{id==='applications'&&!!needs&&<b aria-label={needs+' need you'}>{needs}</b>}</button>)}</div>
+    {allStopped&&<p className="notice" role="status"><strong>All applying is stopped.</strong> Nothing is checked or sent. <button onClick={()=>void stopAll(false).then(next,error=>alert(error.message))}>Turn on again</button></p>}
     <div hidden={tab!=='jobs'}>
       {!!needs&&<a className="notice ot-needs" href="#needs">{needs} {needs===1?'application needs':'applications need'} you. Open</a>}
       {selection&&<SelectedJob selection={selection} from={from} dismiss={dismiss} applied={next}/>}
@@ -237,7 +251,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ApplyAlerts/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
+      <StopAll changed={next}/><EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ApplyAlerts/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

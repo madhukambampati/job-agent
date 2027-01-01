@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.71
+
+- **Stop everything.** One switch in Apply, Settings stops single applications, approved forms, Auto-apply and the extension queue. Nothing is checked or sent until you turn it on again. An application that was already submitted cannot be called back.
+- Added [a build plan](docs/build-plan.md) against the phased brief and [the phase 1 report](docs/phase-1-report.md).
+
 ## 0.6.70
 
 - **Open form.** The button is now a normal link, so the employer page opens in a new tab in every browser. The outcome step keeps a link in case it did not.

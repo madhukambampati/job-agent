@@ -2,6 +2,13 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.71. Phase 1 of the phased brief: baseline and safety.
+
+- **Changed** one stop switch over every way an application can leave the private service.
+- **Next** phase 2: one fact list for each resume version, a claim check before export and drafted screening answers. Owner decisions are in [the build plan](docs/build-plan.md).
+
+## 0.6.70
+
 January 1, 2027 UTC · 0.6.70. Fixes from an independent desktop test of the public site.
 
 - **Changed** the employer link, resume modes, letter header, document links and page breaks, application details, Tracker duplicates, match evidence, the closest matches and input messages. See [the changelog](CHANGELOG.md).

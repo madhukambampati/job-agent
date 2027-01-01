@@ -369,3 +369,35 @@ test('only the extension calls accept an extension origin, and reports are check
   for(const report of [{state:'submitted'},{state:'questions'},{state:'questions',questions:[]},{state:'questions',questions:[{question:'Q?',type:'one'}]},{state:'opened',extra:1},{state:'queued'}]) assert.equal(laptopReport(report,'running'),null,JSON.stringify(report));
   assert.equal(laptopReport({state:'submitted'},'queued'),null);
 });
+
+test('one stop ends every route, keeps waiting work and never reaches an employer until it is turned on again',async()=>{
+  const receipt={state:'submitted',confirmation:{provider:'greenhouse',url:job}};
+  const s=service([{state:'ready',answers:[{question:'Email',answer:'a'}]},{state:'ready',answers:[{question:'Email',answer:'a'}]},receipt]),key=await s.pair();
+  const post=(path,body)=>s.call('POST',path,body,key),stop=stopped=>post('/cloud/stop',{stopped});
+  assert.equal((await s.call('POST','/cloud/stop',{stopped:true},'x'.repeat(43))).status,401);
+  assert.equal((await stop('yes')).status,400);
+  await post('/cloud/jobs',{...input(),showForm:true});await s.alarm();
+  const [item]=await jobs(s,key);assert.equal(item.state,'review');
+  assert.equal((await post('/cloud/jobs',input(lever))).status,202);
+  assert.equal((await stop(true)).status,200);
+  assert.equal((await(await s.call('GET','/cloud/jobs',undefined,key)).json()).stopped,true);
+  assert.equal((await post('/cloud/jobs/'+item.id+'/approve',{form:item.form})).status,423);
+  assert.equal((await post('/cloud/jobs',input(job.replace('123','456')))).status,423);
+  assert.deepEqual(await(await post('/cloud/laptop/next',{})).json(),{job:null});
+  await s.alarm();assert.equal(s.calls.length,1,'no browser starts');
+  assert.deepEqual((await jobs(s,key)).map(row=>row.state).sort(),['queued','review']);
+  assert.equal((await stop(false)).status,200);assert.ok(s.storage.alarmAt);
+  assert.equal((await post('/cloud/jobs/'+item.id+'/approve',{form:item.form})).status,202);
+  await s.alarm();assert.equal((await jobs(s,key)).find(row=>row.id===item.id).state,'submitted');
+});
+
+test('a stop while the form is being filled prevents Submit',async()=>{
+  const s=service([{state:'ready'},{state:'submitted'}]),key=await s.pair();
+  await s.call('POST','/cloud/jobs',input(),key);
+  const get=s.storage.get.bind(s.storage);
+  s.storage.get=async name=>name==='stopped'&&s.calls.length?Date.now():get(name);
+  await s.alarm();
+  const [item]=await jobs(s,key);
+  assert.deepEqual([item.state,item.stopped,s.calls.length],['manual',true,1]);
+  assert.equal([...s.storage.data.keys()].some(name=>name.startsWith('sent:')),false);
+});

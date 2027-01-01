@@ -1,5 +1,12 @@
 # AspirantsForYou · Application verification
 
+## 0.6.71 · January 1, 2027 UTC
+
+785/785 Node tests, type check, build and all 42 browser suites passed.
+
+- With a made-up service, **Stop everything** refused new applications and approvals, gave the extension no job and started no browser. A stop while a form was being filled prevented Submit. Waiting work continued after it was turned on again.
+- Document checks on 20 public postings are in [the build plan](docs/build-plan.md). No form was opened or sent.
+
 ## 0.6.70 · January 1, 2027 UTC
 
 783/783 Node tests, type check, build and all 42 browser suites passed.

@@ -20,6 +20,7 @@ const checkEvery = 3 * 3_600_000, checkBatch = 4, perCompany = 2, week = 7 * day
 // Bind automatic work to one owner decision, even across restarts. A
 // timestamp can collide on rapid pause/resume or stop/start. Old unbound
 // work must never inherit permission from a later plan.
+const stoppedReply = [423,{error:'All applying is stopped. Turn it on again in Apply, Settings.'}];
 const activeAuto = auto => auto?.on === true && !auto.paused && typeof auto.revision === 'string' && auto.revision.length > 0;
 const currentAuto = (auto,revision) => activeAuto(auto) && auto.revision === revision;
 const reply = (status,body) => Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
@@ -75,6 +76,9 @@ export default {
 export class ApplyQueue {
   constructor(state,env) { this.storage = state.storage; this.env = env; }
 
+  // One switch over every way an application can leave. Waiting work stays as it is.
+  async stopped() { return Boolean(await this.storage.get('stopped')); }
+
   async list() { return [...(await this.storage.list({prefix:'job:'})).values()].sort((a,b) => b.at - a.at); }
 
   async device(request) {
@@ -119,7 +123,7 @@ export class ApplyQueue {
       }
       if (pathname === '/cloud/replies/report') return await this.reportReplies(request);
       if (!await this.authorized(request)) return reply(401,{error:'Connect this device again.'});
-      if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list(),laptop:await this.storage.get('laptop') ?? 0,past:await this.storage.get('past:turn') ?? 0});
+      if (method === 'GET' && pathname === '/cloud/jobs') return reply(200,{jobs:await this.list(),stopped:await this.stopped(),laptop:await this.storage.get('laptop') ?? 0,past:await this.storage.get('past:turn') ?? 0});
       if (method === 'POST' && pathname === '/cloud/board') {
         const input = await request.json();
         return validBoard(input) ? reply(200,{jobs:await fetchBoard(input)}) : reply(400,{error:'Invalid company page.'});
@@ -162,6 +166,13 @@ export class ApplyQueue {
         const {id} = await request.json();
         await this.storage.put('replies',(await this.storage.get('replies') ?? []).map(row => row.id === id ? {...row,done:true} : row));
         return reply(200,{});
+      }
+      if (pathname === '/cloud/stop' && method === 'POST') {
+        const {stopped} = await request.json();
+        if (typeof stopped !== 'boolean') return reply(400,{error:'Invalid request.'});
+        await (stopped ? this.storage.put('stopped',Date.now()) : this.storage.delete('stopped'));
+        if (!stopped) await this.wake(Date.now() + grace);
+        return reply(200,{stopped});
       }
       if (pathname === '/cloud/auto/pause' && method === 'POST') return await this.pauseAuto((await request.json()).paused);
       if (pathname === '/cloud/auto' && method === 'GET') return reply(200,await this.autoStatus());
@@ -262,6 +273,7 @@ export class ApplyQueue {
 
   async enqueue(input, extra = {}) {
     const {target,job,data} = validateRequest(input);
+    if (await this.stopped()) return stoppedReply;
     const review = data.reviewedDocuments ? await reviewedDigest(data) : null;
     const jobs = await this.list(), now = Date.now();
     if (await this.storage.get('sent:' + target.key) || jobs.some(item => item.key === target.key && active(item.state)))
@@ -311,6 +323,7 @@ export class ApplyQueue {
   async requeue(job,extra,data) {
     const now = Date.now();
     if (job.updated < now - day) { await this.finish(job,'expired'); return reply(409,{error:'This form waited more than 24 hours and was deleted. Apply again.'}); }
+    if (await this.stopped()) return reply(...stoppedReply);
     const before = (await this.appliedBefore())({key:job.key,company:job.company,title:''}), sent = await this.storage.list({prefix:'sent:'});
     if (sent.has('sent:' + job.key) || before?.kind === 'same') return reply(409,{error:'You already applied to this job.'});
     if ([...sent.values()].filter(at => at > now - day).length + (await this.list()).filter(item => active(item.state)).length >= dailyLimit)
@@ -326,6 +339,7 @@ export class ApplyQueue {
   async nextForLaptop() {
     const now = Date.now();
     await this.storage.put('laptop',now);
+    if (await this.stopped()) return {job:null};
     const jobs = (await this.list()).filter(job => job.laptop);
     if (jobs.some(job => ['running','submitting'].includes(job.state) && job.updated > now - laptopTurn)) return {job:null};
     const job = jobs.filter(item => item.state === 'queued' && item.at <= now - grace).at(-1);
@@ -342,6 +356,7 @@ export class ApplyQueue {
     if (!report) return reply(409,{error:'This job already moved on.'});
     if (job.title === linkTitle && report.name?.trim()) job.title = report.name.trim();
     if (report.state === 'submitting') {
+      if (await this.stopped()) { await this.finish(job,'manual',{stopped:true}); return reply(409,{error:'This job already moved on.'}); }
       await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + id]:{...job,state:'submitting',updated:Date.now()}});
       return reply(200,{});
     }
@@ -554,6 +569,8 @@ export class ApplyQueue {
       else if (job.state === 'review' || job.held) { if (job.updated <= now - day) await this.finish(job,'expired'); else await this.wake(job.updated + day); }
       else if (!active(job.state) && job.updated < now - 30 * day) await this.storage.delete(['job:' + job.id,'review:' + job.id]);
     }
+    // Stopped: only the clean-up above runs. Turning it on again sets a new alarm.
+    if (await this.stopped()) { if ((await this.list()).length) await this.wake(now + day); return; }
     const job = (await this.list()).filter(item => item.state === 'queued' && !item.laptop).at(-1);
     if (job) {
       const wait = await this.apply(job);
@@ -626,12 +643,13 @@ export class ApplyQueue {
       }
       if (state === 'ready') {
         // Record the attempt before Submit is pressed, so a crash cannot repeat it.
+        if (await this.stopped()) { await this.finish(job,'manual',{stopped:true}); return 0; }
         pressed = true; state = 'unconfirmed';
         await this.storage.put({['sent:' + job.key]:Date.now(),['job:' + job.id]:{...job,state:'submitting',updated:Date.now()}});
         // Stop even if permission changed during the durable reservation.
         // Only here do we know dispatch never began. Once run starts, keep
         // its receipt or uncertainty regardless of later owner controls.
-        if (planned && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
+        if (await this.stopped() || planned && !currentAuto(await this.storage.get('auto'),job.autoRevision)) {
           await this.storage.delete('sent:' + job.key);
           await this.finish(job,'manual',{stopped:true});
           return 0;
