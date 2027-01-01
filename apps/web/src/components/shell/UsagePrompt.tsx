@@ -18,7 +18,7 @@ export function UsagePrompt() {
     if (needsUsageChoice()) setFailed(!setUsageConsent(allow));
   };
   return (
-    <section data-testid="usage-prompt" aria-labelledby="usage-prompt-title" className="no-print border-b border-primary/20 bg-primary/5">
+    <section data-testid="usage-prompt" aria-labelledby="usage-prompt-title" className="no-print print:hidden border-b border-primary/20 bg-primary/5">
       <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:px-6 md:flex-row md:items-center md:gap-5">
         <div className="min-w-0 flex-1 text-sm leading-5 [overflow-wrap:anywhere]">
           <div className="mb-1 flex items-center gap-2 font-semibold" id="usage-prompt-title">

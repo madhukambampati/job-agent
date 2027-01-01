@@ -95,6 +95,10 @@ test("first visit lets the tool run before consent and counts only subsequent re
   await expect(prompt).toBeVisible();
   await expect(prompt.getByRole("link")).toHaveAttribute("href", /\/privacy#analytics$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(prompt).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(prompt).toBeVisible();
   const input = page.locator("#main textarea").first();
   await input.click();
   await input.fill(JSON.stringify({ before: secret }));
