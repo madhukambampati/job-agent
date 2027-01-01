@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.68 · January 1, 2027 UTC
+
+771/771 Node tests, type check, build and all 42 browser suites passed.
+
+- From the real toolbar popup on a made-up copy of the site, **Copy my profile** listed the details first and saved them only after **Save in extension**. A private work permit note and a gender answer were not copied.
+- A made-up form then took the address, ON as the province, the postal code, a saved answer and the copied resume. After **I submitted it**, the same job showed a warning when opened again.
+- The built website opened that application as a Tracker draft. Nothing was saved until **Save application**. Four malformed reports and a repeat were refused.
+- On one public Workable form, the reading and filling code filled eight fields with made-up values, including address, province and postal code. Outgoing form requests were blocked and nothing was submitted. This used the page code directly, not the popup.
+- Workday, BambooHR, SmartRecruiters and iCIMS forms are still not checked on real pages. **No real application is confirmed as received.**
+
 ## 0.6.67 · January 1, 2027 UTC
 
 768/768 Node tests, type check, build and all 42 browser suites passed.

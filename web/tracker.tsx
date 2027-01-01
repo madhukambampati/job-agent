@@ -307,6 +307,20 @@ export default function Tracker() {
           typeof event.detail!=='string' || event.detail.length>6400 || dialog.current?.open) return;
       try {
         const data=JSON.parse(event.detail);
+        // A form the applicant says they submitted. It opens as a draft, and
+        // only Save application adds it to Tracker.
+        if (data?.kind==='careerkit-form-record') {
+          const url=safeHttps(data.url), sent=new Date(data.at);
+          if (data.version!==1 || Object.keys(data).some(key=>!['version','kind','title','url','at'].includes(key)) || !url || url.length>applicationUrlLimit ||
+              typeof data.title!=='string' || !data.title.trim() || data.title.length>200 || !Number.isFinite(sent.valueOf()) || sent>new Date()) return;
+          event.preventDefault();
+          if (readApplications().some(item=>item.url && canonicalJobUrl(item.url)===canonicalJobUrl(url))) {setMessage('This application is already in Tracker.');return;}
+          opened.current=undefined;
+          setDraft({...blank,id:'',title:data.title.trim(),url,date:localDateKey(sent),status:'Applied'});
+          setProblem('');setMessage('');
+          dialog.current?.showModal();
+          return;
+        }
         if (data?.kind==='careerkit-extension-progress') {
           const before=readApplications();
           const change=progressUpdate(before,data);

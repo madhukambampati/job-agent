@@ -44,9 +44,19 @@
       <button id="cancel-site">Cancel</button>
     </div>
   </section>
+  <section id="copy-site" aria-labelledby="copy-site-title" hidden>
+    <h2 id="copy-site-title">Use your website profile here</h2>
+    <p>Copies your saved details, answers and resume file from this site into the extension, so it can fill employer forms.</p>
+    <button class="primary" id="copy-site-read">Copy my profile</button>
+    <div id="copy-site-review" hidden><ul id="copy-site-list"></ul>
+      <p>This replaces the contact details and answers saved in the extension. Work permit, legal and identity answers are not copied.</p>
+      <button class="primary" id="copy-site-save">Save in extension</button></div>
+    <p id="copy-site-status" role="status"></p>
+  </section>
   <section id="fill-form" aria-labelledby="fill-form-title" hidden>
     <h2 id="fill-form-title">Fill this form</h2>
     <p id="fill-form-help">Fills your saved details into the form on this page. You check it and press Submit yourself.</p>
+    <p id="fill-form-known" hidden></p>
     <label id="fill-form-choice" hidden>Resume <select id="fill-form-resume"></select></label>
     <button class="primary" id="fill-form-read" aria-describedby="fill-form-help">Read this form</button>
     <div id="fill-form-review" hidden>
@@ -56,6 +66,8 @@
     </div>
     <div id="fill-form-rest" hidden><h3>Finish these yourself</h3><ul id="fill-form-left"></ul></div>
     <p id="fill-form-status" role="status"></p>
+    <button id="fill-form-sent" hidden>I submitted it</button>
+    <button id="fill-form-tracker" hidden>Open Tracker</button>
   </section>
   <p id="unsupported" hidden>Autofill is unavailable here. Use the reviewed text below and apply manually on the employer’s official website.</p>
   <details id="copy-details" hidden>

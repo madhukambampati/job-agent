@@ -31,6 +31,18 @@ const pages={
   login:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply','<label>Email<input id="e"></label><label>Password<input type="password"></label>'],
   identity:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_2/apply','<ul data-automation-id="progressBar"><li aria-current="step">Self Identify</li></ul><label>Name<input id="e"></label>'],
   none:['https://fixture.bamboohr.com/careers','<h1>Jobs</h1>'],
+  // The website with a saved profile, and a stand-in for its Tracker page.
+  site:['http://127.0.0.1:4173/profile/',`<h1>Profile</h1><script>
+    const save=(key,value)=>localStorage.setItem('careerkit:'+key,JSON.stringify(value));
+    save('profile',{givenName:'Website',familyName:'Applicant',email:'site@example.invalid',city:'Toronto',authorization:'Private note',screening:'Do you have a car? | No'});
+    save('profiles',{version:1,activeId:'local',items:[{id:'local',label:'QA',details:{street:'1 Test Street',province:'Ontario',postalCode:'M5V 0A1'}}]});
+    save('oneTap',{person:{},answers:[{question:'Gender',answer:'X'}],binding:{profileId:'local'}});save('oneTapResume',{name:'Site resume.pdf',bytes:btoa('site file')});</script>`],
+  tracker:['http://127.0.0.1:4173/application-tracker/',`<h1>Tracker</h1><script>window.records=[];document.addEventListener('careerkit:tracker-ready',e=>e.preventDefault());
+    document.addEventListener('careerkit:receipt',e=>{records.push(JSON.parse(e.detail));e.preventDefault();});</script>`],
+  address:['https://apply.workable.com/fixture/j/DEF/apply/?utm_source=x',`<title>QA Analyst - Fixture</title><form><label>Email *<input id="e" required></label><label>*Address 1<input id="a" required></label>
+    <label>*Province / State (abbreviated)<input id="p" required></label><label>*Postal / Zip Code<input id="z" required></label>
+    <fieldset><legend>Do you have a car? *</legend><label><input type="radio" name="car" value="y" required>Yes</label><label><input type="radio" name="car" value="n" id="no">No</label></fieldset>
+    <label for="r">Resume Choose file</label><input id="r" type="file" accept=".pdf" required></form>`],
 };
 const inner='<form><label>First name<input id="f"></label><label>Email<input id="e"></label><label>Why this job?<textarea required></textarea></label><button type="submit">Send</button></form>';
 const folder=await mkdtemp(join(tmpdir(),'afy-any-')),directory=join(folder,'extension');
@@ -108,6 +120,36 @@ try {
     t=await open(name);await t.click('#fill-form-read');await t.wait(text);
     assert.deepEqual(await t.shown(),[],name);if(name!=='none')assert.equal(await t.page.locator('#e').inputValue(),'');await t.page.close();
   }
+  // The website profile reaches the extension only after its own review and save.
+  const stored=()=>settings.evaluate(()=>chrome.storage.local.get(['profile','resumes','formExtras','formAnswers','forms']));
+  t=await open('site');
+  assert.deepEqual(await t.popup.evaluate(doc=>['copy-site','fill-form','copy-site-review'].map(id=>doc.getElementById(id).hidden)),[false,true,true]);
+  await t.click('#copy-site-read');
+  await settings.waitForFunction(doc=>!doc.querySelector('#copy-site-review').hidden,t.popup);
+  assert.deepEqual(await t.popup.evaluate(doc=>[...doc.querySelectorAll('#copy-site-list li')].map(el=>el.textContent)),
+    ['First name: Website','Last name: Applicant','Full name: Website Applicant','Email: site@example.invalid','City: Toronto','Street address: 1 Test Street','Province: Ontario','Postal code: M5V 0A1','1 saved answer','Resume: Site resume.pdf']);
+  assert.equal((await stored()).profile.givenName,'Synthetic','nothing changes before Save');
+  await t.click('#copy-site-save');await settings.waitForFunction(doc=>doc.querySelector('#copy-site-status').textContent.startsWith('Saved in this extension'),t.popup);
+  const copied=await stored();
+  assert.equal(copied.profile.givenName,'Website');assert.ok(!JSON.stringify(copied).includes('Private note'));assert.ok(!JSON.stringify(copied).includes('Gender'));
+  assert.deepEqual(copied.resumes.map(item=>item.name),['Site resume.pdf','My resume.pdf']);await t.page.close();
+
+  t=await open('address');await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.deepEqual(await t.shown(),['Email: site@example.invalid','Address 1: 1 Test Street','Province / State (abbreviated): ON','Postal / Zip Code: M5V 0A1','Do you have a car?: No','Resume: Site resume.pdf']);
+  await t.click('#fill-form-go');await t.wait('Filled 6 of 6');
+  assert.deepEqual(await t.page.evaluate(()=>[...['e','a','p','z'].map(id=>document.getElementById(id).value),document.querySelector('#no').checked]),['site@example.invalid','1 Test Street','ON','M5V 0A1',true]);
+  const marks=()=>t.popup.evaluate(doc=>[doc.querySelector('#fill-form-known').textContent,doc.querySelector('#fill-form-sent').hidden,doc.querySelector('#fill-form-tracker').hidden]);
+  await settings.waitForFunction(doc=>!doc.querySelector('#fill-form-sent').hidden,t.popup);
+  await t.click('#fill-form-sent');await t.wait('Saved. To add it to your Tracker');
+  let marked=await marks();assert.match(marked[0],/^You marked this application as submitted on .+ Do not send it again\.$/);assert.deepEqual(marked.slice(1),[true,false]);
+  await t.page.close();t=await open('address');marked=await marks();assert.match(marked[0],/Do not send it again/,'the same job is recognised later');await t.page.close();
+
+  t=await open('tracker');await settings.waitForFunction(doc=>!doc.querySelector('#tracker').hidden,t.popup);
+  assert.deepEqual(await t.popup.evaluate(doc=>[...doc.querySelectorAll('#tracker-list option')].map(el=>el.textContent)),['Select an application','QA Analyst - Fixture · apply.workable.com · You submitted it']);
+  await t.popup.evaluate(doc=>{const list=doc.querySelector('#tracker-list');list.selectedIndex=1;list.onchange();});await t.click('#send-receipt');
+  await t.page.waitForFunction(()=>records.length===1);
+  const [record]=await t.page.evaluate(()=>records);
+  assert.deepEqual({...record,at:''},{version:1,kind:'careerkit-form-record',title:'QA Analyst - Fixture',url:'https://apply.workable.com/fixture/j/DEF',at:''});await t.page.close();
   assert.deepEqual(errors,[]);assert.deepEqual(strange,[]);
   console.log('Fill this form: labelled, aria, web component and framed forms filled after review. Nothing submitted.');
 } finally { await context?.close();await rm(folder,{recursive:true,force:true}); }

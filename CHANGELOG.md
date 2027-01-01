@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.68
+
+- **Copy my profile.** Open the desktop extension on this site and it can copy your saved details, answers and approved resume file, so you no longer type them twice. You see the list before you save it. Work permit, legal and identity answers are not copied.
+- **Address, province and postal code.** Save them once in Profile. The extension writes the province the way each form asks, such as ON or Ontario. A list without your province is left to you.
+- **I submitted it.** After you send a form yourself, mark it in the extension. It warns you if you open the same job again, and Tracker opens the application as a draft for you to check and save.
+
 ## 0.6.67
 
 - **Auto-apply limits.** Choose job titles, remote, hybrid or on-site, the type of job, the lowest yearly pay in CAD and the lowest match with your resume. A job whose employer does not state one of these stays in, so check it before you approve. With a lowest match, a job without enough detail for a score is left out.

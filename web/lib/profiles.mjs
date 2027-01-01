@@ -13,6 +13,7 @@ export const detailFields = {
   certifications:'Certifications', skills:'Skills', languages:'Languages',
   titles:'Preferred job titles', locations:'Preferred locations', availability:'Availability',
   relocation:'Relocation preferences',
+  street:'Street address', province:'Province', postalCode:'Postal code',
 };
 const bankKeys = [...Object.keys(bankFields),'years','screening'];
 const identifier = value => typeof value==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);

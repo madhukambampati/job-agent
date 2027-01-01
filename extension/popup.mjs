@@ -15,6 +15,8 @@ import { siteOrigin } from './generated/site.js';
 import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
 import { documentAttachment, readApplication } from './application.mjs';
 import { offerFill } from './fill-form.mjs';
+import {formChoices} from './form-log.mjs';
+import {offerSiteProfile} from './site-profile.mjs';
 import { formSite } from './any-form.mjs';
 
 const find = id => document.getElementById(id);
@@ -91,6 +93,7 @@ async function readCareerKitTab(previous) {
 }
 
 let tracker;
+const trackerRows = state => [...formChoices(state.forms),...trackerChoices(state)];
 async function offerReceipts(tab) {
   if (!siteOrigin || !tab?.id || tab.url !== siteOrigin + '/application-tracker/') return;
   find('site').hidden = true;
@@ -101,7 +104,7 @@ async function offerReceipts(tab) {
     return;
   }
   status('');
-  const options = trackerChoices(await chrome.storage.local.get(['queue','checks','pastFills']));
+  const options = trackerRows(await chrome.storage.local.get(['queue','checks','pastFills','forms']));
   if (!options.length) { status('No applications to update yet. Review an employer form first.'); return; }
   tracker = { tabId:tab.id, documentId, url:tab.url, receipts:new Map(options.map(row => [row.id,row.receipt])) };
   find('tracker-list').replaceChildren(new Option('Select an application',''), ...options.map(row =>
@@ -123,7 +126,7 @@ find('send-receipt').onclick = async () => {
   if (!data) return;
   find('send-receipt').disabled = true;
   try {
-    const current = trackerChoices(await chrome.storage.local.get(['queue','checks','pastFills']));
+    const current = trackerRows(await chrome.storage.local.get(['queue','checks','pastFills','forms']));
     const [tab] = await chrome.tabs.query({ active:true,currentWindow:true });
     if (tab?.id !== tracker.tabId || tab.url !== tracker.url || id !== find('tracker-list').value ||
         current.find(row => row.id === id)?.receipt !== data) throw new Error();
@@ -873,6 +876,7 @@ async function openTools() {
   }
   find('scan').hidden = paired;
   await offerFill(paired ? null : active);
+  if (paired) await offerSiteProfile(active,siteOrigin);
   find('extension-tools').hidden = false;
   await showAssistance();
   await showVerification();

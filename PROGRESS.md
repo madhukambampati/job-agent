@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.68. One profile for the site and the extension, address fields, and a record of forms the applicant submits.
+
+- **Changed** `extension/site-profile.mjs` reads the active profile from the site's own tab after a click and checks each value. `extension/form-log.mjs` keeps up to 200 filled forms by address. `planAny` writes the province as each form asks. Tracker accepts `careerkit-form-record` only as a draft.
+- **Verified** with synthetic data only, as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner updates the extension, copies the profile and tries **Fill this form** on a real Workday or BambooHR form.
+
+## 0.6.67
+
 January 1, 2027 UTC · 0.6.67. Auto-apply limits, filling more employer forms, receipt emails and stated contacts.
 
 - **Changed** `checkJob` in `cloud/match.mjs` gives the reason a job was left out. `score` in `cloud/worker.mjs` compares the approved resume text with up to 10 descriptions a check. `extension/any-form.mjs` and `extension/fill-form.mjs` read and fill forms on listed application sites after a click. `receiptFor` in `cloud/replies.mjs` links a receipt email to one uncertain application. `publishedContacts` reads printed contacts.

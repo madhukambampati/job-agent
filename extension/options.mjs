@@ -240,7 +240,7 @@ find('import').onchange = async event => {
 };
 find('delete').onclick = async () => {
   if (!confirm('Delete your extension contact profile?')) return;
-  await chrome.storage.local.remove('profile'); profile = {}; showProfile();
+  await chrome.storage.local.remove(['profile','formExtras','formAnswers']); profile = {}; showProfile();
 };
 find('origin-form').onsubmit = async event => {
   event.preventDefault();

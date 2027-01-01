@@ -402,6 +402,10 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
             <label>Province<input maxLength={240} value={facts.province??''} onChange={e=>{setApproved(false);setFacts({...facts,province:e.target.value});}}/></label>
             {field('country')}
           </div>
+          <details><summary>Address for employer forms</summary>
+            <p>Optional. Kept in this browser. The desktop extension can use it on forms that ask for an address.</p>
+            <div className="columns">{field('street')}{field('postalCode')}</div>
+          </details>
           <details><summary>Profile links and full name</summary>
             <div className="columns">{['linkedin','github','portfolio','name'].map(key=>field(key))}</div>
           </details>
@@ -410,6 +414,10 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
           <details open={draft.bank.givenName || draft.bank.familyName ? true : undefined}>
             <summary>First and last name for separate form fields</summary>
             <div className="columns">{field('givenName')}{field('familyName')}</div>
+          </details>
+          <details><summary>Address for employer forms</summary>
+            <p>Optional. Kept in this browser. The desktop extension can use it on forms that ask for an address.</p>
+            <div className="columns">{field('street')}{field('province')}{field('postalCode')}</div>
           </details>
         </>}
         <p className="pf-note">Keep passwords, identification numbers and banking details out of your profile.</p>

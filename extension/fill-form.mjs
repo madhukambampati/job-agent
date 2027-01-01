@@ -1,9 +1,12 @@
 // The popup section for employer sites without their own adapter.
 import {documentAttachment} from './application.mjs';
 import {fileType,fillAny,formSite,planAny,scanAny} from './any-form.mjs';
+import {formEntry,logForm} from './form-log.mjs';
 import {interruption} from './form-reader.mjs';
 import {workdayStep} from './laptop-form.mjs';
 import {savedResumeLabel} from './resume-name.mjs';
+import {readExtras} from './site-profile.mjs';
+import {siteOrigin} from './generated/site.js';
 
 const find = id => document.getElementById(id);
 const say = text => { find('fill-form-status').textContent = text; };
@@ -17,6 +20,20 @@ export async function offerFill(tab) {
   find('fill-form-review').hidden = find('fill-form-rest').hidden = true;
   say('');
   if (!site) return;
+  const day = at => new Date(at).toLocaleDateString(undefined,{dateStyle:'medium'});
+  // A form filled before is recognised by its address, without tracking values.
+  const known = entry => {
+    find('fill-form-known').hidden = !entry;
+    find('fill-form-known').textContent = !entry ? '' : entry.sent ? 'You marked this application as submitted on ' + day(entry.sent) + '. Do not send it again.' : 'You filled this form on ' + day(entry.at) + '. Check that you have not already applied.';
+    find('fill-form-sent').hidden = !entry || Boolean(entry.sent);
+    find('fill-form-tracker').hidden = !entry?.sent || !siteOrigin;
+  };
+  known(formEntry((await chrome.storage.local.get('forms')).forms,tab.url));
+  find('fill-form-sent').onclick = async () => {
+    try { known(await logForm(tab,true)); say('Saved. To add it to your Tracker, choose Open Tracker and open this extension there.'); }
+    catch { say('Could not save this. Add the application in Tracker yourself.'); }
+  };
+  find('fill-form-tracker').onclick = () => chrome.tabs.create({url:siteOrigin + '/application-tracker/'});
   const {resumes = []} = await chrome.storage.local.get('resumes'), {application} = await chrome.storage.session.get('application');
   find('fill-form-resume').replaceChildren(...resumes.map(item => new Option(savedResumeLabel(item,resumes),item.id)),
     ...(application ? [new Option('Reviewed for ' + application.title + ', ' + application.company,'reviewed')] : []),new Option('No resume',''));
@@ -32,7 +49,7 @@ export async function offerFill(tab) {
     find('fill-form-review').hidden = find('fill-form-rest').hidden = true;
     say('Reading the form…');
     try {
-      const {profile = {},resumes:files = []} = await chrome.storage.local.get(['profile','resumes']), {application:pack} = await chrome.storage.session.get('application');
+      const {profile = {},resumes:files = [],formExtras,formAnswers = []} = await chrome.storage.local.get(['profile','resumes','formExtras','formAnswers']), {application:pack} = await chrome.storage.session.get('application');
       if (!await same()) { say('The page changed. Reopen the extension on the form.'); return; }
       const reason = await stopped();
       if (reason) { say(pauses[reason]); return; }
@@ -45,7 +62,7 @@ export async function offerFill(tab) {
       if (!page) { say('No form was found here. Open the employer’s application form, then read it again.'); return; }
       const chosen = find('fill-form-resume').value, file = files.find(item => item.id === chosen), reviewed = chosen === 'reviewed' ? pack : null;
       const resume = file ? {name:savedResumeLabel(file,files),type:file.type} : reviewed ? {name:'Resume.docx',type:'docx'} : null;
-      const plan = planAny(page.result.fields,{profile:{...profile,...reviewed?.profile},answers:reviewed?.answers,resume});
+      const plan = planAny(page.result.fields,{profile:{...profile,...reviewed?.profile},extras:readExtras(formExtras),answers:[...formAnswers,...reviewed?.answers ?? []],resume});
       const boxes = plan.choices.map(choice => {
         const label = document.createElement('label'), box = document.createElement('input'), name = document.createElement('b'), value = document.createElement('span');
         box.type = 'checkbox'; box.checked = true; name.textContent = choice.label; value.textContent = choice.text; value.prepend(name);
@@ -59,7 +76,7 @@ export async function offerFill(tab) {
       find('fill-form-list').replaceChildren(...boxes.map(item => item.label));
       find('fill-form-review').hidden = !boxes.length;
       rest(plan.left);
-      say(boxes.length ? 'Check each value, then fill.' : Object.keys(profile).length ? 'Nothing on this page matches your saved details.' : 'Save your details first under Profile, origins and queue.');
+      say(boxes.length ? 'Check each value, then fill.' : Object.keys(profile).length ? 'Nothing on this page matches your saved details.' : 'Save your details first. Open AspirantsForYou, then open this extension there and choose Copy my profile.');
       find('fill-form-go').onclick = async () => {
         const picked = boxes.filter(item => item.box.checked).map(item => item.choice);
         if (!picked.length) { say('Choose at least one value.'); return; }
@@ -74,7 +91,8 @@ export async function offerFill(tab) {
           find('fill-form-review').hidden = true;
           if (result?.changed !== undefined) { say('The form changed. Read it again.'); return; }
           rest([...new Set([...plan.left,...plan.choices.filter(item => !result.filled.includes(item.n)).map(item => item.label)])]);
-          say('Filled ' + result.filled.length + ' of ' + picked.length + '. Check the form and submit it on this page. After you submit, add it to your Tracker.');
+          say('Filled ' + result.filled.length + ' of ' + picked.length + '. Check the form and submit it on this page. Then choose I submitted it.');
+          if (result.filled.length) known(await logForm(tab,false).catch(() => null));
         } catch { say('The form could not be filled. Check the page before you continue.'); }
         finally { find('fill-form-go').disabled = false; }
       };

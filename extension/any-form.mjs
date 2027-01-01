@@ -126,19 +126,36 @@ const accepts = (accept,type) => { const list = (accept ?? '').toLowerCase().spl
 // Pay and notice come from the profile. Everything else that reads like a legal,
 // identity or consent question stays with the applicant, even with a saved answer.
 const personal = /\b(?:citizenship|work (?:status|eligibility)|gender|pronouns?|disab\w*|veteran|ethnic\w*|race|racial|religio\w*|sexual|birth|signature|sign here|background check|criminal|accommodation|health|indigenous|minority)\b/i;
-const own = label => manualQuestion.test(label) || personal.test(label);
+export const ownAnswer = own;
+function own(label) { return manualQuestion.test(label) || personal.test(label); }
 
-export function planAny(fields, {profile = {}, answers = [], resume = null}) {
-  const person = {...profile,name:profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' '),
+const provinces = {AB:'Alberta',BC:'British Columbia',MB:'Manitoba',NB:'New Brunswick',NL:'Newfoundland and Labrador',NS:'Nova Scotia',NT:'Northwest Territories',
+  NU:'Nunavut',ON:'Ontario',PE:'Prince Edward Island',QC:'Quebec',SK:'Saskatchewan',YT:'Yukon'};
+const simple = value => String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z]+/g,' ').trim();
+// The same province as the form writes it: a name, a code or one of its options.
+function provinceFor(field, saved) {
+  const code = Object.keys(provinces).find(key => [key,provinces[key]].some(name => simple(name) === simple(saved)));
+  if (!code) return saved;
+  if (field.options) return field.options.find(option => [code,provinces[code]].some(name => simple(name) === simple(option))) ?? saved;
+  return /\babbrev|\bcode\b|2.letter|two.letter/i.test(field.label) || field.max < 4 ? code : provinces[code];
+}
+const isProvince = label => /^(?:(?:home |current )?(?:province|state)(?: (?:or |and )?(?:territory|state|province|region))*)(?: (?:abbreviat\w*|code|2 letter|two letter))*$/.test(simple(label));
+
+export function planAny(fields, {profile = {}, extras = {}, answers = [], resume = null}) {
+  const person = {...profile,...extras,name:profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' '),
     location:[profile.city,profile.country].filter(Boolean).join(', ')};
   const facts = {...(profile.salary && {salary:profile.salary}),...(profile.notice && {start:profile.notice})};
   // Some portals put the button's words in the name: "Resume Choose file".
-  const named = field => field.kind === 'file' ? {...field,label:field.label.replace(/(\S)\s+(?:choose|select|upload|browse|attach|drag|drop)\b.*$/i,'$1')} : field;
+  const named = field => ({...field,label:field.kind === 'file' ? field.label.replace(/^\*\s*/,'').replace(/(\S)\s+(?:choose|select|upload|browse|attach|drag|drop)\b.*$/i,'$1') : field.label.replace(/^\*\s*/,'')});
   const open = fields.filter(field => !field.has && !(field.checked && field.kind !== 'checkbox')).map(named);
-  const {actions,missing} = decideAnswers(open,{person,facts,hasResume:Boolean(resume),
+  // Province lists differ, so each field gets the saved province in its own wording.
+  const local = open.filter(field => extras.province && isProvince(field.label) && ['text','select'].includes(field.kind) &&
+    (!field.options || field.options.includes(provinceFor(field,extras.province))));
+  const {actions,missing} = decideAnswers(open.filter(field => !local.includes(field)),{person,facts,hasResume:Boolean(resume),
     answers:answers.filter(item => !own(item.question)).map(item => ({question:item.question,answer:item.value}))});
-  const of = n => fields.find(field => field.n === n), choices = [], left = new Set(missing.map(item => item.question));
-  for (const action of actions) {
+  const of = n => open.find(field => field.n === n), choices = [], left = new Set(missing.map(item => item.question));
+  actions.push(...local.map(field => ({n:field.n,kind:field.kind,value:provinceFor(field,extras.province)})));
+  for (const action of actions.sort((a,b) => a.n - b.n)) {
     const field = of(action.n), label = field.label || (action.kind === 'file' ? 'Resume' : '');
     if (!['text','select','choice','file'].includes(action.kind) || !label || own(label) || (action.kind === 'file' && !accepts(field.accept,resume.type))) {
       if (field.required || action.kind === 'file') left.add(label || 'Unlabelled question');

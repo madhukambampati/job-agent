@@ -483,6 +483,18 @@ async function runPortal(context,id,{provider,posting,suffix,header,description,
   if (returnHere) {
     await dialog.getByRole('link',{name:/In Tracker/}).click();
     await site.locator('.tracker-table tbody tr').filter({hasText:title}).getByText(/Extension receipt recorded/).waitFor();
+    // A form the applicant marked as submitted opens as a draft. Only Save adds it.
+    const report=detail=>site.evaluate(detail=>document.dispatchEvent(new CustomEvent('careerkit:receipt',{cancelable:true,detail:JSON.stringify(detail)})),detail);
+    const row={version:1,kind:'careerkit-form-record',title:'QA Analyst - Fixture',url:'https://apply.workable.com/fixture/j/DEF',at:new Date(Date.now()-60_000).toISOString()};
+    for(const wrong of [{...row,url:'http://fixture.example/'},{...row,title:''},{...row,at:'2999-01-01T00:00:00.000Z'},{...row,status:'Offer received'}]) assert.equal(await report(wrong),true);
+    assert.equal(await site.locator('dialog.tr-editor[open]').count(),0);
+    assert.equal(await report(row),false);
+    const editor=site.getByRole('dialog',{name:'Add application'});
+    assert.equal(await editor.getByLabel('Job title').inputValue(),row.title);assert.equal((await records()).length,1,'nothing is saved yet');
+    await editor.getByLabel('Company',{exact:true}).fill('Fixture');await editor.getByRole('button',{name:'Save application'}).click();
+    await site.waitForFunction(()=>JSON.parse(localStorage.getItem('careerkit:tracker')).length===2);
+    const added=(await records()).find(item=>item.title===row.title);assert.deepEqual([added.status,added.url,added.company],['Applied',row.url,'Fixture']);
+    assert.equal(await report(row),false);await site.getByText('This application is already in Tracker.').waitFor();
   }
   assert.deepEqual(visits,[posting,application]);
   assert.deepEqual(await context.cookies(),[]);

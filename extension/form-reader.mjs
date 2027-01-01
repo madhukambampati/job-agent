@@ -109,6 +109,7 @@ export function decideAnswers(fields, data) {
     ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],
+    ['street',/^(?:(?:home|mailing|current|street) )?address(?: line)?(?: 1| one)?$/],['postalCode',/^(?:postal|zip)(?: (?:postal|zip))?(?: code)?$/],
     ['location',/^(?:current )?location(?: city)?$/],['city',/^(?:current )?city$/],
     ['province',/^(?:state|province|state province|province state|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
     ['country',/^(?:(?:what is your )?(?:current )?country(?: of residence)?|(?:what|which) country (?:do|are) you (?:currently )?(?:live|living|reside|residing|based|located)(?: in)?)$/],
