@@ -184,6 +184,16 @@ export function isTracked(job, records = readLocal('tracker', [])) {
     || key === identity(item.title, item.company, item.country));
 }
 
+// A job that already went out must not look ready to send again, even when the
+// earlier record came from another site's link. Uncertain sends count too.
+const sentStatuses = ['Applied','Submission unverified','Recruiter contacted','Assessment','Interview scheduled','Interview completed','Offer received','Rejected','Withdrawn'];
+export function appliedBefore(job, records = readLocal('tracker', [])) {
+  return records.find(item => (sentStatuses.includes(item.status) || item.date || item.receipt || item.pack?.confirmation ||
+      item.timeline?.some(event=>['Applied','Submission unverified'].includes(event.status))) &&
+    (isTracked(job,[item]) || words(item.title) && words(item.title)===words(job.title) &&
+      companyKey(item.company)===companyKey(job.company) && samePlace(item.country,job.location)));
+}
+
 // Build the next snapshot in memory. An approved send needs to write both
 // the documents and its no-retry marker in one storage operation.
 function newRecord(job,status,resumeName,score,pack) {

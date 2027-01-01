@@ -281,6 +281,29 @@ try {
     await application.getByRole('checkbox').check();
     await application.getByRole('link',{name:portal==='Workday'?'Open Workday posting':'Open '+portal+' form',exact:true}).waitFor();
   }
+  // A job already applied to through another site's link stays closed, even
+  // after the review is confirmed. A record that was never sent does not block.
+  const before=await page.evaluate(()=>localStorage.getItem('careerkit:tracker'));
+  const earlier=status=>page.evaluate(status=>localStorage.setItem('careerkit:tracker',JSON.stringify([{id:'10000000-0000-4000-8000-000000000001',
+    title:'Sample Engineer',company:'Test company',country:'',url:'https://board.example.test/9',status,date:status==='Applied'?'2026-01-02':'',timeline:[]}])),status);
+  const openForm=application.getByRole('link',{name:'Open Lever form',exact:true});
+  for (const [status,blocked] of [['Applied',true],['Saved',false]]) {
+    await earlier(status);
+    await paste.fill('https://jobs.lever.co/fixture/20000000-0000-4000-8000-00000000000'+Number(blocked));
+    await application.getByRole('checkbox').check();
+    const notice=application.getByText('You already applied to this job',{exact:true});
+    if (blocked) {
+      await notice.waitFor();
+      await application.getByText(/Tracker has Sample Engineer · Test company as Applied on 2026-01-02/).waitFor();
+      assert.equal(await openForm.count(),0);
+      assert.ok(await application.getByRole('button',{name:'Open Lever form',exact:true}).isDisabled());
+      assert.equal(await application.getByRole('button',{name:/^(?:Share with|Export for) extension$/}).evaluateAll(items=>items.some(item=>!item.disabled)),false);
+    } else { await openForm.waitFor();assert.equal(await notice.count(),0); }
+  }
+  await page.evaluate(value=>value===null?localStorage.removeItem('careerkit:tracker'):localStorage.setItem('careerkit:tracker',value),before);
+  await paste.fill('https://jobs.ashbyhq.com/fixture/10000000-0000-4000-8000-000000000000');
+  await application.getByRole('checkbox').check();
+  await application.getByRole('link',{name:'Open Ashby form',exact:true}).waitFor();
   await application.locator('.form-help summary').first().click();
   const share = application.getByRole('button',{name:'Share with extension'});
   if (await share.count()) {

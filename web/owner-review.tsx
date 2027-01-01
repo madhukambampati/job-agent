@@ -71,7 +71,7 @@ export default function OwnerReview({job,send,close,again}) {
   const result=React.useMemo(()=>{
     if(!data) return {};
     try {
-      const source={resume:data.source,title:job.title,company:job.company,tailoring:mode,letterDate:letterDate(),
+      const source={resume:data.source,title:job.title,company:job.company,tailoring:mode,letterDate:letterDate(),links:data.setup.person,
         name:[data.setup.person.givenName,data.setup.person.familyName].join(' ')};
       const draft=description.trim() ? prepareApplication({...source,description}) : prepareRoleDraft(source);
       return {draft,score:description.trim()?scoreResume(data.source,description,job.title).score:null};

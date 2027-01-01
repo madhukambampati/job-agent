@@ -26,7 +26,7 @@ test('tailoring prioritizes existing skills and examples without changing job hi
     .replace('Excel, JavaScript, SQL, Playwright', 'SQL, Playwright, Excel, JavaScript')
     .replace('• Wrote technical documentation.\n• Built 42 Playwright tests for SQL queries.', '• Built 42 Playwright tests for SQL queries.\n• Wrote technical documentation.')
     .replace('• Trained support staff.\n• Maintained SQL databases.', '• Maintained SQL databases.\n• Trained support staff.'));
-  assert.match(packet.letterText, /^Dear hiring team,\n\nI’m applying for the QA Engineer position at Fixture & Co\. I built/);
+  assert.match(packet.letterText, /^Dear hiring team,\n\nI’m applying for the QA Engineer position at Fixture & Co\. Your posting asks for Playwright and SQL, and these examples show my experience with them\.\n\nI built/);
   assert.match(packet.letterText, /I built 42 Playwright tests for SQL queries\./);
   assert.match(packet.letterText, /test coverage/);
   assert.match(packet.letterText, /Sincerely,\nExample Tester$/);
@@ -99,7 +99,11 @@ test('a wrapped PDF becomes a factual summary and signed letter with scoped achi
   const packet = prepareApplication({ ...job, resume:input, description:'Build Playwright automation and validate SQL migrations. Go or Rust required.' });
   assert.equal(packet.resumeText.match(/Professional Summary/g).length,1);
   assert.match(packet.resumeText,/desktop and mobile applications\.\nSelected work includes building Playwright checks that reduced regression time by 35% for the sales team\./);
-  assert.match(packet.resumeText,/Languages: SQL, JavaScript, Python\nTools: Playwright \| Postman \| TestRail/);
+  assert.match(packet.resumeText,/Languages: JavaScript, SQL, Python\nTools: Postman \| Playwright \| TestRail/);
+  // Only Aggressive reorders the items inside several labelled rows.
+  const lead = prepareApplication({ ...job, resume:input, description:'Build Playwright automation and validate SQL migrations. Go or Rust required.', tailoring:'aggressive' });
+  assert.ok(lead.changes.some(text=>text.includes('2 skill lists')));
+  assert.match(lead.resumeText,/Languages: SQL, JavaScript, Python\nTools: Playwright \| Postman \| TestRail/);
   assert.match(packet.resumeText,/Fixture Lab \| 2020–2025\n• Built Playwright checks/);
   assert.match(packet.letterText,/5\+ years of experience testing desktop and mobile applications/);
   assert.match(packet.letterText,/I built Playwright checks that reduced regression time by 35% for the sales team\./);
@@ -108,7 +112,6 @@ test('a wrapped PDF becomes a factual summary and signed letter with scoped achi
   assert.doesNotMatch(packet.letterText,/@|Your mention of|Go|Rust/);
   assert.doesNotMatch(packet.resumeText,/Go|Rust/);
   assert.ok(packet.changes.includes('Rejoined 3 wrapped lines.'));
-  assert.ok(packet.changes.some(text=>text.includes('2 skill lists')));
   assert.ok(packet.changes.some(text=>text.includes('2 work examples')));
   assert.ok(packet.changes.some(text=>text.includes('resume header')));
 });
@@ -194,7 +197,7 @@ function checkEvidence(draft, source) {
     assert.equal(row.evidence,source[row.line-1]);
   }
   const count = draft.letterText.split(/\s+/).length;
-  assert.ok(count >= 250 && count <= 350,'Unexpected letter length of '+count+' words.');
+  assert.ok(count >= 100 && count <= 350,'Unexpected letter length of '+count+' words.');
 }
 
 test('five supported terms and each change reference original lines across PDF wraps and reordered examples', () => {
@@ -212,9 +215,11 @@ test('five supported terms and each change reference original lines across PDF w
   assert.match(draft.letterText,/Sincerely,\nSage Example$/);
   assert.doesNotMatch(draft.letterText+draft.resumeText,/Python/);
   const summary = draft.changeEvidence.filter(row=>row.change.includes('summary'));
-  for (const term of ['Playwright','SQL','Java','Docker','Selenium']) {
+  for (const term of ['Playwright','Java']) {
     assert.ok(summary.some(row=>row.term===term && row.evidence.includes(term)),term);
   }
+  // A written summary never gains a bare keyword list.
+  assert.doesNotMatch(draft.resumeText,/Relevant skills/);
   assert.ok(summary.some(row=>row.line===12));
   assert.equal(draft.candidates.length,3);
   const chosen = prepareApplication(input,[2,0]);

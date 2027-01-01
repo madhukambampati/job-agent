@@ -9,6 +9,8 @@ const adjacentSkills = new Map([
   ['Distributed systems', ['Microservices']], ['Manual testing', ['Exploratory testing','Functional testing']],
   ['Test plans', ['Test strategy','Test design','Test cases']], ['Test cases', ['Test strategy','Test design','Test plans']],
   ['User acceptance testing', ['System testing','Functional testing']], ['Technical leadership', ['Team leadership','Mentorship']],
+  ['Scrum', ['Agile','Kanban']], ['Agile', ['Scrum','Kanban']],
+  ['MongoDB', ['DynamoDB','Redis','Elasticsearch']], ['Data validation', ['Data quality','Test data management']],
 ]);
 
 export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
@@ -120,6 +122,10 @@ const hiringCopy = /^(?:(?:recruitment |staffing )?agencies (?:are|must|should|m
 // Company copy, hiring steps and conditions checked after an offer. None is a
 // manual requirement. Skills named in the same line still count.
 const companyCopy = /^(?:(?:at [\p{L}\d .&'’-]{2,40}, )?(?:we|our|we['’](?:re|ve))\b|connect with us\b|learn (?:more|what)\b|originally posted on\b|(?:this is an? )?(?:remote|hybrid|on-?site|full[- ]time|part[- ]time|permanent)(?: (?:role|position|job|work environment))?[.]?$|[$£€]\s?\d|rates?\s*:|\(?please read\b|(?:some|a few) of the (?:benefits|perks)\b|competitive (?:salary|pay|compensation)\b|final hiring decisions?\b)|\b(?:(?:criminal|background|credit|reference) checks?|social insurance|(?:2[1-9]|[3-9]\d)\+? years)\b|\bas (?:required|needed)[.]?$/iu;
+// "Acme provides risk management software to organizations" says what the
+// employer sells. It asks the applicant for nothing.
+const sells = /^(?!(?:You|This|These|We|In|As|The (?:role|position|candidate|successful))\b)[\p{Lu}][^.]{0,80}?\b(?:provides?|helps?|empowers?|offers?|sells?|makes|is an? (?:leading |global )?(?:provider|maker|developer) of)\b(?=.{0,200}\b(?:software|platforms?|solutions|products|services|systems?|tools)\b)(?=.{0,220}\b(?:organi[sz]ations|customers|companies|businesses|clients|enterprises|industr(?:y|ies))\b)/u;
+const describesProduct = line => sells.test(line) && !/\b(?:you|your|candidates?|applicants?|experience|requires?|required|must|responsible)\b/i.test(line);
 // "The product must scale" is about the product. A bare "must" sets a
 // requirement only at the start or when its subject is the applicant.
 const otherSubject = line => {
@@ -155,7 +161,7 @@ function* criteriaLines(posting) {
       if (colon < 0) continue;
       line = line.slice(colon+1).trim();
     }
-    if (!line || section === 'ignore' || hiringCopy.test(line) || encouragement.test(line)) continue;
+    if (!line || section === 'ignore' || hiringCopy.test(line) || encouragement.test(line) || describesProduct(line)) continue;
     // Isolate changes of priority in prose without breaking lists of alternatives.
     for (const part of line.split(/,\s+(?=(?:preferred|optional|required|mandatory|must[- ]have|nice[- ]to[- ]have)\b)|(?<=\brequired|\bpreferred|\boptional|\bmandatory),\s+/i)) {
       if (/^(?:no|without)\b.*\brequired\b/i.test(part)) continue;
@@ -512,6 +518,16 @@ const personalSkills = new Set(['Communication','Problem solving','Documentation
 export function matchStatus(row) {
   if (row.evidence) return 'supported';
   return row.mention || row.related?.length || row.kind==='requirement' || personalSkills.has(row.skill) ? 'unverified' : 'missing';
+}
+
+// Say in one short sentence why a term is not counted, so "not found" never
+// looks like a mistake in reading the resume.
+export function matchNote(row) {
+  if (row.evidence) return '';
+  if (row.mention) return 'Your resume mentions this, but not as work you did.';
+  if (row.related?.length) return 'Your resume shows ' + new Intl.ListFormat('en').format(row.related) + '. That is close, but not the same.';
+  if (row.kind==='requirement' || personalSkills.has(row.skill)) return 'Only you can confirm this. A resume keyword cannot prove it.';
+  return 'Your resume does not name this. Add it only if you have done it.';
 }
 
 function scoreTotals(breakdown) {

@@ -17,7 +17,7 @@ January 1, 2027 UTC · 0.6.72. Test counts are in [the test report](../TEST_REPO
 | 20 of 20 PDFs | Passed on the 20-posting check in 0.6.71 |
 | 90% precision on "not found" labels | About 94%. 83 labels on 40 postings, 5 doubtful. One person's reading |
 | Answers for sampled jobs | 5 drafts for each of 6 testing postings, no unsupported claim |
-| Honest and Aggressive differ on every job | **Not met.** They differed on 6 of 20, and on 5 of 9 testing postings. Where they match, the resume had nothing more to add |
+| Honest and Aggressive differ on every job | **Not met.** Since 0.6.74 the resumes differ on 16 of 20 testing jobs and the letters on all 20. In the first check they differed on 6 of 20, and on 5 of 9 testing postings. Where they match, the resume had nothing more to add |
 
 Postings and the resume used for these checks stay outside the repository.
 

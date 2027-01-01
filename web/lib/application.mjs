@@ -2,6 +2,7 @@ import { makeLetter } from './application-letter.mjs';
 import { hasTerm } from './jobs.mjs';
 import { skillClaims } from './scoring.mjs';
 import { plainLabel, tailorResume } from './resume-tailoring.mjs';
+import { expandsInitial, linkHeader } from './name-header.mjs';
 import { renderApplicationDocx } from './document-layout.mjs';
 
 function checkText(text, kind) {
@@ -18,17 +19,11 @@ function checkText(text, kind) {
 /** @typedef {'off'|'honest'|'aggressive'} Tailoring */
 
 /**
- * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume',tailoring?:Tailoring,letterDate?:string}} input
+ * @param {{resume:string,description?:string,title?:string,company?:string,name?:string,tone?:string,length?:string,reportFor?:'letter'|'resume',tailoring?:Tailoring,letterDate?:string,links?:{linkedin?:string,github?:string}}} input
  * @param {number[]} [selection] Two validated indexes from the optional on-device ranker.
  */
 export function prepareApplication(input, selection) {
   return composeDraft(input, selection, false);
-}
-
-function expandsInitial(short, full) {
-  const a = short.replace(/\.$/,'').split(/\s+/), b = full.split(/\s+/);
-  return a.length > 1 && a.length === b.length && /^\p{Lu}$/u.test(a.at(-1)) && b.at(-1).length > 1 &&
-    b.at(-1).toLowerCase().startsWith(a.at(-1).toLowerCase()) && a.slice(0,-1).every((part,i)=>part.toLowerCase()===b[i].toLowerCase());
 }
 
 export const letterDate = (now = new Date()) => now.toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});
@@ -54,13 +49,13 @@ function roleLabel(value) {
 /**
  * Draft from labels and resume evidence only. A title is never a description
  * or a list of requirements, even when the caller supplies extra properties.
- * @param {{resume:string,title?:string,company?:string,name?:string,tailoring?:Tailoring,letterDate?:string}} input
+ * @param {{resume:string,title?:string,company?:string,name?:string,tailoring?:Tailoring,letterDate?:string,links?:{linkedin?:string,github?:string}}} input
  */
-export function prepareRoleDraft({resume,title,company,name,tailoring,letterDate}) {
-  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name),tailoring,letterDate}, undefined, true);
+export function prepareRoleDraft({resume,title,company,name,tailoring,letterDate,links}) {
+  return composeDraft({resume,title:roleLabel(title),company:roleLabel(company),name:roleLabel(name),tailoring,letterDate,links}, undefined, true);
 }
 
-function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor, tailoring = 'honest', letterDate = '' }, selection, roleOnly) {
+function composeDraft({ resume, description = '', title = '', company = '', name = '', tone, length, reportFor, tailoring = 'honest', letterDate = '', links }, selection, roleOnly) {
   checkText(resume, 'resume');
   if (!['off','honest','aggressive'].includes(tailoring)) throw new Error('Choose Off, Honest or Aggressive resume tailoring.');
   if (typeof description !== 'string' || description.length > 100_000) {
@@ -104,15 +99,28 @@ function composeDraft({ resume, description = '', title = '', company = '', name
     resumeText = signature + resumeText.slice(signer.length);
     if (reportResume) record('Used your full name from your profile in the resume header.',[result.header]);
   }
+  // Write out a bare "LinkedIn" or "GitHub" in the contact line, so the
+  // downloaded files carry a working link.
+  const head = linkHeader(source,links);
+  if (tailoring !== 'off') {
+    const linked = linkHeader(resumeText.split('\n'),links);
+    if (linked.changed.length) {
+      resumeText = linked.lines.join('\n');
+      if (reportResume) record('Wrote out your profile links in the resume header.',head.changed.map(i=>({refs:[i+1]})));
+    }
+  }
+  // Tell the applicant when both modes really came to the same resume.
+  const sameAsHonest = tailoring === 'aggressive' &&
+    result.resumeText === tailorResume(source, description, position, employer, ()=>{}, selection, roleOnly, false).resumeText;
   const { letterText:body, focus, proofs, profile } = makeLetter(position, employer, signature, result, description,tone,length);
-  const letterText = letterDate ? letterHead(source, signature, letterDate) + body : body;
+  const letterText = letterDate ? letterHead(head.lines, signature, letterDate) + body : body;
   if (reportFor!=='resume') {
     if (focus.length) record('Matched the letter to the posting using terms in your resume.',focus);
     if (profile) record('Introduced your experience in the letter.',[profile]);
     if (proofs.length) record('Used ' + proofs.length + ' work ' + (proofs.length === 1 ? 'example' : 'examples') + ' in the cover letter.',proofs);
     if (signature && !plainLabel(name)) record('Signed the letter with the name in your resume header.',[result.header]);
   }
-  return { resumeText, letterText, matchedSkills, unverifiedSkills, changes, changeEvidence, candidates:result.candidates };
+  return { resumeText, letterText, matchedSkills, unverifiedSkills, changes, changeEvidence, candidates:result.candidates, missingLinks:head.missing, sameAsHonest };
 }
 
 export async function exportApplicationDocx(text, kind = 'resume', template = 'classic') {

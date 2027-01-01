@@ -41,7 +41,7 @@ import { validateApplication } from '../extension/validation.mjs';
 import { partners, fixture } from '../extension/partners.mjs';
 import { validatePartners, contactProfile } from '../extension/employer-target.mjs';
 import { submissionPartner, submissionPack } from './lib/partner-export.mjs';
-import { applicationUrlLimit, isTracked, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
+import { applicationUrlLimit, appliedBefore, isTracked, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string, updatedAt?:number };
 export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, metadataOnly?:boolean, directEmployer?:boolean, source:string, applyUrl:string };
@@ -59,6 +59,7 @@ const message = (error:unknown) => error instanceof Error ? error.message : 'Una
 // An existing review can be used without saving a second copy. A prior
 // submission or uncertain outcome must never look like a new application.
 function localReview(job:ApplicationJob) {
+  if (appliedBefore(job)) return 'check';
   const rows=readLocal('tracker',[]).filter(item=>isTracked(job,[item]));
   if (!rows.length) return 'new';
   const [row]=rows;
@@ -260,6 +261,8 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     window.addEventListener('storage',changed);
     return ()=>window.removeEventListener('storage',changed);
   },[external,sourceUrl,job.title,job.company]);
+  // Checked on every render, so an outcome recorded in another tab counts.
+  const earlier = prepared || opened || reserved ? undefined : appliedBefore(job);
   const portal = route?.provider || '';
   const canImport = !!route;
   const host = destination ? new URL(destination).hostname : partner && sourceUrl ? new URL(sourceUrl).hostname : '';
@@ -286,7 +289,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     reading={readingJob} setReading={active=>{setReadingJob(active);if (active) revokeApproval();}} receive={(text,validUntil,prompts=[])=>{
       setQuestions(prompts);setAnswers(current=>withMissingQuestions(prompts,current));setImportedJob({text,validUntil});setError('');acceptDescription(text);
     }}/>;
-  const canLaunch = !readingJob && !waiting && !trackerUpdate && !reported && !postingExpired() && !paused && !invalidLink && (!job.applyUrl || !!sourceUrl);
+  const canLaunch = !earlier && !readingJob && !waiting && !trackerUpdate && !reported && !postingExpired() && !paused && !invalidLink && (!job.applyUrl || !!sourceUrl);
   useEffect(()=>{
     if (opened) {
       handoff.current?.focus({preventScroll:false});
@@ -309,7 +312,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       await new Promise<void>(resolve=>requestAnimationFrame(()=>window.setTimeout(resolve,0)));
       if(!dialog.current?.open) return;
       if (!posting.trim() && !roleOnly) throw new Error('Paste the job description so the draft can reflect the role.');
-      const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode,letterDate:letterDate()};
+      const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode,letterDate:letterDate(),links:allDetails};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
       setDraft(result); setGeneratedResume(result.resumeText); setDirty(false); setStep('match');
       setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
@@ -335,7 +338,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     try {
       const order = ranked ? undefined : await rankExamples(draft.candidates,description,controller.signal);
       if (controller.signal.aborted) return;
-      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring,letterDate:letterDate()},order);
+      const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring,letterDate:letterDate(),links:allDetails},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
       setDraft(next); setGeneratedResume(next.resumeText); setRanked(!ranked);
       setReport(scoreResume(input,description,job.title));
@@ -590,7 +593,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     {prepared?.dryRun && <p role="status" className="notice">Dry run · Review your drafts locally. Employer links, extension transfer and Tracker handoff are disabled.</p>}
     {employer.notice && <p role="alert" className="notice">{employer.notice}</p>}
     {(employer.phase==='received' || importedJob && importedJob.text===description) && <p className="job-imported"><Check size={16}/> Job description imported from {portal} · Check the requirements before continuing.{!!pageCompany && pageCompany!==job.company && ' The posting names the employer '+pageCompany+'.'}</p>}
-    {tracked && !prepared && !external && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
+    {earlier && !reported && !trackerUpdate && <div role="status" className="notice applied-before">
+      <strong>You already applied to this job</strong>
+      <p>Tracker has {earlier.title} · {earlier.company} as {earlier.status}{earlier.date ? ' on '+earlier.date : ''}. Applying is off here, so the employer does not get it twice. If that record is wrong, correct it in Tracker.</p>
+      <a href="/application-tracker/">Open Tracker</a>
+    </div>}
+    {tracked && !earlier && !prepared && !external && <p role="status" className="notice">This job is already in your tracker. Check its status before applying again.</p>}
     {warning && <p role="status" className="notice">{warning}</p>}
     {generating ? <p role="status" className="notice">Checking requirements, ranking your evidence and drafting both documents on this device…</p> : !draft ? <>
       {!job.metadataOnly && <p>Use your resume to draft a single-column resume and cover letter for this job.</p>}
@@ -648,6 +656,8 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           {employer.target?.form && manual && <button type="button" onClick={()=>{setManual(false);revokeApproval();go('preview');}}>Use Chrome autofill</button>}
         </section>}
         <TailoringChoice mode={tailoring} change={switchMode} disabled={busy||readingJob||waiting}/>
+        {draft.sameAsHonest && <p className="notice" role="status">For this job, Aggressive made the same resume as Honest. The matching skills and work were already first. The cover letter still uses more of your examples.</p>}
+        {!!draft.missingLinks?.length && <p className="notice" role="status">Your resume says {draft.missingLinks.join(' and ')} without the web address, so it cannot be clicked. Add the address in <a href="/profile/">Profile</a>, then reopen this job.</p>}
       </>}
       <div data-review-step="match" tabIndex={-1} onFocus={()=>setStep('match')}>
         {roleOnly ? <section className="notice" aria-label="Role-based drafts">
@@ -905,6 +915,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
     </div>}
     {draft && !external && !opened && !paused && !reported && !trackerUpdate && <div className="apply-dock" data-review-step="finish" tabIndex={-1} onFocus={()=>setStep('finish')}>
       {postingExpired() ? <span role="status">This job has expired.</span>
+        : earlier ? <span className="ready-note">You already applied. You can still download these drafts.</span>
         : !approved ? <button className="review-first" onClick={accuracy.goToCheck}>Review first <ArrowDown size={15}/></button>
         : directSend ? <span className="ready-note">Review details before sending.</span>
         : form ? <span className="ready-note">{contact?'Shares files and contact details. You submit.':'Include reviewed contact details first.'}</span>

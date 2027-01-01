@@ -123,7 +123,7 @@ try {
   assert.match(letterText,/Morgan Fields/);
   assert.doesNotMatch(letterText,/Gatling|ISTQB/);
   const report = dialog.locator('.match-panel');
-  await report.locator('summary').click();
+  await report.getByText('Why this match?',{exact:true}).click();
   assert.ok(await report.locator('.match-evidence').count()>=6);
   assert.match(await report.innerText(),/Mentioned, verify the requirement · Learning Gatling/);
   const score = parseInt(await report.locator('.proof-header strong').innerText());
@@ -147,7 +147,7 @@ try {
   assert.equal(await handoff.locator('dd').count(),0);
   assert.deepEqual(await handoff.locator('pre').allTextContents(),[resumeText.trim(),letterText.trim()]);
   assert.ok(score>70 && score<100);
-  await report.locator('summary').click();
+  await report.getByText('Why this match?',{exact:true}).click();
 
   await dialog.locator('.form-help summary').first().click();
   for (const name of ['Resume PDF','Cover letter PDF','Export for extension','Open Greenhouse form']) assert.ok(await button(name).isDisabled());

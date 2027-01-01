@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.74 · January 1, 2027 UTC
+
+813/813 Node tests, type check, build and all 44 browser suites passed.
+
+- 20 open Canadian testing jobs from the live feed, one real resume, all three modes. Honest and Aggressive resumes differ on 16 of 20 (14 of 20 before). Their letters differ on 20 of 20 (0 before). The extra keyword line appears on 0 of 20 (13 before). No tailored resume holds a word that is not in the original.
+- The Novara posting from the QA report was one of the 20. Both the resume and the letter differ there now.
+- Exported PDF: the written-out LinkedIn and GitHub addresses are working links.
+- Browser check: with an Applied record from another site's link, the employer form cannot be opened after the review is confirmed. A Saved record does not block it.
+- No employer form was opened or sent for this release.
+
 ## 0.6.73 · January 1, 2027 UTC
 
 807/807 Node tests, type check, build and all 44 browser suites passed.

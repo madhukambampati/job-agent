@@ -73,9 +73,9 @@ try {
   assert.equal(await lesson.getAttribute('href'),'https://techvisual-fresher-roadmaps.techvisual.pages.dev/learn/testing/web-accessibility-testing');
   assert.equal(await lesson.getAttribute('rel'),'noopener noreferrer');
   assert.equal(await report.getByRole('link',{name:/Playwright/}).count(),0);
-  await report.locator('summary').click();
+  await report.getByText('Why this match?',{exact:true}).click();
   assert.match(await report.innerText(),/No supporting text/);
-  await report.locator('summary').click();
+  await report.getByText('Why this match?',{exact:true}).click();
   assert.notEqual(await draft.inputValue(),resume);
   assert.match(await draft.inputValue(),/backend and mobile applications/);
   assert.doesNotMatch((await draft.inputValue())+(await letter.inputValue()),/ISTQB|10\+ years|WCAG|Rust/);

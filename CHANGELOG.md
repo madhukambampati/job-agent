@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.74
+
+Fixes from the second QA report.
+
+- **Honest and Aggressive are different now.** Honest moves matching rows and bullets up. Aggressive also puts the matching tools first in each skill row, leads the summary with what the job asks for, and uses up to five examples in the letter. If the resume still comes out the same, the page says so.
+- **Better cover letter opening.** It starts with the job, who you are and which of the posting's skills your examples show. General advice no longer fills the page when you have real examples.
+- **No extra keyword line** under a summary you wrote.
+- **Working profile links.** A bare "LinkedIn" or "GitHub" in the resume header becomes the address saved in your Profile. If none is saved, the page asks for it.
+- **Already applied is a stop, not a warning.** The employer form stays closed for that job, even when the earlier record came from another site's link.
+- **Why a skill is not counted.** Each one now has a short reason. What the employer sells is no longer read as a requirement.
+- **Older drafts** with a shortened name are marked in Tracker.
+
 ## 0.6.73
 
 - **French forms.** Your approved answers now fill French questions about name, email, work permit, sponsorship, salary and where you heard about the job. Lists in French and English work too.

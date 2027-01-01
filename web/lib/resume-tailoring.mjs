@@ -367,7 +367,7 @@ function keywords(text) {
 }
 
 function prioritizeWork(lines, refs, priority, description, title, excluded, roleOnly=false) {
-  const examples = [];
+  const examples = [], spare = [];
   const topics = keywords(title + ' ' + description);
   const titleTopics = keywords(title);
   const ai = /\b(?:agentic|ai|llms?|artificial intelligence|large language models?)\b/i;
@@ -453,7 +453,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
       lines[start+offset] = row.line;
       refs[start+offset] = row.refs;
       if (row.index > start+offset) moved.push(row);
-      if (row.usable && row.body.length <= 280 && !dependent(row)) examples.push(row);
+      if (row.body.length <= 280 && !dependent(row)) (row.usable ? examples : spare).push(row);
     }
   }
   // Highlight a recent relevant action over a dated keyword list. Recency
@@ -467,7 +467,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
     if (row.prior) row.priority = row.rank / (1 + row.rank/13);
     else if (direct && row.recent && row.recent===latest) row.priority+=4;
   }
-  return { moved, examples:examples.sort((a,b) => b.priority-a.priority || b.recent-a.recent || a.index-b.index) };
+  return { moved, spare:spare.filter(row=>row.inWork && !row.inProjects && /[.!?]$/.test(row.body)), examples:examples.sort((a,b) => b.priority-a.priority || b.recent-a.recent || a.index-b.index) };
 }
 
 // A short, single-action example can be recast in the summary without
@@ -516,6 +516,26 @@ function orderSkillRows(lines, refs, priority, excluded) {
       lines[start+offset]=row.line; refs[start+offset]=row.refs;
     });
     if (i===start) i++;
+  }
+  return moved;
+}
+
+// Aggressive also puts the tools this posting names first inside each labelled
+// skill row. Every item keeps its own text and stays in its own row.
+function leadSkillItems(lines, refs, priority, excluded) {
+  const moved = [];
+  let inSkills = false;
+  for (const [index,line] of lines.entries()) {
+    if (isHeading(line.trim())) { inSkills = skills.test(line.trim()); continue; }
+    const parts = inSkills && !excluded.has(index) && line.match(/^(\s*(?:[-–—*•●▪◦‣·]\s*)?\p{L}[\p{L}\d &/,+-]{1,40}:\s*)(\S.*?)(\s*)$/u);
+    if (!parts || /[;]|[.!?]$|\band\b/i.test(parts[2]) || !canUse(line) || qualified.test(line)) continue;
+    const items = parts[2].split(/\s*,\s*(?![^()]*\))/);
+    if (items.length<3 || items.some(item=>!item || item.length>60)) continue;
+    const rank = item => Math.max(0,...skillMentions(item).map(hit=>priority.get(hit.skill) ?? 0));
+    const ordered = items.map(item=>({item,rank:rank(item)})).sort((a,b)=>b.rank-a.rank);
+    if (ordered.every(({item},i)=>item===items[i])) continue;
+    lines[index] = parts[1] + ordered.map(({item})=>item).join(', ') + parts[3];
+    moved.push({refs:refs[index],term:skillMentions(ordered[0].item).find(hit=>priority.has(hit.skill))?.skill});
   }
   return moved;
 }
@@ -597,7 +617,9 @@ function summarize(lines, proofs, focus, record, signer, aggressive=false) {
   // bullet cannot safely be recast. A skill-list mention alone is not
   // evidence for a work claim. Link each term to the exact supporting role.
   const demonstrated=[];
-  if (!work) {
+  // A list of keywords under a summary the applicant wrote reads like a mistake.
+  const written = opening.length>220;
+  if (!work && !written) {
     for (const link of skillsToAdd) {
       const source=proofs.find(row=>!row.prior && row.matches.includes(link.term) && !qualified.test(row.body));
       if (source) demonstrated.push({...link,refs:source.refs});
@@ -609,15 +631,7 @@ function summarize(lines, proofs, focus, record, signer, aggressive=false) {
       ? label.toLowerCase() : label);
     additions.push('Selected work spans '+labels.slice(0,-1).join(', ')+' and '+labels.at(-1)+'.');
     links.push(...demonstrated);
-    // Aggressive also names the other skills this posting asks for.
-    const rest=aggressive ? skillsToAdd.filter(item=>!demonstrated.some(link=>link.term===item.term)) : [];
-    if (rest.length>1) {
-      additions.push('Relevant skills include ' + new Intl.ListFormat('en-CA').format(rest.map(item => item.label)) + '.');
-      links.push(...rest);
-    }
-  } else if (skillsToAdd.length > (existing >= 0 ? 1 : 0) && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
-    // One leftover keyword after a written summary reads like a mistake.
-    if (opening.length>220 && !aggressive) skillsToAdd.splice(3);
+  } else if (existing<0 && skillsToAdd.length && (work || lines.length > 3 || skillsToAdd.length >= 3)) {
     additions.push('Relevant skills include ' + new Intl.ListFormat('en-CA').format(skillsToAdd.map(item => item.label)) + '.');
     links.push(...skillsToAdd);
   }
@@ -763,8 +777,14 @@ export function tailorResume(source, description, title, company, record, select
   const reordered = [];
   const translated = new Set();
   let size = lines.join('\n').length;
+  // With several labelled rows, Honest moves whole rows and leaves the order
+  // inside them alone. Aggressive also reorders the items in each row.
+  const labelled = list => /^\s*(?:[-–—*•●▪◦‣·]\s*)?\p{L}[\p{L}\d &/,+-]{1,40}:\s*\S/u.test(lines[list.index]);
+  const keepRows = !aggressive && lists.filter(labelled).length>1;
+  const order = keepRows ? new Map() : priority;
   for (const list of lists) {
-    const ordered = skillLine(list,priority);
+    const rank = labelled(list) ? order : priority;
+    const ordered = skillLine(list,rank);
     if (ordered !== lines[list.index]) {
       lines[list.index] = ordered;
       reordered.push({...list,term:matchedSkills.find(term=>list.names.includes(term))});
@@ -774,7 +794,7 @@ export function tailorResume(source, description, title, company, record, select
       if (translated.has(term) || list.names.indexOf(term)!==list.names.lastIndexOf(term)) return label;
       return equivalentLabel(requested,term,label);
     });
-    const aligned = skillLine(list,priority,labels);
+    const aligned = skillLine(list,rank,labels);
     if (aligned===ordered || size+aligned.length-ordered.length>100000) continue;
     lines[list.index] = aligned;
     size += aligned.length-ordered.length;
@@ -792,10 +812,12 @@ export function tailorResume(source, description, title, company, record, select
   const rows = orderSkillRows(lines,refs,priority,excluded);
   if (rows.length) record('Moved the skill rows this posting asks for up.',rows);
   if (aggressive) {
+    const items = leadSkillItems(lines,refs,priority,excluded);
+    if (items.length) record('Put the skills this posting names first in ' + items.length + ' skill ' + (items.length===1 ? 'row.' : 'rows.'),items);
     const led = leadSummary(lines,refs,priority);
     if (led) record('Reordered your summary to lead with what this posting asks for.',[led]);
   }
-  const { moved, examples } = prioritizeWork(lines, refs, priority, description, title, excluded);
+  const { moved, examples, spare } = prioritizeWork(lines, refs, priority, description, title, excluded);
   if (moved.length) record('Moved ' + moved.length + ' relevant ' + (moved.length === 1 ? 'example' : 'examples') + ' up within the same role.',moved);
   alignWork(lines,examples,requested,record);
   alignPhrases(lines,refs,excluded,examples,requested,record);
@@ -817,5 +839,14 @@ export function tailorResume(source, description, title, company, record, select
   const stated = new Set(lists.filter(list=>list.prose).flatMap(list=>list.names));
   const profileSkills = !proofs.length ? focus.filter(item=>stated.has(item.term)).slice(0,4) : [];
   if (!profileSkills.length) summarize(lines,selection && !aggressive ? proofs.map(row=>({...row,prior:false})) : proofs,focus,record,signer,aggressive);
-  return { resumeText:lines.join('\n'), matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, profileSkills, candidates };
+  // The Aggressive letter brings more of the applicant's own matching examples.
+  // When the posting's own words match almost nothing, recent work in the same
+  // field still says more than a letter without any example.
+  const testing = matchesJob({title},{role:'qa'}) ? /\b(?:tests?|testing|tested|defects?|regression|automat\w+)\b/i : null;
+  if (aggressive && testing) for (const row of spare) {
+    if (distinct.length>=4) break;
+    if (testing.test(row.body) && !distinct.some(item=>item.body===row.body)) distinct.push({...row,rank:1});
+  }
+  const letterProofs = aggressive ? [...new Set([...proofs,...distinct.filter(row=>row.rank>0).sort((a,b)=>a.prior-b.prior)])].slice(0,5) : proofs;
+  return { resumeText:lines.join('\n'), letterProofs, matchedSkills, unverifiedSkills, focus, proofs, signer, header, profile, profileSkills, candidates };
 }

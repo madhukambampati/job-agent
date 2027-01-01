@@ -130,7 +130,7 @@ try {
   const legacyName='upload-acdc08567bc65432';
   const pack = {
     jobId:'synthetic-149',title:marker,company:'Synthetic company',sourceUrl:url,template:'modern',
-    resumeText:'Synthetic resume\n<script>Private</script>',letterText:'Synthetic letter',resumeVersion:legacyName+' · cafefeed',
+    resumeText:'Test A\nSynthetic resume\n<script>Private</script>',letterText:'Synthetic letter',resumeVersion:legacyName+' · cafefeed',
     profile:{name:'Test Applicant'},answers:[{question:'Preferred shift?',value:'Morning'}],
     baseId:'abc123',at:'2026-12-13T13:00:00.000Z',
   };
@@ -153,6 +153,8 @@ try {
   assert.equal(await dialog.getByLabel('Application link').inputValue(),url);
   await dialog.getByText('Reviewed application',{exact:true}).click();
   await dialog.getByText('Listing source · example.test').waitFor();
+  // This one may already have gone out, so Tracker does not ask for a new draft.
+  assert.equal(await dialog.getByText(/This older draft says/).count(),0);
   assert.equal(await dialog.getByRole('link',{name:/Reopen posting/}).count(),0);
   assert.match(await dialog.innerText(),/Imported resume/);
   assert.doesNotMatch(await dialog.innerText(),/upload-|cafefeed/);
@@ -288,6 +290,8 @@ try {
   await dialog.getByText('Application timeline').click();
   await dialog.getByText(/Lever · Verification code needed/).waitFor();
   await dialog.getByText('Reviewed application',{exact:true}).click();
+  // Its draft carries a shortened name, so Tracker says to prepare it again.
+  await dialog.getByText(/This older draft says Test A\. New drafts use your full name, Test Applicant\./).waitFor();
   const reopen=dialog.getByRole('link',{name:'Reopen posting on jobs.lever.co'});
   assert.equal(await reopen.getAttribute('href'),publicUrl+'/apply');
   assert.equal(await reopen.getAttribute('rel'),'noopener noreferrer');

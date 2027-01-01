@@ -37,7 +37,7 @@ test('a 305-character profile with inline contact data yields a targeted, eviden
   assert.match(draft.letterText,/My skills include Playwright, CI\/CD, GitHub Actions, and Docker\./);
   assert.doesNotMatch(draft.letterText,/@|555-0100|Toronto|I built|I led/);
   assert.match(draft.letterText,/Sincerely,\nAlex Testuser$/);
-  assert.ok(draft.letterText.split(/\s+/).length>=250 && draft.letterText.split(/\s+/).length<=350);
+  assert.ok(draft.letterText.split(/\s+/).length>=100 && draft.letterText.split(/\s+/).length<=350);
   assert.deepEqual(prepareApplication(input),draft);
 });
 

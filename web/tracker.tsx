@@ -15,6 +15,7 @@ import {
   withTrackerEvent, progressUpdate, canonicalJobUrl, outstandingReview, recordReportedOutcome,
   duplicateDrafts, mergeDraft,
 } from './lib/track-job.mjs';
+import { expandsInitial } from './lib/name-header.mjs';
 import { resumeLabel } from '../extension/resume-name.mjs';
 import { employerPath, listingPath } from './lib/employer-path.mjs';
 import { recoverReview } from './lib/partner-export.mjs';
@@ -44,6 +45,7 @@ const trackerFields = Object.keys(blank) as Field[];
 const essential:Field[] = ['title','company','status','date'];
 const recovery:Field[] = ['failureReason','nextAction'];
 const extra = trackerFields.filter(field => !essential.includes(field) && !recovery.includes(field) && field !== 'notes');
+const savedName = () => {const p=readLocal('profile',{}) as Record<string,string>;return p.name || [p.givenName,p.familyName].filter(Boolean).join(' ');};
 const readApplications = ():Application[] => readLocal('tracker',[]).map(item => ({...blank,...item,timeline:readTimeline(item.timeline)}));
 const maxFileSize = 8_000_000;
 const packFields:Field[] = ['title','company','url'];
@@ -164,9 +166,14 @@ function ReviewedApplication({item}:{item:Application}) {
   const recovery = recoverReview(registry,item);
   const posting = employerPath(trackedPosting(item))?.url;
   const source = safeHttps(pack.sourceUrl);
+  // Drafts made before the full-name fix keep the short name until replaced.
+  const fullName = pack.profile?.name ?? savedName();
+  const oldName = canReopen(item) && !confirmation && [pack.resumeText,pack.letterText.split('\n').slice(-1)[0]]
+    .map(text=>text.split('\n')[0].trim()).find(line=>expandsInitial(line,fullName));
   return <details className="tr-pack">
     <summary>Reviewed application</summary>
     <p>{pack.title} · {pack.company}<br/>{new Date(pack.at).toLocaleString()} · {resumeLabel(pack.resumeVersion)} · {pack.template}</p>
+    {oldName && <p className="notice">This older draft says {oldName}. New drafts use your full name, {fullName}. Open the job and prepare it again before you apply.</p>}
     {!posting && source && <p className="muted">Listing source · {new URL(source).hostname}</p>}
     <p>{confirmation ? <>{confirmationSource(item)} · {new Date(confirmation.at).toLocaleString()}{confirmation.reference && <> · Employer reference <bdi>{confirmation.reference}</bdi></>}</>
       : 'No confirmation saved.'}</p>

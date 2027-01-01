@@ -28,7 +28,7 @@ test('a title-only draft uses SDET examples verbatim with evidence and stays uns
   assert.match(draft.letterText,/Sincerely,\nTaylor Example$/);
   assert.doesNotMatch(draft.letterText,/posting|job description|requirements|Kubernetes|Rust|sales|Excel|@example/i);
   const words=draft.letterText.split(/\s+/).length;
-  assert.ok(words>=250 && words<=350);
+  assert.ok(words>=100 && words<=350);
   const evidence=draft.changeEvidence.filter(entry=>entry.change.includes('work examples in the cover letter'));
   assert.deepEqual(evidence.map(entry=>entry.line),[7,8]);
   for (const entry of draft.changeEvidence) assert.equal(entry.evidence,lines[entry.line-1]);

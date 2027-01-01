@@ -5,7 +5,7 @@ export type Tailoring = 'off'|'honest'|'aggressive';
 const modes:Record<Tailoring,string>={
   off:'Your resume stays exactly as it is.',
   honest:'Moves the skills and work this job asks for to the top.',
-  aggressive:'Also reorders your summary for this job and names more matching skills and work in it. Nothing is made up. If your resume has nothing more to add, it matches Honest.'
+  aggressive:'Also puts the matching tools first in every skill row and leads your summary with what this job asks for. The cover letter uses up to five of your examples. Nothing is made up.'
 };
 export function TailoringChoice({mode,change,disabled=false}:{mode:Tailoring,change:(mode:Tailoring)=>void,disabled?:boolean}) {
   return <fieldset className="tailoring-choice" disabled={disabled}>
@@ -14,6 +14,6 @@ export function TailoringChoice({mode,change,disabled=false}:{mode:Tailoring,cha
       <button key={key} type="button" aria-pressed={mode===key} onClick={()=>{if(mode!==key) change(key);}}>
         {key[0].toUpperCase()+key.slice(1)}
       </button>)}</div>
-    <small>{modes[mode]} The cover letter is written for this job in every mode.</small>
+    <small>{modes[mode]} {mode!=='aggressive' && 'The cover letter is written for this job, with up to three of your examples.'}</small>
   </fieldset>;
 }

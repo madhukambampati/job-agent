@@ -2,7 +2,15 @@
 
 ## Current phase
 
-January 1, 2027 UTC · 0.6.73. Employer form coverage.
+January 1, 2027 UTC · 0.6.74. Second QA report.
+
+- **Changed** tailoring modes, cover letter structure, header links, the stop for jobs already applied to, and reasons for skills not counted.
+- **Verified** on 20 open Canadian testing jobs from the live feed: the resumes differ on 16, the letters on all 20. No word was added to any resume.
+- **Limits** on 4 of 20 the resume order was already right for both modes, and the page says so. Public automatic submission still needs each portal's permission and the owner's decision. Saved data keeps its internal `careerkit` names, so nobody loses what they saved.
+
+## 0.6.73
+
+Employer form coverage.
 
 - **Changed** French questions, more wordings of approved facts, lists in two languages, and an optional address on employer forms.
 - **Verified** against the public question lists of 314 open Canadian Greenhouse postings, with made-up answers. Nothing was filled in or sent.

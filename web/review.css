@@ -32,6 +32,7 @@ dialog.apply-sheet::backdrop{background:#031b1ec7}
 .match-terms b{flex:1 1 100%;margin-bottom:2px}
 .match-terms span{display:inline-flex;gap:4px;align-items:center;padding:5px 9px;background:var(--base);color:var(--ink);border-radius:7px;line-height:1.35;font-size:.92rem}
 .match-terms p:first-child span{background:var(--positive);color:var(--success)}
+.match-notes{margin-top:10px}.match-notes ul{display:grid;gap:7px;margin:8px 0 0;padding-left:19px;line-height:1.45}
 .match-evidence{padding:9px 0;border-bottom:1px solid var(--line);font-size:.96rem}
 
 .document-review{font-size:.99rem;margin:0 0 20px}

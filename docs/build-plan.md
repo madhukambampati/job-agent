@@ -22,4 +22,4 @@ January 1, 2027 UTC · 0.6.72
 
 - No skill, number, employer or date in a tailored resume came from outside the resume. The only added words join sentences or write a skill in its other common form.
 - 20 of 20 PDFs had working contact links, all sections, two pages at most and no bullet split by a page break.
-- Honest and Aggressive differed on 6 of 20. On a set of nine testing and quality postings they differed on five. Where they match, the resume had nothing more to add. The brief asks for a difference on every job, which this does not meet.
+- Since 0.6.74, resumes differ on 16 of 20 testing jobs and letters on all 20. Before that, Honest and Aggressive differed on 6 of 20. On a set of nine testing and quality postings they differed on five. Where they match, the resume had nothing more to add. The brief asks for a difference on every job, which this does not meet.

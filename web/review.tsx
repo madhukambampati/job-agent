@@ -2,7 +2,7 @@ import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, FileText, Mail, Minus, Plus, Sparkles } from 'lucide-react';
 import { learningLinks } from './lib/learning.mjs';
 import { documentLayout } from './lib/document-layout.mjs';
-import { criterionLabel, matchStatus, type scoreResume } from './lib/scoring.mjs';
+import { criterionLabel, matchNote, matchStatus, type scoreResume } from './lib/scoring.mjs';
 import type { prepareApplication } from './lib/application.mjs';
 import { checkClaims } from './lib/fact-ledger.mjs';
 import './review.css';
@@ -39,6 +39,8 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
       {!!unsure.length && <p><b>Check yourself</b>{unsure.map(item=>
         <span key={item.skill}>{criterionLabel(item)}</span>)}</p>}
     </div>
+    {!!missing.length && <details className="match-notes"><summary>Why are these not counted?</summary>
+      <ul>{[...unsure,...absent].map(item=><li key={item.skill}><b>{criterionLabel(item)}</b> · {matchNote(item)}</li>)}</ul></details>}
     <details>
       <summary>Why this match?</summary>
       <p>Required criteria carry 4 points, other criteria 3 and preferred criteria 1. Each counts once. Only include qualifications you can support. This estimate cannot predict an employer’s ATS decision.</p>

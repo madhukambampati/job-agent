@@ -240,7 +240,7 @@ export function makeLetter(title, company, name, result, description = '',tone='
   const role = title ? 'the ' + title + ' position' : 'the open position';
   const position = role + (company ? ' at ' + company : '');
   const [field,topic,plan] = plans.find(([role]) => matchesJob({ title }, { role })) ?? general;
-  const proofs = [...result.proofs];
+  const proofs = [...(result.letterProofs ?? result.proofs)];
   let profile = result.profile;
   const focus = result.focus.slice(0,5);
   const duties=field==='qa' ? responsibilities(description) : '';
@@ -248,27 +248,39 @@ export function makeLetter(title, company, name, result, description = '',tone='
   const formal=tone==='formal', warm=tone==='warm';
   const greeting=formal ? 'Dear Hiring Committee,' : warm ? 'Hello hiring team,' : 'Dear hiring team,';
   const signoff = name ? (warm ? 'Warm regards,' : formal ? 'Yours sincerely,' : 'Sincerely,')+'\n'+name : '';
+  const listed = labels => new Intl.ListFormat('en').format(labels);
 
-  // Follow with a concrete achievement when the resume supports one. Keep
-  // numbers, qualifiers and evidence intact even on unusually long drafts.
+  // "Regression testing" is a phrase, "API testing" and "Robot Framework" are names.
+  const plainCase = skill => /^(?:\p{Lu}\p{Ll}+ \p{Ll}[\p{Ll} -]*|Microservices|Mentorship|Accessibility)$/u.test(skill) ? skill[0].toLowerCase()+skill.slice(1) : skill;
+
+  // Say which job this is and who is applying. Then name only the posting's
+  // terms that the examples in the next paragraph really show.
   function opening() {
-    // Say which job this is about first, then give the evidence.
-    const evidence = proofs.length ? ' '+asSentence(proofs[0],0) : '';
-    const intro = sentence((formal?'I am applying for ':'I’m applying for ')+position)+evidence;
-    if (result.roleOnly) return intro+' I’d like to learn more about '+(context?.question ?? topic)+'.';
-    return intro + (context
-      ? ' Your posting raised a question for me about ' + context.question + '.'
-      : ' Your posting left me curious about ' + topic + '.');
+    const shown = result.matchedSkills.filter(skill=>!/^(?:Test (?:cases|plans|automation)|Debugging|Problem solving|Communication)$/.test(skill) &&
+      hasTerm(description,skill) && proofs.some(proof=>hasTerm(proof.body,skill) &&
+        // A phrase counts only when the example says it, never through a synonym.
+        (plainCase(skill)===skill || proof.body.toLowerCase().includes(skill.toLowerCase().replace(/(?:s|ing)$/,''))))).slice(0,proofs.length>3 ? 5 : 3);
+    const asks = shown.length ? 'Your posting asks for ' + listed(shown.map(plainCase)) +
+      (proofs.length>1 ? ', and these examples show my experience with ' : ', and this example shows my experience with ') + (shown.length>1 ? 'them.' : 'it.') : '';
+    return [sentence((formal?'I am applying for ':'I’m applying for ')+position),personalIntroduction(profile?.body),asks].filter(Boolean).join(' ');
   }
-  function background() {
+  function evidence() {
     // An explicit skills statement supports naming tools, never an invented
     // project, outcome or duration for an individual tool.
     const tools=result.profileSkills?.filter(skill=>focus.includes(skill) && (!profile || !hasTerm(profile.body,skill.term)));
-    const skills=tools?.length ? 'My skills include '+new Intl.ListFormat('en').format(tools.map(item=>item.label))+'.' : '';
-    return [personalIntroduction(profile?.body),skills,...proofs.slice(1).map((proof,i)=>asSentence(proof,i+1))].filter(Boolean).join(' ');
+    const skills=tools?.length ? 'My skills include '+listed(tools.map(item=>item.label))+'.' : '';
+    const rows=proofs.map(asSentence);
+    // Four or five examples read better as two short paragraphs.
+    const first=rows.length>3 ? rows.slice(0,2) : rows, rest=rows.slice(first.length);
+    return [[skills,...first].filter(Boolean).join(' '),rest.join(' ')].filter(Boolean).join('\n\n');
+  }
+  function question() {
+    return result.roleOnly ? 'I’d like to learn more about ' + (context?.question ?? topic) + '.' : context
+      ? 'Your posting raised a question for me about ' + context.question + '.'
+      : 'Your posting left me curious about ' + topic + '.';
   }
   function invitation() {
-    const terms = new Intl.ListFormat('en').format(focus.slice(0,2).map(row=>row.label));
+    const terms = listed(focus.slice(0,2).map(row=>row.label));
     const team = company && company.length <= 48 ? ' at ' + company : ' on your team';
     const opener = formal ? 'I would welcome the opportunity to discuss how to put ' :
       warm ? 'I’d be glad to talk with you about how to put ' : 'I’d welcome a conversation about how to put ';
@@ -278,43 +290,40 @@ export function makeLetter(title, company, name, result, description = '',tone='
     const discussion = (formal?'I would welcome a conversation about ':warm?'I’d love to hear ':'I’d like to discuss ') + interest + '.';
     return [context && discussion,skills,closing].filter(Boolean).join(' ');
   }
-  const paragraphs = [greeting,opening(),context?.plan ?? plan,background(),'',invitation(),signoff];
-  const letter = () => paragraphs.filter(Boolean).join('\n\n');
+  let proposal = question() + ' ' + (context?.plan ?? plan), extra = '';
+  const paragraphs = () => [greeting,opening(),evidence(),proposal,extra,invitation(),signoff];
+  const letter = () => paragraphs().filter(Boolean).join('\n\n');
   const count = () => words(letter());
-  if (count()>350 && profile) { profile=undefined; paragraphs[3]=background(); }
-  while (count()>350 && focus.length) { focus.pop(); paragraphs[5]=invitation(); }
-  while (count()>350 && proofs.length>1) { proofs.pop(); paragraphs[3]=background(); }
-  // Omit a proposal before dropping even a long first work example.
-  if (count()>350) paragraphs[2]='';
+  // The applicant's own work matters most. Give up the proposed approach
+  // first, then the last example, and keep even a long first one.
+  if (count()>350) proposal=question();
+  while (count()>350 && proofs.length>2) proofs.pop();
+  if (count()>350) profile=undefined;
+  if (count()>350) proposal='';
+  while (count()>350 && proofs.length>1) proofs.pop();
+  while (count()>350 && focus.length) focus.pop();
   function finish() {
-    // Keep a short second proof beside the first one instead of leaving a
-    // four-word paragraph stranded between two parts of a proposed check.
-    if (proofs.length>1 && !profile && words(paragraphs[3])<=18) {
-      const lead=asSentence(proofs[0],0);
-      paragraphs[1]=paragraphs[1].replace(lead,()=>lead+' '+paragraphs[3]);
-      paragraphs[3]='';
-    }
-    const letterText=letter();
-    const body=paragraphs.slice(1,6).join(' ');
-    return {letterText,focus:focus.filter(link=>hasTerm(body,link.term)),proofs,profile};
+    const body=paragraphs().slice(1,6).join(' ');
+    return {letterText:letter(),focus:focus.filter(link=>hasTerm(body,link.term)),proofs,profile};
   }
-  // Shorten the proposed approach, leaving the person's actual examples intact.
   if (length==='brief') {
-    if (proofs.length || profile) paragraphs[2]='';
+    if (proofs.length || profile) proposal='';
     return finish();
   }
-  if (context && count()+words(context.followup)<=350) paragraphs[2]+=' '+context.followup;
+  // Two or more examples make the case. Never pad them with general advice.
+  if (proofs.length>1) return finish();
+  if (context && count()+words(context.followup)<=350) proposal+=' '+context.followup;
   const demonstrated=proofs.flatMap(proof=>result.matchedSkills.filter(skill=>hasTerm(proof.body,skill)));
   const terms=[...new Set([...demonstrated,...focus.map(item=>item.term)])];
   const method=context?.kind==='pipeline' ? pipelineMethod(terms) : perspective(terms);
-  if (method && count()+words(method)<=350) paragraphs[4]=method;
-  if (count()<250 && field==='qa') {
+  if (method && count()+words(method)<=350) extra=method;
+  if (count()<200 && field==='qa') {
     const release=releaseCheck(duties,proofs,terms);
-    if (release) paragraphs[4]=[paragraphs[4],release].filter(Boolean).join(' ');
+    if (release) extra=[extra,release].filter(Boolean).join(' ');
   }
   // Finish a single job-specific case instead of appending unrelated
   // examples to meet the standard length. Sparse drafts still have a plan.
-  if (count()<250) {
+  if (count()<200) {
     const sample=context ? [
       context.boundary,
       'For a release decision, I’d include the starting conditions, the first unexpected result and a comparison with the last working version. That would give the team a concrete way to judge who could be affected and whether a correction can safely wait.',
@@ -322,8 +331,8 @@ export function makeLetter(title, company, name, result, description = '',tone='
       'I’d bring the smallest version of that test to a discussion with the team and ask what it might miss under real working conditions.',
     ] : workSample(field);
     for (const [index,part] of sample.entries()) {
-      if (count()>=250) break;
-      paragraphs[4]+=(paragraphs[4] ? (index%2===1 ? ' ' : '\n\n') : '')+part;
+      if (count()>=200) break;
+      extra+=(extra ? (index%2===1 ? ' ' : '\n\n') : '')+part;
     }
   }
   return finish();
