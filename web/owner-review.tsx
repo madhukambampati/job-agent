@@ -6,6 +6,7 @@ import {documentBinding} from './lib/reviewed-send.mjs';
 import {readLocal,saveLocal} from './lib/local.mjs';
 import {getFeedFile} from './lib/public-feed';
 import {extractResume} from './lib/documents';
+import {ClaimCheck} from './review';
 import {prepareApplication,prepareRoleDraft,letterDate,exportApplicationDocx} from './lib/application.mjs';
 import {scoreResume} from './lib/scoring.mjs';
 import {savedAnswers} from './answer-bank';
@@ -117,13 +118,14 @@ export default function OwnerReview({job,send,close,again}) {
       {draft&&<>
         <details open><summary>Resume · {mode==='off'?'Original file':'Single-column DOCX'}</summary>
           <pre tabIndex={0}>{draft.resumeText}</pre></details>
+        {mode!=='off'&&<ClaimCheck resume={data.source} text={draft.resumeText} allow={[job.title,job.company,data.setup.person.givenName+' '+data.setup.person.familyName]}/>}
         {mode==='off'&&<small>Extracted text preview. The original file will be attached.</small>}
         {!!draft.changeEvidence.length&&<details><summary>Sources for these changes</summary>
           <ul>{draft.changeEvidence.map((entry,i)=><li key={i}>{entry.change} Line {entry.line} · {entry.evidence}</li>)}</ul></details>}
         <details><summary>Cover letter preview · {cover?'Included':'Optional'}</summary><pre tabIndex={0}>{text}</pre></details>
         <label className="check"><input disabled={busy} type="checkbox" checked={cover}
           onChange={event=>{setCover(event.target.checked);setApproved(false);}}/>Include cover letter</label>
-        {cover&&<><label>Cover letter<textarea rows={8} maxLength={12000} disabled={busy} value={text}
+        {cover&&<><ClaimCheck resume={data.source} text={text} allow={[job.title,job.company,letterDate(),...Object.values(data.setup.person) as string[]]}/><label>Cover letter<textarea rows={8} maxLength={12000} disabled={busy} value={text}
           onChange={event=>{setLetter(event.target.value);setApproved(false);}}/></label>
           <small>If the form cannot accept this letter, the application stops before submission.</small></>}
         <details><summary>Profile and approved answers</summary>

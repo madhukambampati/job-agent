@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Infinity as Always,Pause,Play,Power} from 'lucide-react';
 import {pastJobs,setupReady} from './lib/one-tap.mjs';
 import {companies,autoPause,autoPreview,autoRules,autoSkip,autoStart,autoStatus,autoStop} from './lib/one-tap-boards.mjs';
-import {dailyChoices,matchChoices,modeChoices,typeChoices} from '../cloud/match.mjs';
+import {companyChoices,companyDefault,dailyChoices,matchChoices,modeChoices,typeChoices} from '../cloud/match.mjs';
 import {employmentLabel} from './lib/employment.mjs';
 
 const split=value=>[...new Set(value.split(',').map(word=>word.trim()).filter(Boolean))];
@@ -13,7 +13,7 @@ const money=value=>new Intl.NumberFormat('en-CA',{maximumFractionDigits:0}).form
 const pay=salary=>salary?salary.currency+' '+money(salary.min)+(salary.max>salary.min?'–'+money(salary.max):'')+' a '+salary.interval:'';
 const plural=(count,one,many=one+'s')=>count+' '+(count===1?one:many);
 // Why a check left jobs out. Zero counts are not shown.
-const left=run=>[[run.repeats,'already applied'],[run.held,'at a company you are talking to'],[run.low,'below your lowest match'],[run.pay,'below your lowest pay'],
+const left=run=>[[run.repeats,'already applied'],[run.held,'at a company you are talking to'],[run.company,'at a company you applied to recently'],[run.low,'below your lowest match'],[run.pay,'below your lowest pay'],
   [run.mode,'another work mode'],[run.type,'another type of job'],[run.place,'other places'],[run.old,'older than 120 days']].filter(([count])=>count>0).map(([count,text])=>count+' '+text).join(', ');
 function summary(rules) {
   return [rules.titles?.length?rules.titles.join(', '):'QA and test jobs',rules.places?.length?rules.places.join(', '):'Canada',...(rules.modes??[]).map(mode=>modeNames[mode]),
@@ -25,10 +25,11 @@ export function AutoApply({turn,changed}) {
   const [places,setPlaces]=useState(rules.places.join(', ')); const [skip,setSkip]=useState(rules.skip.join(', ')); const [perDay,setPerDay]=useState(rules.perDay); const [ask,setAsk]=useState(rules.ask);
   const [titles,setTitles]=useState(rules.titles.join(', ')); const [modes,setModes]=useState<string[]>(rules.modes); const [types,setTypes]=useState<string[]>(rules.types);
   const [minPay,setMinPay]=useState(rules.minPay?String(rules.minPay):''); const [minMatch,setMinMatch]=useState(rules.minMatch);
+  const [companyDays,setCompanyDays]=useState(rules.companyDays);
   const [found,setFound]=useState<any>(null); const [all,setAll]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
   const load=()=>autoStatus().then(setStatus,reason=>setMessage(reason.message));
   useEffect(()=>{void load();},[turn]);
-  const now=()=>({places:split(places),skip:split(skip),perDay,ask,titles:split(titles),modes,types,minPay:Number(minPay.replace(/[\s,$]/g,''))||0,minMatch});
+  const now=()=>({places:split(places),skip:split(skip),perDay,ask,titles:split(titles),modes,types,minPay:Number(minPay.replace(/[\s,$]/g,''))||0,minMatch,companyDays});
   const pick=(list,set)=>value=>{set(list.includes(value)?list.filter(item=>item!==value):[...list,value]);setFound(null);};
   const act=async work=>{setBusy(true);setMessage('');try{await work();}catch(reason){setMessage(reason.message);}finally{setBusy(false);}};
   const edit=set=>event=>{set(event.target.value);setFound(null);};
@@ -50,6 +51,7 @@ export function AutoApply({turn,changed}) {
     {status.ask&&<small>Turning it off also deletes forms that still wait for your approval.</small>}
     {status.week?.started>0&&<p><b>Last 7 days:</b> {plural(status.week.started,'application')} started, {status.week.confirmed} confirmed by the employer, {status.week.waiting} waiting{status.week.unconfirmed?', '+status.week.unconfirmed+' not confirmed':''}.</p>}
     {!!status.held?.length&&<p>Left out while you are talking to them: {status.held.join(', ')}.</p>}
+    {!!status.waiting?.length&&<p>You applied here in the last {status.companyDays??30} days, so these wait: {status.waiting.join(', ')}.</p>}
     {!!status.next.length&&<details className="ot-details"><summary>Next jobs ({status.next.length})</summary>{rows(status.next)}</details>}
     {repeats(status.repeats)}
     {!!status.runs?.length&&<details className="ot-details"><summary>Recent checks</summary>{status.runs.map(run=><article key={run.at}><strong>{when(run.at)}</strong><span>{plural(run.found,'match','matches')}, {plural(run.queued,'application')} started{left(run)?'. Left out: '+left(run):''}.</span></article>)}</details>}
@@ -68,15 +70,18 @@ export function AutoApply({turn,changed}) {
     <label>Lowest match with your resume<select value={minMatch} onChange={event=>{setMinMatch(Number(event.target.value));setFound(null);}}>{matchChoices.map(value=><option key={value} value={value}>{value?value+'%':'Any'}</option>)}</select></label>
     <small>Many employers do not state the pay, the work mode or the type. Those jobs stay in, so check them before you approve. A job without enough detail for a match is left out when you choose a lowest match.</small>
     <label>Skip job titles with these words<input value={skip} maxLength={1500} onChange={edit(setSkip)}/></label>
-    <label>Most applications in a day<select value={perDay} onChange={event=>{setPerDay(Number(event.target.value));setFound(null);}}>{dailyChoices.map(value=><option key={value}>{value}</option>)}</select></label></details>
+    <label>Most applications in a day<select value={perDay} onChange={event=>{setPerDay(Number(event.target.value));setFound(null);}}>{dailyChoices.map(value=><option key={value}>{value}</option>)}</select></label>
+    <small>The free browser service runs about 10 minutes a day, which is usually less than 10 forms. The rest wait for the next day.</small>
+    <label>Apply to the same company again after<select value={companyDays} onChange={event=>{setCompanyDays(Number(event.target.value));setFound(null);}}>{companyChoices.map(value=><option key={value} value={value}>{value} days</option>)}</select></label></details>
     {!found&&<button className="primary" disabled={busy||!setupReady()} onClick={()=>void act(async()=>{setAll(false);setFound(await autoPreview(now()));})}>{busy?'Checking '+companies().length+' companies…':'Set up Auto-apply'}</button>}
     {found&&<><h3>{found.jobs.length} {found.jobs.length===1?'job matches':'jobs match'} now</h3>{rows(all?found.jobs:found.jobs.slice(0,3))}{!all&&found.jobs.length>3&&<button onClick={()=>setAll(true)}>Show all {found.jobs.length} jobs</button>}{repeats(found.repeats)}
       {found.low>0&&<p>{plural(found.low,'job')} left out below {minMatch}% match.</p>}
       {!!found.held?.length&&<p>Left out because you have an interview or offer there: {found.held.join(', ')}.</p>}
+      {!!found.waiting?.length&&<p>You applied here recently, so these wait: {found.waiting.join(', ')}. You can change the number of days in Options.</p>}
       {!pastJobs().length&&<p role="alert">Your list of earlier applications is empty. If you applied with another tool, import that list first under <a href="#applied">Applications</a>. Auto-apply skips those jobs.</p>}
       {!!found.failed.length&&<p>These company lists did not open: {found.failed.join(', ')}.</p>}
-      <p>{ask?<><b>Start auto-apply</b> fills the forms for these jobs and for new matches, up to {perDay} a day and 2 a week for each company. The employer’s form receives your resume while it is filled. Nothing is submitted until you approve it.</>
-        :<><b>Start auto-apply</b> submits real applications for these jobs and for new matches, up to {perDay} a day and 2 a week for each company. It does not ask you before each one, and a sent application cannot be taken back.</>} It uses your original resume. Your resume and answers stay in your private Cloudflare service until you turn this off.</p>
+      <p>{ask?<><b>Start auto-apply</b> fills the forms for these jobs and for new matches, up to {perDay} a day and one in {companyDays} days for each company. The employer’s form receives your resume while it is filled. Nothing is submitted until you approve it.</>
+        :<><b>Start auto-apply</b> submits real applications for these jobs and for new matches, up to {perDay} a day and one in {companyDays} days for each company. It does not ask you before each one, and a sent application cannot be taken back.</>} It uses your original resume. Your resume and answers stay in your private Cloudflare service until you turn this off.</p>
       <div className="actions"><button className="primary" disabled={busy} onClick={()=>void act(async()=>{setStatus(await autoStart(now()));setFound(null);changed();})}><Always size={15}/> Start auto-apply</button><button disabled={busy} onClick={()=>setFound(null)}>Not now</button></div></>}
     {message&&<p role="alert">{message}</p>}</section>;
 }

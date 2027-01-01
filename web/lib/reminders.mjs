@@ -1,5 +1,6 @@
 import {localDateKey} from './calendar.mjs';
 import {guard} from './records.mjs';
+import {suggestedFollowUp} from './follow-up.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 
 // Only counts reach the operating system. Never include names, employer
@@ -9,7 +10,7 @@ export function reminderCounts(rows,settings,now=new Date()) {
   const result={interviews:0,followups:0,verification:0,reviews:0,confirmed:0,failed:0,unverified:0,limit:0};
   for(const row of rows) {
     if(row.interview===date && row.status==='Interview scheduled') result.interviews++;
-    if(row.followup===date && !['Rejected','Closed','Withdrawn'].includes(row.status)) result.followups++;
+    if((row.followup||suggestedFollowUp(row))===date && !['Rejected','Closed','Withdrawn'].includes(row.status)) result.followups++;
     if(row.status==='Human verification required') result.verification++;
     if(row.status==='Ready for review') result.reviews++;
     if(row.status==='Applied' && row.date===date && row.pack?.confirmation) result.confirmed++;

@@ -2,8 +2,9 @@ import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, FileText, Mail, Minus, Plus, Sparkles } from 'lucide-react';
 import { learningLinks } from './lib/learning.mjs';
 import { documentLayout } from './lib/document-layout.mjs';
-import { criterionLabel, type scoreResume } from './lib/scoring.mjs';
+import { criterionLabel, matchStatus, type scoreResume } from './lib/scoring.mjs';
 import type { prepareApplication } from './lib/application.mjs';
+import { checkClaims } from './lib/fact-ledger.mjs';
 import './review.css';
 
 type Report = ReturnType<typeof scoreResume>;
@@ -13,6 +14,7 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
   if (!report) return <p className="notice" role="status">Resume edited. Recalculate the match to update the score and evidence.</p>;
   const shared = report.breakdown.filter(item => item.evidence);
   const missing = report.breakdown.filter(item => !item.evidence);
+  const absent = missing.filter(item => matchStatus(item) === 'missing'), unsure = missing.filter(item => matchStatus(item) === 'unverified');
   const learn=learningLinks(missing);
   const required = missing.filter(item => item.mandatory);
   return <section className="match-panel" aria-label="Match report">
@@ -32,8 +34,10 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
     <div className="match-terms">
       <p><b>Shared terms</b>{shared.length ? shared.map(item=>
         <span key={item.skill}><Check size={15} aria-hidden="true"/>{criterionLabel(item)}</span>) : 'None detected'}</p>
-      <p><b>Missing from your resume or unverified</b>{missing.length ? missing.map(item=>
+      <p><b>Not found in your resume</b>{absent.length ? absent.map(item=>
         <span key={item.skill}>{criterionLabel(item)}</span>) : 'None detected'}</p>
+      {!!unsure.length && <p><b>Check yourself</b>{unsure.map(item=>
+        <span key={item.skill}>{criterionLabel(item)}</span>)}</p>}
     </div>
     <details>
       <summary>Why this match?</summary>
@@ -42,7 +46,7 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
         const {skill,source,evidence,related,weight,mention}=item;
         return <div className="match-evidence" key={skill}>
           <b>{criterionLabel(item)} · {evidence ? weight : 0}/{weight} · {weight===4?'Required':weight===1?'Preferred':'Relevant'}</b>
-          <p><b>Job</b> · {source}</p><p><b>Resume</b> · {evidence || (mention ? 'Mentioned, verify the requirement · '+mention : 'No supporting text found for this requirement')}</p>
+          <p><b>Job</b> · {source}</p><p><b>Resume</b> · {evidence || (mention ? 'Mentioned, verify the requirement · '+mention : matchStatus(item)==='missing' ? 'No supporting text found' : 'No supporting text found. Check it yourself')}</p>
           {!!related.length && <p>Related terms only · {related.join(', ')}</p>}
         </div>;})}
     </details>
@@ -117,8 +121,21 @@ type ReviewProps = {
   original:string, name:string, draft:Draft, edited:boolean, template:Template,
   onTemplate:(value:Template)=>void, focus?:'resume'|'letter', reconfirm?:()=>void,
   onUseResume?:(text:string)=>void, generatedResume:string, onReviewDetails?:()=>void,
+  allow?:string[],
 };
-export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm,onUseResume,generatedResume,onReviewDetails}:ReviewProps) {
+
+// Flags wording that neither the resume nor the applicant's own job details state.
+export function ClaimCheck({resume,text,allow}:{resume:string,text:string,allow:string[]}) {
+  const shown=useDeferredValue(text), key=allow.join('\n');
+  const {unsupported}=useMemo(()=>checkClaims({resume,text:shown,allow}),[resume,shown,key]);
+  if(!unsupported.length) return <p className="claim-check" role="status"><Check size={16} aria-hidden="true"/> Every name, number, skill and credential here was found in your resume or job details.</p>;
+  return <div className="claim-check notice" role="status"><strong>Not found in your resume</strong>
+    <ul>{unsupported.slice(0,8).map(item=><li key={item.kind+item.value}><b>{item.value}</b> · {item.quote}</li>)}</ul>
+    {unsupported.length>8 && <p>And {unsupported.length-8} more.</p>}
+    <p>Keep only what is true. Remove anything you cannot support.</p></div>;
+}
+
+export function DocumentReview({original,name,draft,edited,template,onTemplate,focus,reconfirm,onUseResume,generatedResume,onReviewDetails,allow=[]}:ReviewProps) {
   const [zoom,setZoom]=useState(100);
   const paper=useRef<HTMLDivElement>(null);
   const [kind,setKind] = useState<'resume'|'letter'>('resume');
@@ -210,6 +227,7 @@ export function DocumentReview({original,name,draft,edited,template,onTemplate,f
         <h3><Sparkles size={19} aria-hidden="true"/> {reference ? edited?'Draft evidence':'Why this changed':'Review your draft'}</h3>
         <p className="muted"><b>Source resume</b> · {name || 'Pasted text'}</p>
         {edited && <p>These sources explain the generated draft. Check your edits against the original.</p>}
+        <ClaimCheck resume={original} text={current} allow={allow}/>
         {reference && <>
           <b>Original</b>
           <blockquote>{reference.evidence}</blockquote>

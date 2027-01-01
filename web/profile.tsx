@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { BriefcaseBusiness, Check, ChevronDown, ContactRound, Download, FileText, ListChecks, LockKeyhole, Plus, Save, Search, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import type { Version } from './apply';
+import ResumeFacts from './resume-facts';
 import ResumeStart, { preferredResume } from './resume-start';
 import { savedResumeLabel } from '../extension/resume-name.mjs';
 import { maxResumeBytes, oneTapKey, watchDevice, pair, profileSetup, pruneProfileSetup, readResume, readSetup, requestFor,
@@ -376,6 +377,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
           {staged ? <p role="status">File ready. {missingContact ? <a href="#contact">Add contact details</a> : <a href="#direct">Review permission</a>} and save once below.</p>
             : base && !base.id && <p className="muted">Choose Save as default to keep this resume. Saving your profile alone won’t store it.</p>}
         </section>
+        {!!base?.text && <ResumeFacts text={base.text}/>}
         {!!current.resumes.length && <details className="panel pf-versions">
           <summary>Saved resumes · {current.resumes.length}</summary>
           {current.resumes.map(item=><details key={item.id}><summary>{savedResumeLabel(item,current.resumes)}{item.id===preferredResume(current.resumes)?.id && ' · Default'}</summary>

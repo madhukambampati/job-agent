@@ -114,3 +114,9 @@ label.rs-drop:hover,label.rs-drop.rs-over,.resume-start.rs-over{border-color:var
 .rs-suggestions button{min-height:40px;padding:7px 12px;white-space:normal;overflow-wrap:anywhere}
 .rs-suggestions [aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
 .resume-start .rs-shared{margin:10px 0 0;color:var(--muted);font-size:.95rem}
+
+.resume-facts ul{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 1rem;padding:0;list-style:none}
+.resume-facts li{max-width:100%;padding:.3rem .6rem;border:1px solid var(--line,#d9dfe4);border-radius:8px;overflow-wrap:anywhere;font-size:.92rem}
+.resume-facts li small{opacity:.7}
+.resume-facts h3{margin:.6rem 0 0;font-size:1rem}
+.likely-answer{margin:1rem 0}

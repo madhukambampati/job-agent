@@ -153,6 +153,8 @@ export function skillMentions(text) {
     }
     const skill = skillNames.get(hit[0].toLowerCase());
     if (skill==='Customer service' && serviceContext(text,hit.index,hit.index+hit[0].length)) continue;
+    // "Excel in problem-solving" is a verb.
+    if (skill === 'Excel' && (/^ (?:in|at|as)\b(?! (?:spreadsheets?|finance|accounting))/i.test(text.slice(hit.index+hit[0].length)) && /(?:\b(?:you|to|who|and|will|can|,)|,)\s*$/i.test(text.slice(0,hit.index)))) continue;
     if (skill === 'Go' && hit[0].length === 2 && !isLanguage(text,hit.index)) continue;
     // E2E is common as a standalone skill, but "E2E encryption" and
     // "end-to-end delivery" do not demonstrate testing experience.

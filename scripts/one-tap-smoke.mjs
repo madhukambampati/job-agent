@@ -464,6 +464,11 @@ try {
   await auto.scrollIntoViewIfNeeded();await shot('auto-options');
   await auto.getByText('Options',{exact:true}).click();assert.equal(data.has('auto'),false);
   await auto.getByRole('button',{name:'Set up Auto-apply'}).click();
+  // One application for each company in 30 days. The rest of this test starts after that time.
+  await auto.getByText(/You applied here recently, so these wait: Fixture ?Co/).waitFor();await auto.getByRole('heading',{name:'0 jobs match now'}).waitFor();await auto.getByRole('button',{name:'Not now'}).click();
+  const lastMonth=Date.now()-31*86_400_000;
+  for(const [key,value] of data){if(key.startsWith('job:'))data.set(key,{...value,at:lastMonth});if(key==='past')data.set(key,value.map(entry=>({...entry,date:entry.date&&new Date(lastMonth).toISOString().slice(0,10)})));}
+  await auto.getByRole('button',{name:'Set up Auto-apply'}).click();
   await auto.getByRole('heading',{name:'2 jobs match now'}).waitFor();assert.equal(data.has('auto'),false);await auto.scrollIntoViewIfNeeded();await shot('auto-preview');
   await auto.locator('article').filter({hasText:'QA Analyst'}).getByRole('button',{name:'Skip this job'}).click();
   await auto.getByRole('heading',{name:'1 job matches now'}).waitFor();

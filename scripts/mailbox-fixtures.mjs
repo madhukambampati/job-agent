@@ -1,0 +1,130 @@
+// A made-up mailbox. The wording follows common employer and recruiter mail.
+// "unclear" means a person has to read it. Nothing here came from a real inbox.
+export const mailbox=[
+  ['receipt','Thank you for applying to Maple Labs','Hi Alex,\n\nThank you for your interest in Maple Labs! We have received your application for the QA Engineer role. Our team will review it, and if there is a match we will reach out about next steps.'],
+  ['receipt','Your application to Cedar Bank','Hello Alex, your application for SDET has been received. Due to the volume of applications only selected candidates will be contacted for an interview.'],
+  ['receipt','Application received: Test Automation Engineer','Hi Alex,\nThanks for applying! This email confirms that your application was submitted. You do not need to do anything else.'],
+  ['receipt','Birch Software | Application Confirmation','Dear Alex Example, we appreciate the time you took to apply. Your application for the position of Software Tester has been successfully submitted.'],
+  ['receipt','We got it!','Thanks for applying to Aspen. We\'ve received your application and will be in touch if your experience matches what we need.'],
+  ['interview','Interview availability','Hi Alex, the team enjoyed your resume. Could you send me a few times next week for a 30 minute video interview?'],
+  ['interview','Next steps with Maple Labs','Hello Alex, we would like to invite you to an interview with our QA lead. Please pick a time from the calendar below.'],
+  ['interview','Invitation: Technical Interview @ Tue Jan 12','You have been invited to a technical interview with Cedar Bank on Tuesday at 2pm.'],
+  ['interview','Cedar Bank phone screen','Hi Alex, are you free on Thursday for a 20 minute phone screen about the SDET role?'],
+  ['interview','Following up on your application','Alex, your background looks like a strong fit. I\'d love to set up a call with the hiring manager this week. When are you available?'],
+  ['interview','Your final round','Congratulations on reaching the last stage. We would like to schedule your onsite interview for next Monday.'],
+  ['assessment','Birch Software coding challenge','Hi Alex, please complete the HackerRank coding challenge within 5 days. It takes about 90 minutes.'],
+  ['assessment','Your next step: online assessment','Thanks for applying to Aspen. As a next step, please complete this online assessment by Friday.'],
+  ['assessment','Take-home exercise','Hello Alex, attached are the instructions for the take-home assignment. Please return it within a week.'],
+  ['assessment','Action required: Codility test','You have been invited by Cedar Bank to take a technical assessment. The test link expires in 7 days.'],
+  ['rejection','Update on your application','Hi Alex, thank you for your interest in Maple Labs. After careful consideration, we have decided not to move forward with your application at this time.'],
+  ['rejection','Your application to Cedar Bank','Dear Alex, we regret to inform you that the position has been filled. We wish you success in your search.'],
+  ['rejection','QA Engineer at Birch Software','Thank you for the time you spent interviewing with us. Unfortunately, we have chosen to pursue other candidates whose experience more closely matches our needs.'],
+  ['rejection','Aspen application status','Unfortunately, we will not be proceeding with your application for the SDET role.'],
+  ['rejection','Thank you from Maple Labs','We appreciate your interest. While your background is impressive, we won\'t be moving forward with your candidacy.'],
+  ['rejection','Regarding your recent interview','It was great to meet you. The team has decided to go with another candidate for this role.'],
+  ['recruiter_reply','Opportunity at Spruce Consulting','Hi Alex, I\'m a recruiter at Spruce and came across your profile. Are you open to a new contract role in Toronto?'],
+  ['recruiter_reply','SDET role, Toronto hybrid','Hello Alex, I work in talent acquisition at Willow Group. I would like to discuss a position that fits your background.'],
+  ['recruiter_reply','Your resume on file','Hi, this is Sam from Willow Group recruiting. Is your salary expectation still the same and when could you start?'],
+  ['offer','Your offer from Maple Labs','Hi Alex, we are delighted to offer you the position of QA Engineer. The offer letter is attached.'],
+  ['offer','Offer of employment','Dear Alex, please find your offer of employment from Cedar Bank. Kindly sign and return it by Friday.'],
+  ['unclear','Re: QA Engineer','Hi Alex, thanks for the note. I will check with the team and get back to you.'],
+  ['unclear','12 new QA jobs in Toronto','Your job alert has new matches. Interview tips inside this newsletter.'],
+  ['unclear','Finish your application to Birch Software','You started an application but did not submit it. Your application is incomplete. Continue where you left off.'],
+  ['unclear','Your statement is ready','Your monthly account statement is now available online.'],
+  ['unclear','Company news from Aspen','We are hiring across Canada this year. Read about our culture and our offices.'],
+  ['unclear','Your security code','Your verification code is 482913. It expires in 10 minutes.'],
+  ['unclear','Limited-time offer on interview coaching','Save 30% this week on mock interviews.'],
+  ['unclear','Question about your form','Hi Alex, the phone number on your form seems to be missing a digit. Could you send it again?'],
+].map(([kind,subject,body],index)=>({id:'m'+(index+1),kind,subject,body,sender:kind==='unclear'&&index%2?'Updates <news@example.test>':'Sam Lee <sam@example.test>'}));
+
+export const kindOfCategory={Applied:'receipt',Interview:'interview',Assessment:'assessment',Rejection:'rejection',Recruiter:'recruiter_reply',Offer:'offer'};
+// Precision: of the messages given a label, how many deserve it. Recall: of the
+// messages that deserve a label, how many got it.
+export function measure(classify,messages=mailbox) {
+  const rows=messages.map(mail=>({...mail,found:classify(mail)})),labelled=rows.filter(row=>row.found!=='unclear'),real=rows.filter(row=>row.kind!=='unclear');
+  return {precision:labelled.filter(row=>row.found===row.kind).length/labelled.length,recall:real.filter(row=>row.found===row.kind).length/real.length,wrong:rows.filter(row=>row.found!==row.kind).map(row=>[row.id,row.kind,row.found,row.subject])};
+}
+
+// A second set. It showed 63% precision for the first rules, which were then rewritten.
+export const held=[
+  ['receipt','Thanks for your interest in Poplar Health','Hi Alex, your application to Poplar Health is in! Our recruiting team reviews every submission within two weeks.'],
+  ['receipt','Application submitted','Hello, thank you for submitting your application for Quality Analyst at Juniper. We will contact you if there is a fit.'],
+  ['interview','Chat about the QA Lead role?','Hi Alex, I lead quality at Juniper. Would you have half an hour on Wednesday to talk about the role with me?'],
+  ['interview','Your interview is confirmed','Your interview with Poplar Health is confirmed for January 14 at 10:00. Join with the video link in the calendar invite.'],
+  ['interview','Round two','Alex, great job in round one. We\'d like to bring you in for a second interview with the product team.'],
+  ['assessment','Skills test for Quality Analyst','Before we go further, please take this short skills test. You have three days to complete it.'],
+  ['assessment','Juniper technical challenge','Here is your technical assessment. Submit your solution through the portal by Sunday night.'],
+  ['rejection','Your candidacy at Poplar Health','After reviewing your profile, we have decided to proceed with candidates who more closely match the role.'],
+  ['rejection','Juniper: role closed','Thank you for applying. We have filled this position and are no longer considering applicants.'],
+  ['rejection','Application outcome','Unfortunately your application was not successful on this occasion.'],
+  ['recruiter_reply','Contract SDET, six months','Hi Alex, I recruit for a bank in Toronto. Your profile looks like a match for a contract role. Is that something you would consider?'],
+  ['offer','Welcome to Juniper!','We are excited to offer you the role of Quality Analyst, starting February 1.'],
+  ['unclear','Re: Quality Analyst','Thanks Alex, got it. Speak soon.'],
+  ['unclear','Complete your profile to get noticed','Recruiters look at complete profiles first. Add your skills today.'],
+  ['unclear','Webinar: how to pass a technical interview','Join our free webinar on Thursday.'],
+  ['unclear','Payment received','We received your payment. Thank you.'],
+].map(([kind,subject,body],index)=>({id:'h'+(index+1),kind,subject,body,sender:'Sam Lee <sam@example.test>'}));
+
+// A third set. It showed 85% precision for the rewritten rules, which were then corrected.
+export const third=[
+  ['receipt','Hemlock Systems: we have your application','Hi Alex, thank you for applying to the Automation Engineer opening at Hemlock Systems. A member of our team will look at your profile soon.'],
+  ['receipt','Your application was sent to Larch','Your application for Senior Tester was submitted on January 3.'],
+  ['receipt','Thanks, Alex!','We received your application for QA Specialist. If you are chosen for an interview, we will email you.'],
+  ['receipt','Confirmation','This is an automatic message to confirm that we have your resume for the SDET position.'],
+  ['interview','Larch: schedule time with Priya','Please use this link to schedule your phone interview with Priya.'],
+  ['interview','Interview request from Hemlock','We were impressed by your experience and would like to interview you for the Automation Engineer role.'],
+  ['interview','Quick call?','Hi Alex, do you have 15 minutes tomorrow for a quick call about your application?'],
+  ['interview','Meeting with the hiring team','You are invited to a video interview on January 20 at 3pm. Reply to confirm.'],
+  ['interview','Re: SDET','Sounds good. Could we move your interview to Friday at 11?'],
+  ['assessment','Next step at Larch','Please finish the attached technical exercise by Tuesday and send us your repository.'],
+  ['assessment','Invitation to CodeSignal','Hemlock Systems invites you to take a coding assessment. You will have 70 minutes.'],
+  ['assessment','Online test','As part of our process we ask all applicants to complete an online test.'],
+  ['rejection','Your application with Larch','Thank you for applying. Unfortunately, we are not able to move forward with your application.'],
+  ['rejection','Automation Engineer','We have decided to continue with other applicants. We will keep your resume on file.'],
+  ['rejection','News about your application','After much thought, we will not be progressing your application further.'],
+  ['rejection','Hemlock Systems','This role has now been filled. Thank you for the interest you showed in our company.'],
+  ['recruiter_reply','Great fit for you','My name is Dana and I am a technical recruiter at Alder Staffing. Are you looking for new roles?'],
+  ['recruiter_reply','QA Lead opportunity','I found your profile and thought you might be interested in a QA Lead opportunity with my client.'],
+  ['offer','Congratulations from Hemlock','We are happy to offer you the Automation Engineer position. Your contract is attached.'],
+  ['unclear','Re: SDET','Could you send me your portfolio link?'],
+  ['unclear','Privacy policy update','We have updated how we handle candidate data.'],
+  ['unclear','People are viewing your profile','Three recruiters viewed your profile this week. Upgrade to see who.'],
+  ['unclear','Interview tips for testers','Read five ways to answer common interview questions.'],
+  ['unclear','Out of office','I am away until Monday and will reply when I am back.'],
+  ['unclear','Your order has shipped','Your package arrives on Thursday.'],
+].map(([kind,subject,body],index)=>({id:'f'+(index+1),kind,subject,body,sender:'Sam Lee <sam@example.test>'}));
+
+// Written after the last rule change and measured once. The rules were not
+// changed for it, so its score is the one to quote.
+export const fresh=[
+  ['receipt','Fir Analytics received your application','Dear Alex, this is to let you know that your application for Test Lead was received. We review applications in the order they arrive.'],
+  ['receipt','Your application: Test Lead','Thank you for your application to Fir Analytics. Our recruiters will contact you if your skills match.'],
+  ['receipt','Application confirmation from Sequoia Retail','We appreciate your interest. Your application has been submitted and is now with our hiring team.'],
+  ['receipt','You applied to Sequoia Retail','Thanks for applying. You can check the status in your candidate account at any time.'],
+  ['interview','Fir Analytics interview details','Your interview has been scheduled for Monday at 9:30 with two members of the quality team.'],
+  ['interview','Time to talk','Hello Alex, when are you free for a short call to go over the Test Lead role?'],
+  ['interview','Sequoia Retail: on-site visit','We would love to meet you in person. Please book your onsite interview using the link.'],
+  ['interview','Final interview with our CTO','Hi Alex, the last step is a 45-minute conversation with our CTO. Which day suits you?'],
+  ['interview','Phone interview invitation','We would like to arrange a phone interview with you next week.'],
+  ['assessment','Test Lead: practical exercise','We have prepared a coding exercise for you. Please send it back within four days.'],
+  ['assessment','Sequoia Retail assessment invitation','Please complete the assessment before January 22.'],
+  ['assessment','HackerRank invitation','Fir Analytics has invited you to a programming test. Good luck!'],
+  ['rejection','Fir Analytics application','Thank you for your time. We have selected another candidate for the Test Lead role.'],
+  ['rejection','Your application status','Unfortunately we cannot offer you a position right now.'],
+  ['rejection','Sequoia Retail','We have reviewed your application and will not be taking it forward.'],
+  ['rejection','Test Lead role','The position has been filled, so we are closing your application. We hope you apply again.'],
+  ['rejection','Thank you for interviewing','It was a pleasure to speak with you. We have decided not to proceed.'],
+  ['recruiter_reply','New contract in Ottawa','Hi Alex, I am a recruiter with Cypress Talent. I have a six month contract that may suit you. Can I tell you more?'],
+  ['recruiter_reply','Are you open to a new role?','I came across your profile and would like to share an opportunity at a health company.'],
+  ['recruiter_reply','Your background','Hello, I work in talent acquisition at Sequoia Retail. Your experience with test automation stood out.'],
+  ['offer','Offer letter: Test Lead','Dear Alex, attached is your offer letter. Please sign it by January 30.'],
+  ['offer','Good news from Sequoia Retail','We would like to offer you the position of Automation Tester.'],
+  ['unclear','Re: Test Lead','Thank you for the quick answer, Alex. I will pass it on.'],
+  ['unclear','Reminder to complete your application','Your draft application will expire tomorrow.'],
+  ['unclear','Salary report for software testers','See what testers earn in your city this year.'],
+  ['unclear','Password changed','The password of your candidate account was changed.'],
+  ['unclear','Survey','How was your experience with our careers page? Answer three questions.'],
+  ['unclear','How to ace a coding test','Our blog has a new post with practice problems.'],
+  ['unclear','Your invoice','Your invoice for January is attached.'],
+  ['unclear','Team lunch photos','Here are the photos from last week.'],
+].map(([kind,subject,body],index)=>({id:'n'+(index+1),kind,subject,body,sender:'Sam Lee <sam@example.test>'}));

@@ -2,6 +2,15 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.72. Phases 2 to 5 of the phased brief, as far as they go without accounts.
+
+- **Changed** the claim check, draft answers, match results, application limits, steps of each application, mail rules, follow-up record, device removal and release safety checks. See [the changelog](CHANGELOG.md).
+- **Verified** with made-up data, as recorded in [the test report](TEST_REPORT.md) and the [phase reports](docs/build-plan.md).
+- **Not met** a confirmed real application on each system, different Honest and Aggressive results on every job, and a trial with real applicants.
+- **Next** the owner's decisions in [the build plan](docs/build-plan.md).
+
+## 0.6.71
+
 January 1, 2027 UTC · 0.6.71. Phase 1 of the phased brief: baseline and safety.
 
 - **Changed** one stop switch over every way an application can leave the private service.

@@ -198,6 +198,7 @@ export async function pair(code) {
   if (typeof key!=='string' || !/^[\w-]{43}$/.test(key) || !setDevice(key)) throw new Error('Could not save the connection. Open a new private link in a regular browser window.');
 }
 export const deviceLink = async () => location.origin + '/one-tap/#' + (await call('POST','link',{})).code;
+export const dropOthers = async () => (await call('DELETE','devices')).removed;
 export const approveForm = record => call('POST','jobs/' + record.id + '/approve',{form:record.form});
 export const answerForm = (record,answers) => call('POST','jobs/' + record.id + '/answer',{answers});
 export const cancel = id => call('DELETE','jobs/' + id);
@@ -288,6 +289,8 @@ export function linkJob(value, canada) {
 
 // When the owner's laptop last asked for work. 0 means it is not connected.
 export let laptopSeen = 0;
+/** @type {{day:number,month:number,dailyLimit:number,monthlyLimit:number}|null} */
+export let applyUsage = null;
 export let allStopped = false;
 export const stopAll = async stopped => { allStopped = (await call('POST','stop',{stopped})).stopped === true; return allStopped; };
 export const finished = record => call('POST','laptop/' + record.id,{state:'submitted'});
@@ -346,10 +349,11 @@ export const groupOf = job => active(job.state) ? 'progress' : mailedReceipt(job
 // Copy each final result into Tracker once, even when the site was closed.
 export async function refresh({shareTracker=true}={}) {
   const device=oneTapKey(), previous=Object.keys(object(readLocal('oneTapJobs',{})));
-  const {jobs,laptop = 0,past:turn = 0,stopped = false} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
+  const {jobs,laptop = 0,past:turn = 0,stopped = false,usage = null} = await call('GET','jobs',undefined,AbortSignal.timeout(15000));
   if (oneTapKey()!==device) return [];
   pruneReviews(jobs);
   laptopSeen = laptop; allStopped = stopped === true;
+  applyUsage = ['day','month','dailyLimit','monthlyLimit'].every(key => Number.isSafeInteger(usage?.[key])) ? usage : null;
   if (shareTracker) await loadPast(turn).catch(() => {});
   if (oneTapKey()!==device) return [];
   const seen = readLocal('oneTapSeen',[]), done = new Set(Array.isArray(seen) ? seen : []);

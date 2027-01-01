@@ -1,6 +1,6 @@
 // Synthetic pages that follow the public Lever and Workday form structure.
-const question=(label,required,control)=>`<li class="application-question custom-question"><div><div class="application-label full-width"><div class="text">${label}${required?'<span class="required">✱</span>':''}</div></div><div class="application-field full-width">${control}</div></div></li>`;
-const radios=(name,options)=>`<ul data-qa="multiple-choice">${options.map(o=>`<li><label><input type="radio" name="${name}" value="${o}" required><span class="application-answer-alternative">${o}</span></label></li>`).join('')}</ul>`;
+export const question=(label,required,control)=>`<li class="application-question custom-question"><div><div class="application-label full-width"><div class="text">${label}${required?'<span class="required">✱</span>':''}</div></div><div class="application-field full-width">${control}</div></div></li>`;
+export const radios=(name,options)=>`<ul data-qa="multiple-choice">${options.map(o=>`<li><label><input type="radio" name="${name}" value="${o}" required><span class="application-answer-alternative">${o}</span></label></li>`).join('')}</ul>`;
 const basic=(label,required,control)=>`<li class="application-question"><label><div class="application-label">${label}${required?'<span class="required">✱</span>':' '}</div><div class="application-field">${control}</div></label></li>`;
 export const leverUrl=id=>'https://jobs.lever.co/fixtureco/'+id;
 export const leverForm=({extra=false,captcha=''}={})=>`<!doctype html><meta charset="utf-8"><title>Fixture Co - QA Engineer</title><style>.hidden,.resume-upload-working,.resume-upload-success{display:none}.dropdown-results:empty{display:none}.invisible-resume-upload{opacity:0;position:absolute}</style>

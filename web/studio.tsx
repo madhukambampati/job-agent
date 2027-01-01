@@ -8,6 +8,7 @@ import {download,readLocal} from './lib/local.mjs';
 import {renderApplicationDocx,renderApplicationPdf} from './lib/document-layout.mjs';
 import {splitResume,reorderResume} from './lib/resume-editor.mjs';
 import {scoreResume} from './lib/scoring.mjs';
+import {letterDate} from './lib/application.mjs';
 import {studioDraft,studioFilename,reviewClaims} from './lib/studio.mjs';
 import './studio.css';
 
@@ -167,7 +168,7 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
     </div>
     <div className="studio-review">
       <section className="studio-card">
-        <DocumentReview original={original} name={resumeName} draft={revision} edited={edited}
+        <DocumentReview allow={[title,result.company,name,letterDate()]} original={original} name={resumeName} draft={revision} edited={edited}
           generatedResume={draft.resumeText} onUseResume={busy || letters ? undefined : change}
           focus={kind} template={template} reconfirm={accuracy.reconfirm} onTemplate={value=>{
             if (!busy && value!==template) {setTemplate(value);accuracy.revoke('template');setStatus('');setError('');}

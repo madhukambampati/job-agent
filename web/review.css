@@ -176,3 +176,8 @@ dialog.apply-sheet::backdrop{background:#031b1ec7}
   .document-review .paper-frame{max-height:46dvh;scrollbar-gutter:auto}
   .apply-sheet textarea{font-size:1rem}
 }
+
+.claim-check{display:block;font-size:.92rem}
+.claim-check>svg{vertical-align:-3px;color:var(--green,#176b4d)}
+.claim-check ul{margin:.4rem 0;padding-left:1.1rem}
+.claim-check li{overflow-wrap:anywhere}

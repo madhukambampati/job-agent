@@ -1,14 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,Copy,UserSearch,X} from 'lucide-react';
-import {followUpDate,followUpMessage,mailDraft,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
+import {followUpDate,followUpMessage,lastFollowUp,mailDraft,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
 import {contactEndpoint} from './lib/posting-contact.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {scoreResume} from './lib/scoring.mjs';
 import {localDateKey} from './lib/calendar.mjs';
 import './follow-up.css';
 
-type Item={title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string};
+type Item={title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string,timeline?:{kind:string,at:string}[]};
 const myName=()=>{try{return activeProfile(readProfiles()).bank.name??'';}catch{return '';}};
 
 // Skills that both the posting and the applicant's saved resume mention. Worked out here, on this device.
@@ -47,13 +47,13 @@ function usePostingContact(url='') {
 }
 
 // The applicant checks and contacts the person. This page never sends a message.
-export function FollowUp({item,save}:{item:Item,save?:(changes:{recruiter:string,followup:string})=>boolean}) {
+export function FollowUp({item,save}:{item:Item,save?:(changes:{recruiter:string,followup:string,sent?:boolean})=>boolean}) {
   const [open,setOpen]=useState(false);
   return <><button onClick={()=>setOpen(true)}><UserSearch size={15}/> Search for hiring manager</button>
     {open&&createPortal(<Sheet item={item} save={save} close={()=>setOpen(false)}/>,document.body)}</>;
 }
 
-function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,followup:string})=>boolean,close:()=>void}) {
+function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,followup:string,sent?:boolean})=>boolean,close:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
   const today=localDateKey();
   const [contact,setContact]=useState(item.recruiter??'');
@@ -74,6 +74,7 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
     <div className="fu-head"><h2 id="follow-up-title">Follow up</h2>
       <button aria-label="Close" onClick={()=>ref.current?.close()}><X size={18}/></button></div>
     <p><strong>{item.title}</strong> · {item.company}</p>
+    {lastFollowUp(item)&&<p className="fu-stated">You recorded a follow-up on {new Date(lastFollowUp(item)).toLocaleDateString(undefined,{month:'long',day:'numeric'})}.</p>}
     <h3>1. Find the person</h3>
     {posting.busy?<p role="status">Checking the job posting…</p>:stated?<p className="fu-stated"><span>From the job posting, this role reports to</span><strong>{stated.name||stated.title}</strong>{stated.name&&stated.title&&<span>{stated.title}</span>}</p>
       :posting.read&&<p>The job posting does not say who this role reports to.</p>}
@@ -95,7 +96,8 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
     <button className="primary" onClick={()=>navigator.clipboard.writeText(text).then(()=>setMessage('Copied. Paste it on LinkedIn or in your email and send it yourself.'),()=>setMessage('Could not copy. Select the text and copy it.'))}><Copy size={15}/> Copy message</button>
     {save&&<><h3>3. Remember it</h3>
       <label>Follow up on<input type="date" value={date} min={today} onChange={e=>setDate(e.target.value)}/></label>
-      <button onClick={()=>{if(save({recruiter:contact.trim(),followup:date}))ref.current?.close();else setMessage('Could not save. Reload Tracker and try again.');}}>Save to Tracker</button></>}
+      <button onClick={()=>{if(save({recruiter:contact.trim(),followup:date}))ref.current?.close();else setMessage('Could not save. Reload Tracker and try again.');}}>Save to Tracker</button>
+      <button onClick={()=>{if(save({recruiter:contact.trim(),followup:'',sent:true}))ref.current?.close();else setMessage('Could not save. Reload Tracker and try again.');}}>I sent it</button></>}
     <p role="status">{message}</p>
   </dialog>;
 }

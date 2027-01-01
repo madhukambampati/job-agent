@@ -65,5 +65,15 @@ export function followUpDate(applied,today) {
   return value > today ? value : followUpDate('',today);
 }
 
+// A date to suggest while an application has no reply, no date and no follow-up yet.
+// Nothing is sent on that date. The applicant decides.
+/** @param {{status?:string,date?:string,followup?:string,timeline?:{kind:string,at:string}[]}} item */
+export function suggestedFollowUp({status,date = '',followup = '',timeline = []}) {
+  if (status !== 'Applied' || followup || !/^\d{4}-\d{2}-\d{2}$/.test(date) || lastFollowUp({timeline})) return '';
+  return followUpDate(date,date);
+}
+/** @param {{timeline?:{kind:string,at:string}[]}} item */
+export const lastFollowUp = ({timeline = []}) => timeline.findLast(event => event.kind === 'followup')?.at ?? '';
+
 // Opens the applicant's own mail app with a draft. They check it and press Send.
 export const mailDraft = (email,title,text) => 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?subject=' + encodeURIComponent('Application for ' + line(title,120)) + '&body=' + encodeURIComponent(text);

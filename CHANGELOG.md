@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.72
+
+- **Claim check.** Before you download or send, each resume and letter is compared with your resume. Any skill, number, employer or date that is not in it is named.
+- **Draft answers.** Apply drafts up to five answers to common questions from your resume lines. Profile lists the facts it found.
+- **Clearer match results.** A requirement is supported, not found in your resume, or left for you to check. Benefits and company text no longer count as requirements.
+- **Replies.** Interview, assessment, offer and rejection emails are recognised in more wordings. If you use the Gmail script, copy it again from Apply, Settings.
+- **Follow-up.** Tracker suggests a date five weekdays after you apply. **I sent it** records your message.
+- **Apply limits.** 5 a day by default and up to 50, and one application in 30 days for each company. You can change the days. Apply shows your use, the steps of each application and results by application system.
+- **Disconnect other devices** in Apply, Settings removes a lost phone or laptop.
+- Added reports for phases 2 to 5, [a runbook](docs/runbook.md) and [a release note](docs/release-note.md).
+
 ## 0.6.71
 
 - **Stop everything.** One switch in Apply, Settings stops single applications, approved forms, Auto-apply and the extension queue. Nothing is checked or sent until you turn it on again. An application that was already submitted cannot be called back.

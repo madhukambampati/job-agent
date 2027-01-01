@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.72 · January 1, 2027 UTC
+
+805/805 Node tests, type check, build and all 44 browser suites passed. Two suites are new: 33 made-up employer forms, and hostile text in saved records and links.
+
+- 30 made-up Greenhouse, Ashby and Lever forms: all 268 required fields held the approved value. Three more forms with an unanswered question stopped. Nothing was sent.
+- 50 applications in a day with a made-up employer and clock: each was sent once, and the next was refused.
+- 30 made-up emails: 21 of 22 labels were right. No real mailbox was read.
+- The new company limit first broke the one-tap suite, because every made-up job there is at one company. The list of matches now says which companies are waiting, and the suite checks it.
+- **No automated application is confirmed as received.** No real form was opened or sent for this release.
+
 ## 0.6.71 · January 1, 2027 UTC
 
 785/785 Node tests, type check, build and all 42 browser suites passed.

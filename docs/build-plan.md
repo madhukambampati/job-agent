@@ -1,16 +1,16 @@
 # Build plan against the phased brief
 
-January 1, 2027 UTC · 0.6.71
+January 1, 2027 UTC · 0.6.72
 
-| Phase | Already built | Still open |
+| Phase | State | Still open |
 | --- | --- | --- |
-| 1 Baseline and safety | See [the report](phase-1-report.md) | None that needs code |
-| 2 Documents and matching | Three modes from one generator that uses only resume text. Changes link to resume lines. PDF and DOCX from one layout. Evidence for each match. | One stored fact list for each resume version, a claim check before every export, 3 to 5 drafted screening answers, more skill synonyms |
-| 3 Approved auto-apply | For the owner only: Greenhouse and Ashby with approval, limits, duplicate checks and receipts. Lever, Workday and other forms are filled by the extension and submitted by the applicant. | Confirmation from one real application for each system. Decision 2 below for anyone else |
-| 4 Replies and follow-up | Receipt and reply categories, Gmail script, pasted or `.eml` email, follow-up drafts, manager search | One larger made-up mailbox test with a measured precision |
-| 5 Live hardening | Export and delete on the device, privacy and terms pages | Accounts, limits for each user, load test, runbook. Decision 1 below |
-| 6 Limited launch | Nothing | Needs phases 2 to 5 and 25 to 50 real applicants |
-| 7 Scale | Nothing | Needs separate approval and paid data |
+| 1 Baseline and safety | Done. [Report](phase-1-report.md) | None that needs code |
+| 2 Documents and matching | Done, with one target not met. [Report](phase-2-report.md) | Honest and Aggressive are the same when the resume has nothing more to add |
+| 3 Approved applications | Built for the owner. [Report](phase-3-report.md) | One confirmed real or sandbox application for each system. Decision 2 for anyone else |
+| 4 Replies and follow-up | Done on made-up mail. [Report](phase-4-report.md) | Real mail |
+| 5 Live hardening | The parts without accounts are done. [Report](phase-5-report.md) | Accounts and limits for each user. Decision 1 |
+| 6 Limited launch | [Release note](release-note.md) ready | 25 to 50 real applicants |
+| 7 Scale | Not started | Separate approval and paid data |
 
 ## Decisions for the owner
 

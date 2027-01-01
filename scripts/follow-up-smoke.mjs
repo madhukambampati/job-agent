@@ -61,6 +61,11 @@ try {
   await page.getByText('Follow-up saved for Maple Example.').waitFor();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')).find(row=>row.id==='a1'));
   assert.equal(saved.recruiter,'Sam Lee, QA Manager');assert.equal(saved.followup,'2027-02-03');assert.equal(saved.status,'Applied','following up never changes the status');
+  // Recording a sent message keeps the status, clears the date and is shown next time.
+  await find.click();await sheet.getByRole('button',{name:'I sent it'}).click();await page.getByText('Recorded your follow-up with Maple Example.').waitFor();
+  const followed=await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')).find(row=>row.id==='a1'));
+  assert.equal(followed.timeline.at(-1).kind,'followup');assert.equal(followed.followup,'');assert.equal(followed.status,'Applied');
+  await find.click();await sheet.getByText(/You recorded a follow-up on/).waitFor();await sheet.getByRole('button',{name:'Close'}).click();
 
   // A person named in the employer's posting is shown and can still be corrected.
   await page.evaluate(url=>{const rows=JSON.parse(localStorage.getItem('careerkit:tracker'));localStorage.setItem('careerkit:tracker',JSON.stringify([{...rows[0],id:'a3',title:'Staff SDET',company:'Birch Example',recruiter:'',followup:'',url}]));},'https://jobs.ashbyhq.com/birch/'+named);

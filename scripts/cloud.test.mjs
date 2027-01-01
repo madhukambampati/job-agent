@@ -401,3 +401,14 @@ test('a stop while the form is being filled prevents Submit',async()=>{
   assert.deepEqual([item.state,item.stopped,s.calls.length],['manual',true,1]);
   assert.equal([...s.storage.data.keys()].some(name=>name.startsWith('sent:')),false);
 });
+
+test('a connected device can remove every other device and its alerts',async()=>{
+  const s=service(),phone=await s.pair(),link=(await(await s.call('POST','/cloud/link',{},phone)).json()).code,laptop=(await(await s.call('POST','/cloud/pair',{code:link})).json()).key;
+  const hash=key=>createHash('sha256').update(key).digest('hex');
+  for(const key of [phone,laptop]){assert.ok(s.storage.data.has('device:'+hash(key)));s.storage.data.set('alert:'+hash(key),{address:'x'});}
+  assert.equal((await s.call('DELETE','/cloud/devices',undefined,'wrong')).status,401);
+  assert.deepEqual(await(await s.call('DELETE','/cloud/devices',undefined,laptop)).json(),{removed:1});
+  assert.equal((await s.call('GET','/cloud/jobs',undefined,phone)).status,401);assert.equal((await s.call('GET','/cloud/jobs',undefined,laptop)).status,200);
+  assert.deepEqual([...s.storage.data.keys()].filter(key=>key.startsWith('alert:')),['alert:'+hash(laptop)]);
+  assert.deepEqual(await(await s.call('DELETE','/cloud/devices',undefined,laptop)).json(),{removed:0});
+});

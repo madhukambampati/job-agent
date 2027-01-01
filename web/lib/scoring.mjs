@@ -6,7 +6,9 @@ const adjacentSkills = new Map([
   ['Playwright', ['Selenium', 'Cypress']], ['Selenium', ['Playwright', 'Cypress']],
   ['SQL', ['PostgreSQL', 'MySQL', 'SQLite']], ['Power BI', ['Tableau']], ['Tableau', ['Power BI']],
   ['Risk management', ['Risk assessment','Risk-based testing']], ['Risk assessment', ['Risk management','Risk-based testing']],
-  ['Distributed systems', ['Microservices']], ['Technical leadership', ['Team leadership','Mentorship']],
+  ['Distributed systems', ['Microservices']], ['Manual testing', ['Exploratory testing','Functional testing']],
+  ['Test plans', ['Test strategy','Test design','Test cases']], ['Test cases', ['Test strategy','Test design','Test plans']],
+  ['User acceptance testing', ['System testing','Functional testing']], ['Technical leadership', ['Team leadership','Mentorship']],
 ]);
 
 export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
@@ -129,6 +131,11 @@ const otherSubject = line => {
 // An invitation to apply despite gaps is not another missing credential.
 const encouragement = /^(?:you (?:do not|don['’]t) need to (?:match|meet|satisfy) (?:all|every) (?:the )?(?:lines?|requirements?|qualifications?|skills?|criteria)(?: (?:below|above|listed))?|if (?:most of )?(?:it|this|that|the above) describes you, (?:please )?apply(?: anyway)?)[.!:]?$/i;
 const headings = [
+  // One fact beside the requirements, not the start of another section.
+  ['label', /^(?:(?:position |job )?locations?|travel(?: required)?|(?:base )?(?:salary|pay)(?: (?:range|transparency|band))?|work authori[sz]ation|parental leave|flexible paid time off|(?:working|work) (?:hours|environment)|physical demands|public page|remote[- ]global|start date|reports to|employment type|department|team)$/i],
+  ['preferred', /^(?:desired(?: skills)?(?: (?:and|&) (?:experience|qualifications))?|(?:it )?would be great if you ha(?:d|ve)|what will set you apart|experience we consider a plus|bonus points \(not required\)|extra credit|pluses)$/i],
+  ['required', /^(?:other required|(?:minimum )?knowledge, skills,? (?:and|&) abilities|what you(?: will|['’]ll)? need|who you are|what are we looking for|skills (?:and|&) qualifications|qualifications (?:and|&) skills|(?:skills|experience) (?:and|&) (?:experience|skills))$/i],
+  ['ignore', /^(?:(?:what )?we(?: can)? offer(?: you)?|offer|what you can expect(?: from us)?|what you(?: will|['’]ll)? get|compensation(?:,| and| &) .{2,60}|important information(?: for candidates)?|what['’]s cool about the role|.{0,30}resource groups|how .{2,40} supports .{2,40}|(?:our )?(?:culture|values)|well-?being|benefits that matter|who we are|why you['’]ll want to join us|how we use ai in hiring|team operating rhythms|growth and development fund|(?:interviewing|working) (?:with|at) .{2,40}|application (?:instructions|notes?)|take-home assignment.{0,40}|about the team|about (?!you$|the (?:role|job|position)$)[\p{Lu}][\p{L}\d .&'’-]{1,40})$/iu],
   ['preferred', /^(?:nice[- ]to[- ]haves?(?: skills| qualifications)?|preferred(?: skills| qualifications| experience)?|bonus(?: points)?|optional|good to have|desirable(?: skills)?)$/i],
   ['required', /^(?:must[- ]haves?(?: skills| qualifications)?|you have|required|minimum|essential|mandatory|(?:(?:key|basic|minimum|required|essential|technical|mandatory|job) )?(?:qualifications|skills|requirements|experience)|(?:core|soft|professional) (?:qualifications|skills)|technical\s*[-–—]+\s*must have|what you(?: will|['’]ll)? (?:bring|need)|this role might be for you.{0,40}|to be successful in this role you will|what we(?: are|['’]re) looking for)$/i],
   ['ignore', /^(?:about (?:us|the company)|(?:(?:overview of|our|company|flexible|compensation (?:and|&)) )?benefits(?: package)?|perks|what we offer|why you(?: will|['’]ll) love it here|how to apply|equal opportunity|compensation|why (?:you(?: will|['’]ll) love working (?:here|with us)|(?:join|work (?:at|with|for)) .{2,40})|(?:perks|benefits) (?:and|&) (?:perks|benefits)|(?:employee|some of the|we provide) (?:benefits|perks)\b.{0,60}|what['’]s in it for you|working for you|life at .{2,40}|(?:our |the )?(?:interview|hiring|recruitment|application) process|(?:our commitment to )?(?:diversity|equity|inclusion)(?:[ ,&]+(?:and |& )?(?:diversity|equity|inclusion|belonging)){1,3}|you should(?: not|n['’]t) apply if)$/i],
@@ -138,10 +145,10 @@ const headings = [
 function* criteriaLines(posting) {
   let section = 'general';
   for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])(?<!\be\.g\.)\s+/i)) {
-    line = line.replace(/^\s*[-*–—]\s*/,'').trim();
+    line = line.replace(/\*\*|__/g,'').replace(/^\s*[-*–—●▪◦]\s*/,'').trim();
     if (!line) continue;
     const colon = line.indexOf(':');
-    const heading = (colon < 0 ? line : line.slice(0,colon)).trim();
+    const heading = (colon < 0 ? line : line.slice(0,colon)).replace(/[?!]\s*$/,'').trim();
     const found = headings.find(([,pattern]) => pattern.test(heading));
     if (found) {
       section = found[0];
@@ -157,7 +164,8 @@ function* criteriaLines(posting) {
       const preferred = optional.test(primary) || /\((?:preferred|optional|bonus|nice to have)\)/i.test(part)
         || (!explicit && section === 'preferred');
       const strict = !preferred && (explicit || section === 'required');
-      const manual = strict && !companyCopy.test(part) && !/^join (?:us|our|the)\b/i.test(part) && (explicit || (part.length < 80 && !otherSubject(primary)) || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
+      // A line that only introduces a list asks for nothing by itself.
+      const manual = strict && !/:$/.test(part) && !companyCopy.test(part) && !/^join (?:us|our|the)\b/i.test(part) && (explicit || (part.length < 80 && !otherSubject(primary)) || /\b(?:have|knowledge of|experience|fluency|proficien(?:t|cy))\b/i.test(part));
       yield {line:part, preferred, strict, manual};
     }
   }
@@ -200,9 +208,11 @@ function education(line) {
   let first, end;
   for (const hit of line.matchAll(degree)) {
     if (/^degree$/i.test(hit[0]) && /^\s+of\b/i.test(line.slice(hit.index+hit[0].length))) continue;
+    const name = hit[0].toLowerCase().replaceAll('.','');
+    // "You master one container tool" is a verb.
+    if (name==='master' && /\b(?:you|to|will|can|who)\s*$/i.test(line.slice(0,hit.index))) continue;
     first ??= hit.index;
     end = hit.index+hit[0].length;
-    const name = hit[0].toLowerCase().replaceAll('.','');
     if (name === 'degree') continue;
     names.add(/^(?:bachelor|bsc)/.test(name) ? 'Bachelor’s' : /^(?:master|msc)/.test(name) ? 'Master’s' :
       /^(?:phd|doctorate)/.test(name) ? 'Doctorate' : name === 'mba' ? 'MBA' : 'Diploma');
@@ -295,6 +305,12 @@ const resumeSigns = [
   ['Test frameworks', /\b(?:Robot Framework|TestNG|JUnit|NUnit|xUnit|PyTest|Jest|Mocha|Cucumber)\b/i],
   ['Test frameworks', /\b(?:[\p{L}/]+ ){0,3}(?:test|testing|automation|evaluation) frameworks?\b/iu],
   ['Risk-based testing', /\brisk[- ]based test(?:ing|s)?\b/i],
+  ['Troubleshooting', /\b(?:debug(?:ged|ging|s)? (?:\w+ ){0,3}(?:failures?|issues?|problems?|defects?|errors?)|traced (?:\w+[- ]?){0,4}(?:defects?|failures?|bugs?)|root cause)\b/i],
+  ['Root cause analysis', /\b(?:root cause|traced (?:\w+[- ]?){0,4}(?:defects?|failures?|bugs?) to)\b/i],
+  ['Mobile testing', /\b(?:Appium|XCUITest|Espresso tests?|mobile (?:[\p{L}&/-]+ ){0,2}(?:testing|tests?|checks?|automation))\b/iu],
+  ['REST API', /\b(?:REST(?:ful)?(?:(?: and|,|\/) ?\w+){0,2} (?:APIs?|services?)|REST ?Assured)\b/i],
+  ['AI agents', /\bagentic\b/i],
+  ['Team leadership', /\b(?:(?:acted|served|worked) as (?:an? |the )?team lead|led (?:an? |the )?(?:\w+ ){0,2}team)\b/i],
 ];
 
 function resumeEvidence(resume) {
@@ -483,6 +499,19 @@ export function compileMatchCriteria(posting) {
     return item.skill;
   };
   return extractCriteria(posting).rows.map(({weight,options})=>[weight,...options.map(term)]);
+}
+
+// Personal strengths cannot be shown or ruled out by words on a resume.
+const personalSkills = new Set(['Communication','Problem solving','Documentation','Teamwork','Collaboration','Time management','Attention to detail','Critical thinking','Leadership','Conflict resolution']);
+
+/**
+ * supported: quoted from the resume. unverified: something points to it, or
+ * only the applicant can confirm it. missing: nothing on the resume names it.
+ * @returns {'supported'|'unverified'|'missing'}
+ */
+export function matchStatus(row) {
+  if (row.evidence) return 'supported';
+  return row.mention || row.related?.length || row.kind==='requirement' || personalSkills.has(row.skill) ? 'unverified' : 'missing';
 }
 
 function scoreTotals(breakdown) {

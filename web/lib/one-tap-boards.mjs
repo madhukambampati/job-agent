@@ -2,7 +2,7 @@ import {classifyLocation,matchesJob,matchesListing,postedTime,safeHttps} from '.
 import {employmentOptions,employmentType} from './employment.mjs';
 import {readLocal,saveLocal} from './local.mjs';
 import {approvedText,call,cloudTarget,pastJobs,readSetup,requestFor} from './one-tap.mjs';
-import {companyLimit,dailyChoices,defaultSkips,matchChoices,modeChoices,workMode} from '../../cloud/match.mjs';
+import {companyChoices,companyDefault,companyLimit,dailyChoices,defaultSkips,matchChoices,modeChoices,workMode} from '../../cloud/match.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
 
 // Companies with public boards that had Canadian software testing jobs on December 26 or 27, 2026.
@@ -187,7 +187,7 @@ export function markSeen(company, jobs) {
 const autoSaved = () => { const saved = readLocal('oneTapAuto',{}); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; };
 export const autoRules = () => {
   const saved = autoSaved(), list = (value,other) => Array.isArray(value) ? value.filter(word => typeof word === 'string') : other;
-  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3,ask:saved.ask !== false,
+  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 5,companyDays:companyChoices.includes(saved.companyDays) ? saved.companyDays : companyDefault,ask:saved.ask !== false,
     titles:list(saved.titles,[]),modes:list(saved.modes,[]).filter(mode => modeChoices.includes(mode)),types:list(saved.types,[]).filter(type => employmentOptions.includes(type)),
     minPay:Number.isSafeInteger(saved.minPay) && saved.minPay > 0 ? saved.minPay : 0,minMatch:matchChoices.includes(saved.minMatch) ? saved.minMatch : 0};
 };

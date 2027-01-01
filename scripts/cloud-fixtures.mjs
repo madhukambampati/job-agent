@@ -1,14 +1,14 @@
 // Synthetic employer forms for the one-tap tests. Requests never leave the test browser.
 const id='11111111-2222-4333-8444-555555555555';
 const page=body=>`<!doctype html><meta charset="utf-8"><title>Job Application for QA Tester at Fixture</title><style>label,div{display:block}.menu div{padding:4px}</style>${body}`;
-const combo=(name,label,options)=>`<div class="field-wrapper"><div class="select__container"><label id="${name}-label" for="${name}">${label}<span aria-hidden="true">*</span></label>
+export const combo=(name,label,options)=>`<div class="field-wrapper"><div class="select__container"><label id="${name}-label" for="${name}">${label}<span aria-hidden="true">*</span></label>
   <div class="control"><input id="${name}" type="text" role="combobox" aria-autocomplete="list" aria-labelledby="${name}-label" aria-required="true" autocomplete="off"><span class="value"></span></div>
   <div class="menu" data-options='${JSON.stringify(options)}'></div></div></div>`;
 const comboScript=`for(const menu of document.querySelectorAll('.menu')){const input=menu.parentElement.querySelector('input'),value=menu.parentElement.querySelector('.value');
   const draw=()=>{menu.replaceChildren(...JSON.parse(menu.dataset.options).filter(o=>o.toLowerCase().includes(input.value.toLowerCase())).map(o=>{const row=document.createElement('div');row.setAttribute('role','option');row.textContent=o;
     row.onclick=()=>{value.textContent=o;input.value='';input.dataset.picked=o;menu.replaceChildren();};return row;}));};
   input.addEventListener('click',draw);input.addEventListener('input',draw);input.addEventListener('keydown',e=>{if(e.key==='Escape')menu.replaceChildren();});}`;
-const text=(name,label,extra='')=>`<div class="field-wrapper"><div class="input-wrapper"><label for="${name}">${label}<span aria-hidden="true">*</span></label><input id="${name}" type="text" aria-required="true" ${extra}></div></div>`;
+export const text=(name,label,extra='')=>`<div class="field-wrapper"><div class="input-wrapper"><label for="${name}">${label}<span aria-hidden="true">*</span></label><input id="${name}" type="text" aria-required="true" ${extra}></div></div>`;
 
 // A chosen file replaces its input, as on the real form. Removing it brings the input back.
 export const fileBox=(key,label,required)=>`<div class="field-wrapper"><div role="group" aria-labelledby="upload-label-${key}" class="file-upload"><div id="upload-label-${key}" class="label upload-label">${label}${required?'<span class="required">*</span>':''}</div>
@@ -30,7 +30,7 @@ export const greenhouse={url:'https://job-boards.greenhouse.io/fixtureco/jobs/40
     ${submit==='confirm'?"history.pushState({},'',location.pathname+'/confirmation');document.body.innerHTML='<h1>Thank you for applying</h1>';":submit==='captcha'?"const f=document.createElement('iframe');f.src='https://hcaptcha.com/fixture';f.style='width:300px;height:400px';document.body.prepend(f);":submit==='code'?"document.body.insertAdjacentHTML('beforeend','<input id=\"security-input-0\">');":submit==='invalid'?"email.setAttribute('aria-invalid','true');":''}
   };</script>`)};
 
-const entry=(label,body)=>`<div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title _required_x">${label}</label>${body}</div>`;
+export const entry=(label,body)=>`<div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title _required_x">${label}</label>${body}</div>`;
 export const ashby={url:`https://jobs.ashbyhq.com/fixtureco/${id}`,html:()=>page(`<div role="tabpanel"><div class="ashby-application-form-container">
   ${entry('Name','<input name="_systemfield_name" type="text" required>')}${entry('Email','<input name="_systemfield_email" type="email" required>')}${entry('Phone','<input name="p" type="tel" required>')}
   ${entry('Resume','<input id="_systemfield_resume" type="file"><p id="f"></p>')}

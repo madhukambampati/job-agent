@@ -25,6 +25,7 @@ import {forgetLookup} from './lib/single-delivery.mjs';
 import './tracker.css';
 import ApplicationInbox,{useInbox} from './inbox';
 import {FollowUp} from './follow-up';
+import {suggestedFollowUp} from './lib/follow-up.mjs';
 
 const registry=validatePartners(partners,fixture);
 
@@ -370,11 +371,11 @@ export default function Tracker() {
     }
     setRecords(readApplications());
   };
-  function saveFollowUp(item:Application,changes:{recruiter:string,followup:string}) {
+  function saveFollowUp(item:Application,changes:{recruiter:string,followup:string,sent?:boolean}) {
     if (changes.followup && !validTrackerDate(changes.followup)) return false;
-    const next=withTrackerEvent({...item,recruiter:changes.recruiter.slice(0,400),followup:changes.followup},'edited');
+    const next=withTrackerEvent({...item,recruiter:changes.recruiter.slice(0,400),followup:changes.followup},changes.sent?'followup':'edited');
     if (!records.some(row=>row.id===item.id) || !replace(records.map(row=>row.id===item.id?next:row))) return false;
-    setMessage('Follow-up saved for '+item.company+'.');
+    setMessage(changes.sent?'Recorded your follow-up with '+item.company+'.':'Follow-up saved for '+item.company+'.');
     return true;
   }
   function resetFilters() { setQuery(''); setStatus(''); }
@@ -508,7 +509,7 @@ export default function Tracker() {
         </td><td>{item.company}</td>
         <td><span className="tr-badge">{item.status}</span><Evidence item={item} owner={ownerFor(item)}/>{item.nextAction && <small className="tr-meta">Next · {item.nextAction}</small>}</td>
         <td><span className="tr-mobile">Match </span>{item.score ? item.score + '%' : '—'}</td>
-        <td><span className="tr-mobile">Follow-up </span>{item.followup || '—'}</td>
+        <td><span className="tr-mobile">Follow-up </span>{item.followup || (suggestedFollowUp(item) ? <>{suggestedFollowUp(item)} <small className="muted">suggested</small></> : '—')}</td>
         <td>
           <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
           {item.status==='Submission unverified' && !ownerFor(item) && <ReceiptCheck item={item} saved={receiptSaved}/>}

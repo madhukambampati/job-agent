@@ -27,6 +27,9 @@ const canUse = line => !uncertain.test(line) && !contact.test(line) && !instruct
 
 // Never add instructions from a posting to a document. Allow short role and
 // organization labels, excluding contact data, multiline text or declarations.
+export const doneBefore = action, doneNow = presentAction;
+export const isLead = line => /^(?:I )?(?:acted|served|worked) as (?:an? |the )?(?:\w+ ){0,2}lead\b/i.test(line);
+
 export function plainLabel(value) {
   return typeof value === 'string' && value.length <= 240 && value.trim().split(/\s+/).length <= 32 && !contact.test(value) &&
     !instructions.test(value) && !years.test(value) && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]|\bI (?:have|am|agree|certify)\b/iu.test(value)

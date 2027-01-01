@@ -8,7 +8,7 @@ import {recallReview,discardReview} from './lib/reviewed-send.mjs';
 import {FinishByHand,ReviewedFiles,humanCheck,reviewed} from './finish-by-hand';
 import React,{useEffect,useState} from 'react';
 import {FileText,Link2,ListChecks,Puzzle,Settings2,Smartphone,UserRound,Zap} from 'lucide-react';
-import {active,allStopped,apply,applyTarget,cancel,deviceLink,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,stopAll,watchDevice} from './lib/one-tap.mjs';
+import {active,allStopped,apply,applyTarget,applyUsage,cancel,deviceLink,dropOthers,finished,groupOf,linkJob,listingFor,oneTapKey,readResume,readSetup,resumeFile,saveSetup,setupReady,stopAll,watchDevice} from './lib/one-tap.mjs';
 import {useTapResults} from './use-tap-results';
 import {readApplicationPreferences} from './lib/job-preferences.mjs';
 import {OneTapButton} from './one-tap-button';
@@ -18,6 +18,8 @@ import {postingAge} from './lib/discovery.mjs';
 import {CompanySettings,JobList,useCompanies} from './one-tap-companies';
 import {AutoApply} from './one-tap-auto';
 import {ApplyTiles} from './one-tap-overview';
+import {applySummary,stateLog} from './lib/apply-summary.mjs';
+import {states} from '../cloud/request.mjs';
 import {AlreadyApplied} from './one-tap-history';
 import {companyId,syncAuto} from './lib/one-tap-boards.mjs';
 import {readLocal} from './lib/local.mjs';
@@ -82,6 +84,14 @@ function JobLink({applied}) {
 
 const withLetter=job=>!!reviewed(job)?.cover;
 
+// The last 30 days for each application system. The service keeps a record that long.
+function Results({jobs}) {
+  return <details className="ot-details"><summary>Results by application system</summary>
+    <p>Confirmed means the employer’s page showed a receipt or a receipt email arrived. Not confirmed means Submit was pressed without either.</p>
+    <div className="ot-table"><table><thead><tr>{['System','Started','Confirmed','Not confirmed','Needs you','Failed','In progress'].map(name=><th key={name} scope="col">{name}</th>)}</tr></thead>
+      <tbody>{applySummary(jobs).map(row=><tr key={row.system}><th scope="row">{row.system}</th>{[row.total,row.confirmed,row.unconfirmed,row.needs,row.failed,row.open].map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody></table></div></details>;
+}
+
 function Applications({results}) {
   const {jobs,error,setError,again}=results;
   const act=work=>Promise.resolve().then(work).then(again,reason=>setError(reason.message));
@@ -89,12 +99,14 @@ function Applications({results}) {
   const groups=[['Needs you','needs'],['In progress','progress'],['Failed','failed'],['Submitted','submitted']].map(([title,id])=>[title,id,jobs.filter(job=>groupOf(job)===(id==='submitted'?'applied':id))] as const);
   return <><Replies/><ApplyTiles jobs={jobs}/><section className="ck-panel ot-list"><h2><ListChecks size={18}/>Applications</h2>
     {error&&<p role="alert">{error}</p>}
+    {applyUsage&&<p className="muted">Sent or waiting: {applyUsage.day} of {applyUsage.dailyLimit} in 24 hours, {applyUsage.month} of {applyUsage.monthlyLimit} in 30 days.</p>}
     {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
       <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''}{job.match!=null?' · '+job.match+'% match':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {humanCheck(job)?<FinishByHand job={job}/>:note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       {job.state==='review'&&<CompletedForm record={job} done={again}/>}
+      {stateLog(job).length>1&&<details className="ot-details ot-log"><summary>What happened</summary><ol>{stateLog(job).map(({state,at},index)=><li key={index}>{states[state]} <time>{new Date(at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</time></li>)}</ol></details>}
       <div className="actions">
         {!active(job.state)&&job.state!=='submitted'&&!job.attempted&&!humanCheck(job)&&!['unconfirmed','review'].includes(job.state)&&<a href={applyTarget(job.url)?.url} target="_blank" rel="noopener noreferrer">Open form</a>}
         {job.laptop&&byHand.includes(job.state)&&<button onClick={()=>void act(()=>finished(job))}>I submitted it</button>}
@@ -106,7 +118,7 @@ function Applications({results}) {
         {job.state==='queued'&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>Cancel</button>}
         {!active(job.state)&&<button onClick={()=>void act(async()=>{await cancel(job.id);discardReview(job.key);})}>{job.state==='review'||job.held?'Cancel application':'Remove from list'}</button>}
       </div></article>)}</div>)}
-  </section><AlreadyApplied changed={again}/></>;
+  {!!jobs.length&&<Results jobs={jobs}/>}</section><AlreadyApplied changed={again}/></>;
 }
 
 function Setup({saved:finished}) {
@@ -209,6 +221,16 @@ function StopAll({changed}:{changed:()=>void}) {
   </section>;
 }
 
+// For a lost or sold phone or laptop.
+function OtherDevices() {
+  const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
+  return <section className="ck-panel"><h2>Connected devices</h2>
+    <p>Lost a phone or laptop? Disconnect every device except this one. They lose access to your applications at once. The desktop extension also has to be connected again.</p>
+    <button disabled={busy} onClick={()=>{if(!confirm('Disconnect every other device and the desktop extension?'))return;setBusy(true);
+      dropOthers().then(count=>setMessage(count?count+(count===1?' device':' devices')+' disconnected.':'No other device is connected.'),error=>setMessage(error.message)).finally(()=>setBusy(false));}}>Disconnect other devices</button>
+    <p role="status">{message}</p></section>;
+}
+
 function Workspace() {
   const [spot,setSpot]=useState(()=>spotNow()||'jobs'); const [turn,setTurn]=useState(0); const [ready,setReady]=useState(setupReady);
   const [selection,setSelection]=useState(()=>pendingTap());
@@ -251,7 +273,7 @@ function Workspace() {
           location.replace('/profile/');
         }}>Turn off Apply</button>
       </section>:<Setup saved={()=>setReady(setupReady())}/>}
-      <StopAll changed={next}/><EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ApplyAlerts/><ReplySetup/>{!ownerSignIn&&<DeviceLink/>}
+      <StopAll changed={next}/><EmployerQuestions from={from}/><CompanySettings from={from} open={tab==='settings'}/>{tab==='settings'&&ready&&<SavedAnswers/>}<ApplyAlerts/><ReplySetup/><OtherDevices/>{!ownerSignIn&&<DeviceLink/>}
       <section className="ck-panel"><h2><Puzzle size={18}/>Lever and Workday jobs</h2><p>Choose Open form and submit manually. The desktop extension can help fill supported fields.</p><a href="/help/#extension">Extension instructions</a></section></div></>;
 }
 

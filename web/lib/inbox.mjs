@@ -168,32 +168,38 @@ const verificationCue=/\b(?:verification code|verify (?:your )?(?:email|account|
 // Labels are user-editable suggestions. Never turn a sender's words into
 // verified employer evidence. Avoid classifying quoted threads as new mail.
 export function classifyEmail(subject, body, sender='') {
-  const s=(subject+'\n'+replyText(body)).toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
-  if (verificationCue.test(s)) return 'Verification';
-  if (/\b(?:job (?:alerts?|digest)|recommended jobs|new jobs for you|newsletter|limited[- ]time offer|promotional offer|special offer)\b/.test(s)) return 'Other';
-  if (/\b(?:rejection|application (?:was )?(?:rejected|unsuccessful|declined)|regret to inform)\b/.test(s) ||
-    /\bnot (?:been )?(?:selected|shortlisted|moving forward|proceeding|invited for an interview)\b/.test(s) ||
-    /\b(?:not to|will not|won't|unable to|cannot|can't) (?:be )?(?:move forward|moving forward|proceed|continue|offer|extend an offer)\b/.test(s) ||
-    /\b(?:pursue|proceed with|moving forward with|move forward with|chosen) (?:other|another) (?:candidates?|applicants?)\b/.test(s))
-    return 'Rejection';
+  const reply=replyText(body), s=(subject+'\n'+reply).toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
+  const kind=mailKind(subject,reply,sender);
+  if (['Verification','Rejection',''].includes(kind)) return kind||'Other';
   if (/\b(?:reminder|follow[- ]up due|don't forget|due tomorrow|deadline approaching)\b/.test(s)) return 'Reminder';
   if (/\b(?:not (?:yet )?(?:been )?(?:received|submitted|complete)|didn't receive|haven't received|did not receive)\b/.test(s) ||
     /\b(?:failed to submit|could not (?:be )?submit(?:ted)?|submission failed|application (?:is )?(?:incomplete|pending|failed)|finish (?:your )?application)\b/.test(s))
     return 'Other';
-  if (/\b(?:offer letter|job offer|employment offer|offer of employment|offer you (?:the |a |an )?(?:role|position|job)|extend (?:you )?an offer)\b/.test(s))
-    return 'Offer';
-  if (/\binterview\b/i.test(subject) || /\binterview (?:request|schedule|invitation|confirmation|availability|with|for|has been|is scheduled)\b/.test(s) ||
-    /\b(?:schedule|scheduling|confirm|book|arrange) (?:an? |your )?(?:phone |technical |video |onsite |final )?(?:interview|screen)\b/.test(s) ||
-    /\b(?:invited|invite you) (?:to|for) (?:an? )?(?:interview|phone screen)\b/.test(s))
-    return 'Interview';
-  if (/\bassessment\b/i.test(subject) || /\b(?:assessment (?:test|invitation|link|for|request)|coding (?:test|challenge|exercise)|take[- ]home (?:test|exercise|assignment)|(?:complete|your|technical|online) assessment)\b/.test(s))
-    return 'Assessment';
-  if (/\b(?:we(?:'ve| have)? (?:successfully )?received your application|application (?:has been |was |is )?(?:successfully )?(?:submitted|received))\b/.test(s) ||
-    /\b(?:application (?:receipt|confirmation)|thank(?:s| you) for applying|thank(?:s| you) for your application)\b/.test(s))
-    return 'Applied';
-  if (/\b(?:recruiter|recruiting|talent acquisition|open to (?:a|new)|came across your profile|opportunity (?:at|with)|discuss (?:a |an |the )?(?:role|position|opportunity))\b/.test(s+' '+sender.toLowerCase()))
-    return 'Recruiter';
-  return 'Other';
+  return kind==='Reply' ? 'Other' : kind;
+}
+
+// The Gmail script carries the same function, word for word. A test compares them.
+function mailKind(subject, reply, sender) {
+  const flat = value => value.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').trim(), title = flat(subject), text = title + '. ' + flat(reply);
+  if (/\b(?:verification code|verify (?:your )?(?:email|account|identity)|confirm your email|security code|one[- ]time (?:password|code|passcode)|otp|reset your password|sign[- ]in code)\b/.test(text)) return 'Verification';
+  if (/\b(?:job (?:alerts?|digest)|recommended jobs|new jobs|newsletter|webinar|limited[- ]time offer|promotional offer|special offer|save \d+%|unsubscribe from (?:job|all))\b/.test(text)) return '';
+  if (/\bregret to inform\b|\bapplication (?:was )?(?:rejected|unsuccessful|declined)\b|\b(?:was|were|been) (?:not successful|unsuccessful)\b|\bnot (?:been )?(?:successful (?:on|at|in) this|selected|shortlisted|moving forward|proceeding|invited for an interview)\b/.test(text) ||
+    /\b(?:not to|will not|won't|unable to|not able to|cannot|can't) (?:be )?(?:mov(?:e|ing)|proceed(?:ing)?|progress(?:ing)?|continu(?:e|ing)|tak(?:e|ing) your application|offer|extend an offer)\b/.test(text) ||
+    /\b(?:pursue|(?:proceed(?:ing)?|continu(?:e|ing)) with|mov(?:e|ing) forward with|go(?:ing)? with|went with|selected|chosen|hired) (?:(?:other|another|a different) (?:candidates?|applicants?)|(?:candidates?|applicants?|someone) (?:who|whose))\b/.test(text) ||
+    /\b(?:have|already) filled (?:this|the|that)\b|\b(?:position|role|opening|vacancy) (?:has (?:now |already |since )?been|was|is)(?: now| already)? (?:filled|closed|cancelled|canceled)\b|\bunfortunately\b[^.!?]{0,160}\b(?:application|candida\w+|position|role|applicants?)\b|\bno longer (?:considering|under consideration|accepting)\b/.test(text)) return 'Rejection';
+  // Receipts often describe what may happen later. Only a plain statement counts.
+  const now = text.split(/(?<=[.!?])\s+/).filter(line => !/\b(?:if (?:you|your|we|there|selected|shortlisted|the|a)|should (?:you|your|we|there)|in the event|only (?:selected|shortlisted))\b/.test(line)).join(' ');
+  // The subject of an answer repeats the earlier mail, so it is no receipt by itself.
+  const receipt = /\b(?:thank(?:s| you) for (?:applying|(?:submitting )?your application|your interest)|received your application|application (?:confirmation|receipt)|your application (?:to|for|with) [^.!?]{2,80} (?:is in|was received|has been received)|confirm that we have your (?:application|resume)|application (?:for [^.!?]{2,120}? )?(?:has been |was |is )?(?:successfully )?(?:submitted|received))\b/.test(/^(?:re|fwd?|aw): /.test(title) ? flat(reply) : text);
+  if (/\b(?:offer letter|job offer|employment offer|offer of employment|extend (?:you )?an offer|(?:pleased|excited|delighted|happy|thrilled|glad|like) to offer you|offer you (?:the |a |an )?(?:role|position|job))\b/.test(now)) return 'Offer';
+  if (/\b(?:(?:coding|skills|technical|programming|aptitude|online) (?:test|challenge|exercise|assessment)|take[- ]home (?:test|exercise|assignment|task)|(?:complete (?:an?|the|this|your|our)|your|online) (?:online |technical |short )?assessment|assessment (?:test|invitation|link|request))\b/.test(now)) return 'Assessment';
+  if (/\b(?:interview (?:request|schedule|invitation|confirmation|availability|has been|is (?:scheduled|confirmed|booked))|(?:schedule|scheduling|confirm|book|arrange|set up|setting up) (?:an? |your )?(?:[\w-]+ ){0,2}(?:interview|screen|call|chat)|(?:invited|invite you|like you|bring you in|you in) (?:to|for) (?:an? )?(?:[\w-]+ )?(?:interview|phone screen)|\d+[- ]minute (?:[\w-]+ )?(?:interview|call|chat|phone screen)|(?:phone|recruiter) screen|your availability)\b/.test(now) ||
+    /\b(?:move|reschedule|change) (?:your|our|the) interview\b|\b(?:would you have|do you have|are you (?:free|available)|when (?:are you|would you be) (?:free|available)|could we|can we)\b[^.!?]{0,80}\b(?:to (?:talk|chat|speak|meet|connect)|for (?:an? )?(?:(?:quick|short|brief) )?(?:call|chat|interview))\b/.test(now) ||
+    /^(?:re: |fwd: )*(?:invitation: )?(?:your |technical |phone |video |final |onsite )*interview\b(?! (?:tips|questions|advice|guide|coaching|prep\w*|practice|course))/.test(title)) return 'Interview';
+  if (receipt) return 'Applied';
+  if (/\b(?:(?:i'm|i am|as) an? [\w -]{0,30}recruiter|i (?:recruit|work in (?:recruiting|talent acquisition))|talent (?:acquisition|partner)|(?:came across|found|saw|liked) your (?:profile|resume)|your (?:profile|background) looks like|open to (?:a|new)|opportunity (?:at|with)|discuss (?:a |an |the )?(?:role|position|opportunity))\b/.test(now) ||
+    /\b(?:recruiter|recruiting|talent (?:acquisition|partner))\b/.test(sender.toLowerCase()) || /\b(?:from|with|at) [\w ]{2,40} recruiting\b/.test(now)) return 'Recruiter';
+  return 'Reply';
 }
 
 // No mail links or active HTML. Mask common verification codes as a further

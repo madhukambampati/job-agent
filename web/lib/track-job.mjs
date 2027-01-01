@@ -12,7 +12,7 @@ export const trackerStatuses = Object.freeze([
 ]);
 export const timelineKinds = Object.freeze({
   intake:'Employer intake', created:'Record created', review:'Review saved', match:'Match saved',
-  applicant:'Applicant report', extension:'Extension report', edited:'Record edited', progress:'Extension update', cloud:'Apply',
+  applicant:'Applicant report', extension:'Extension report', edited:'Record edited', progress:'Extension update', cloud:'Apply', followup:'Followed up',
 });
 const eventLimit = 100;
 

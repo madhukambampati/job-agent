@@ -33,35 +33,51 @@ test('auto-apply matches software testing jobs in Canada only',()=>{
   assert.equal(job('QA Engineer','Toronto, Canada',{posted:new Date(now-200*24*hour).toISOString()}),false);
   assert.equal(job('QA Engineer','Toronto, Canada',{url:'https://careers.example.com/1'}),false);
   assert.equal(matchJob({title:'QA Engineer',location:'Vancouver, Canada',url:'https://job-boards.greenhouse.io/x/jobs/1',posted:''},{name:'X'},{places:['Toronto','Remote'],skip:[]},now),null);
-  for(const change of [{companies:[]},{perDay:50},{skip:[1]},{places:['a'.repeat(99)]},{companies:[{provider:'lever',board:'a',name:'A'}]}]) assert.throws(()=>validateRules({...rules,...change}));
+  for(const change of [{companies:[]},{perDay:51},{skip:[1]},{places:['a'.repeat(99)]},{companies:[{provider:'lever',board:'a',name:'A'}]}]) assert.throws(()=>validateRules({...rules,...change}));
 });
 
 test('a preview changes nothing and auto-apply then works without another tap',async()=>{
-  const s=service({a:[posting(1),posting(2,'SDET','Toronto, Canada',2),posting(3,'QA Lead','Toronto, Canada',3)],b:[posting(4,'QA Analyst','Toronto, Canada',4),posting(5,'Accountant')]},source=>source.includes('submitForm')
+  const three={...rules,companies:[...companies,{provider:'greenhouse',board:'c',name:'C'},{provider:'greenhouse',board:'d',name:'D'}]};
+  const s=service({a:[posting(1),posting(2,'SDET','Toronto, Canada',2)],c:[posting(3,'QA Lead','Toronto, Canada',3)],d:[],b:[posting(4,'QA Analyst','Toronto, Canada',4),posting(5,'Accountant')]},source=>source.includes('submitForm')
     ? {state:'submitted',confirmation:{provider:'greenhouse',url:source.match(/"url":"([^"]+)"/)?.[1]}}
     : {state:'ready'});
-  const preview=await s.call('auto/preview',rules);
+  const preview=await s.call('auto/preview',three);
   assert.deepEqual(preview.jobs.map(job=>job.key.split(':')[2]),['1','2','3','4']);assert.equal(s.data.has('auto'),false);assert.equal(s.state.alarm,null);
-  assert.equal((await s.call('auto',{on:true,update:true,...rules,...person})).status,409,'an update cannot turn it on');
+  assert.equal((await s.call('auto',{on:true,update:true,...three,...person})).status,409,'an update cannot turn it on');
   assert.equal((await s.call('auto/skip',{key:'greenhouse:x:2'})).status,200);
-  assert.equal((await s.call('auto',{on:true,...rules,...person})).on,true);assert.ok(s.state.alarm<=Date.now()+10_000);
+  assert.equal((await s.call('auto',{on:true,...three,...person})).on,true);assert.ok(s.state.alarm<=Date.now()+10_000);
   await s.run(1);
   assert.deepEqual((await s.call('jobs')).jobs.map(job=>[job.key.split(':')[2],job.auto]).sort(),[['1',true],['3',true],['4',true]],'the skipped job stays out');
   await s.run(3);
   assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.state),['submitted','submitted','submitted']);
   assert.ok(![...s.data.keys()].some(key=>key.startsWith('data:')));
   assert.ok(s.state.alarm>Date.now()+2*hour&&s.state.alarm<=Date.now()+3*hour,'the next check is planned');
-  s.boards.b.push(posting(6,'QA Developer'));await s.run(1);
+  s.boards.d.push(posting(6,'QA Developer'));await s.run(1);
   assert.equal((await s.call('jobs')).jobs.length,3,'the daily limit holds');
   assert.deepEqual((await s.call('auto')).next.map(job=>job.key),['greenhouse:x:6']);
+  s.boards.b.push(posting(7,'QA Tester'));await s.run(1);
+  const shown=await s.call('auto');assert.deepEqual(shown.next.map(job=>job.key),['greenhouse:x:6']);assert.deepEqual(shown.waiting,['B'],'a company with a recent application waits');
 });
 
 test('auto-apply never repeats a job and limits each company',async()=>{
-  const s=service({a:[1,2,3,4].map(id=>posting(id,'QA Engineer '+id)),b:[]});
-  await s.call('auto',{on:true,...rules,perDay:8,...person});await s.run(4);
-  let jobs=(await s.call('jobs')).jobs;assert.equal(jobs.length,2,'two a week for each company');
+  let closed=true;
+  const s=service({a:[1,2,3,4].map(id=>posting(id,'QA Engineer '+id)),b:[]},source=>source.includes('submitForm')?{state:'unconfirmed'}:{state:closed?'closed':'ready'});
+  await s.call('auto',{on:true,...rules,perDay:8,...person});await s.run(2);closed=false;await s.run(4);
+  let jobs=(await s.call('jobs')).jobs;assert.deepEqual(jobs.map(job=>job.state).sort(),['closed','unconfirmed'],'one a month for each company, and a closed job does not use it up');
+  assert.equal((await s.call('auto')).runs[0].company,2);
   for(const job of jobs) for(const key of ['job:','data:']) s.data.delete(key+job.id);
-  await s.run(3);assert.equal((await s.call('jobs')).jobs.length,0,'removing a record cannot restart it');assert.equal(s.forms.length,2);
+  await s.run(3);assert.equal((await s.call('jobs')).jobs.length,0,'removing a record cannot restart it');assert.equal(s.forms.length,3);
+});
+
+test('an application made elsewhere holds the company until the chosen days have passed',async()=>{
+  const s=service({a:[posting(1)],b:[posting(2,'SDET')]});
+  const date=new Date(now-20*24*hour).toISOString().slice(0,10);
+  s.data.set('past',[{company:'A Inc.',title:'Release Tester',key:'',date,source:'Import'}]);
+  await s.call('auto',{on:true,...rules,...person});await s.run(1);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.company),['B']);
+  await s.call('auto',{on:true,update:true,...rules,companyDays:14,...person});await s.run(1);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.company).sort(),['A','B']);
+  assert.equal((await s.call('auto',{on:true,...rules,companyDays:1,...person})).status,400);
 });
 test('auto-apply sends one of two postings with the same title at a time',async()=>{
   const s=service({a:[posting(1),posting(2)],b:[]});

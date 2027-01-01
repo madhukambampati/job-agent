@@ -59,7 +59,7 @@ async function loaded(tabId) {
   return null;
 }
 
-async function lever(tabId,data,report) {
+export async function lever(tabId,data,report) {
   const read = async () => { const scan = await inject(tabId,scanForm,'lever'); return scan && !scan.error ? scan.fields : null; };
   const reason = await inject(tabId,interruption);
   if (['login','code'].includes(reason)) return {state:reason};

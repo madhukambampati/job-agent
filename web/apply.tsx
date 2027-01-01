@@ -34,6 +34,7 @@ import { bankFields, packetFor, validatePack } from './lib/records.mjs';
 import { addToQueue, readSession, reviewedDescription } from './lib/auto-session';
 import { download, readLocal } from './lib/local.mjs';
 import { safeHttps, isExpired } from './lib/jobs.mjs';
+import LikelyQuestions from './likely-questions';
 import { DocumentReview, MatchSummary, useAccuracyCheck, type Template } from './review';
 import { scoreResume } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
@@ -685,7 +686,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           <button disabled={busy||locked} onClick={()=>void chooseEvidence()}>{ranked ? 'Restore standard drafts' : 'Use on-device AI'}</button>
           {rankingStatus && <p role="status">{rankingStatus}</p>}
         </details>}
-        <DocumentReview original={input} name={displayedName} draft={draft} edited={dirty} template={template}
+        <DocumentReview allow={[job.title,job.company,pageCompany,name,letterDate(),...Object.values(profile)]} original={input} name={displayedName} draft={draft} edited={dirty} template={template}
           generatedResume={generatedResume} onUseResume={busy||locked||readingJob||waiting ? undefined : resumeText=>revise({resumeText})}
           onReviewDetails={()=>go('preview')} reconfirm={accuracy.reconfirm} onTemplate={t=>{
             if (t===template || locked || busy) return;
@@ -702,6 +703,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           <button onClick={()=>void copy(draft.letterText)}>Copy letter</button>
           <small>Letter · {draft.letterText.trim().split(/\s+/).filter(Boolean).length} words</small>
         </div>
+        <LikelyQuestions resume={input} title={job.title} description={description} copy={copy}/>
       </div>
       <div data-review-step="preview" tabIndex={-1} onFocus={()=>setStep('preview')}>
         {!directSend && !!(destination || partner || externalForm) && !paused && <CandidateForm
