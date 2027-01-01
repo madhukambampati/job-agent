@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { VisitorFooter } from "@/components/shell/VisitorFooter";
-import { analyticsChoice, analyticsOptedOut, analyticsOptOutKey, setAnalyticsOptOut, setUsageConsent, usageConsented, usageConsentKey, watchAnalyticsChoice } from "./analytics-choice";
+import { analyticsChoice, analyticsOptedOut, analyticsOptOutKey, needsUsageChoice, setAnalyticsOptOut, setUsageConsent, usageConsented, usageConsentKey, watchAnalyticsChoice } from "./analytics-choice";
 import { groupStoredData } from "./my-data";
 import { applyBackup, buildBackup, reviewBackup } from "./site-data";
 
@@ -28,6 +28,43 @@ test("a versioned choice is required for tool counts, independently of visitor c
   expect(setUsageConsent(false)).toBe(true);
   expect(usageConsented()).toBe(false);
   expect(analyticsOptedOut()).toBe(false);
+});
+
+test("an unanswered prompt grants nothing and a refusal survives broader objections", () => {
+  expect(needsUsageChoice()).toBe(true);
+  expect(usageConsented()).toBe(false);
+  expect(setUsageConsent(false)).toBe(true);
+  expect(needsUsageChoice()).toBe(false);
+  expect(analyticsOptedOut()).toBe(false);
+  setAnalyticsOptOut(true);
+  setAnalyticsOptOut(false);
+  expect(needsUsageChoice()).toBe(false);
+  expect(usageConsented()).toBe(false);
+  expect(setUsageConsent(true)).toBe(true);
+  expect(usageConsented()).toBe(true);
+  expect(needsUsageChoice()).toBe(false);
+  setUsageConsent(false);
+  expect(needsUsageChoice()).toBe(false);
+  localStorage.clear();
+  expect(needsUsageChoice()).toBe(true);
+});
+
+test("a refusal is local to this browser across backup restore", async () => {
+  setUsageConsent(false);
+  const data = await reviewBackup(await buildBackup());
+  expect(data.localStorage).not.toHaveProperty([usageConsentKey]);
+  data.localStorage[usageConsentKey] = "v1";
+  await applyBackup(data);
+  expect(needsUsageChoice()).toBe(false);
+  expect(usageConsented()).toBe(false);
+});
+
+test("a full store cannot keep a prior opt-in alive on withdrawal", () => {
+  expect(setUsageConsent(true)).toBe(true);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new DOMException("Full"); });
+  expect(setUsageConsent(false)).toBe(false);
+  expect(usageConsented()).toBe(false);
+  expect(localStorage.getItem(usageConsentKey)).toBeNull();
 });
 
 test("removing an opt-out never renews a previous opt-in", () => {

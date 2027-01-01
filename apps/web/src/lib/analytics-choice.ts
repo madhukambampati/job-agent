@@ -3,6 +3,7 @@ export const analyticsOptOutKey = "privacy.analyticsOptOut";
 export const usageConsentKey = "privacy.toolCounts";
 // A new collection purpose must require a fresh choice.
 const consentVersion = "v1";
+export const usageDeclined = "off";
 let consentRemovalFailed = false;
 const changed = "toolkit:analytics-choice";
 let unsavedOptOut = false;
@@ -29,10 +30,17 @@ export function analyticsOptedOut(): boolean {
 
 function revokeUsage() {
   try {
-    localStorage.removeItem(usageConsentKey);
-    consentRemovalFailed = localStorage.getItem(usageConsentKey) !== null;
+    // A browser signal or a broader opt-out must not erase a remembered refusal.
+    if (localStorage.getItem(usageConsentKey) !== usageDeclined) localStorage.removeItem(usageConsentKey);
+    consentRemovalFailed = localStorage.getItem(usageConsentKey) === consentVersion;
   } catch { consentRemovalFailed = true; }
   return !consentRemovalFailed;
+}
+
+export function needsUsageChoice(): boolean {
+  if (analyticsOptedOut() || consentRemovalFailed) return false;
+  try { return localStorage.getItem(usageConsentKey) === null; }
+  catch { return false; }
 }
 
 export function usageConsented(): boolean {
@@ -44,8 +52,16 @@ export function usageConsented(): boolean {
 /** Return whether the requested choice could be saved in this browser. */
 export function setUsageConsent(value: boolean) {
   let saved = false;
-  if (!value || analyticsOptedOut()) {
+  if (analyticsOptedOut()) {
     saved = revokeUsage() && !value;
+  } else if (!value) {
+    // Withdraw first, even if storage is too full to remember "No thanks".
+    if (revokeUsage()) {
+      try {
+        localStorage.setItem(usageConsentKey, usageDeclined);
+        saved = localStorage.getItem(usageConsentKey) === usageDeclined;
+      } catch { /* Sharing stays off. The caller explains the failed save. */ }
+    }
   } else {
     try {
       localStorage.setItem(usageConsentKey, consentVersion);

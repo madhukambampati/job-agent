@@ -4,6 +4,9 @@ import { build, runnerImport } from "../../apps/web/node_modules/vite/dist/node/
 
 const root = fileURLToPath(new URL("../../apps/web/", import.meta.url));
 process.chdir(root);
+// runnerImport would otherwise establish development mode before the build,
+// removing the production-only first-visit message from this loopback fixture.
+process.env.NODE_ENV = "production";
 process.env.VITE_TOOL_USAGE = "1";
 process.env.TOOLKIT_CAREERKIT_LIVE = process.env.TOOLKIT_TECHVISUAL_LIVE = "0";
 const { registry } = (await runnerImport("./src/lib/registry.ts")).module;

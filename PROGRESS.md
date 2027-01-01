@@ -2,6 +2,10 @@
 
 ## Current phase
 
+**1 January 2027 · First-visit tool count choice.** The optional [D1 counter](ANALYTICS_SETUP.md) now offers equally visible Allow counts and No thanks actions above the main content. It requires no interaction to continue. The decision stays in this browser until changed or cleared. Settings and browser-wide objections still take priority. No new reporting fields, server changes, Umami, or third-party requests.
+
+Lint, types, 1,213 unit tests, 15 function tests and production build passed. First load is 232.6 KB within 235 KB. Chrome and iPhone-profile WebKit passed 26 local UI scenarios including five languages at 320 px and both failed-save paths. The initial test-only Vite build used development mode and omitted the prompt. Rebuilding the fixture in production mode verified consent, cross-tab decline, no retrospective reporting, and the browser privacy signals with eight new Playwright cases. WebKit cache revalidation was also checked with a previously loaded page.
+
 **1 January 2027 · Opt-in daily tool totals.** The owner requested a production release on Cloudflare Free. [Setup and private reporting queries](ANALYTICS_SETUP.md) cover the new independent table on the existing D1 binding. Counts require explicit browser agreement. No tool opens, page views, URLs, unique IDs or files are included. Umami remains disabled. This supersedes the earlier local-only approach below.
 
 Local checks passed for lint, types, 1,210 unit tests, 15 function tests, the production build and first load of 232.0 KB within 235 KB. The six D1 browser cases passed with actual loopback requests from desktop Chrome and Playwright mobile WebKit. They exercise same-tab and cross-tab consent, valid and invalid JSON and a two-input PDF with download. Cloudflare and GitHub release checks are separate.

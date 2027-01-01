@@ -5,6 +5,7 @@ import { brand } from "@/lib/site";
 import { useEffect, useState } from "react";
 import { setupHandoff } from "@/lib/handoff";
 import { createRootRoute, Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
+import { UsagePrompt } from "@/components/shell/UsagePrompt";
 import { VisitorFooter } from "@/components/shell/VisitorFooter";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
@@ -50,6 +51,7 @@ function RootLayout() {
       </aside>}
       <div className={`pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 ${landing || collapsed ? "" : "lg:ps-64"}`}>
         <div className="no-print"><TopBar collapsed={landing || collapsed} onToggleSidebar={landing ? undefined : () => setCollapsed(!collapsed)} /></div>
+        {import.meta.env.PROD && import.meta.env.VITE_TOOL_USAGE === "1" && <UsagePrompt />}
         <main id="main" tabIndex={-1} className="outline-none">
           <Outlet />
         </main>
