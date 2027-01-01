@@ -125,14 +125,16 @@ const accepts = (accept,type) => { const list = (accept ?? '').toLowerCase().spl
   return !list.length || list.some(item => [mimes[type],'.' + type,'*/*'].includes(item)); };
 // Pay and notice come from the profile. Everything else that reads like a legal,
 // identity or consent question stays with the applicant, even with a saved answer.
-const personal = /\b(?:gender|pronouns?|disab\w*|veteran|ethnic\w*|race|racial|religio\w*|sexual|birth|signature|sign here|background check|criminal|accommodation|health|indigenous|minority)\b/i;
+const personal = /\b(?:citizenship|work (?:status|eligibility)|gender|pronouns?|disab\w*|veteran|ethnic\w*|race|racial|religio\w*|sexual|birth|signature|sign here|background check|criminal|accommodation|health|indigenous|minority)\b/i;
 const own = label => manualQuestion.test(label) || personal.test(label);
 
 export function planAny(fields, {profile = {}, answers = [], resume = null}) {
   const person = {...profile,name:profile.name || [profile.givenName,profile.familyName].filter(Boolean).join(' '),
     location:[profile.city,profile.country].filter(Boolean).join(', ')};
   const facts = {...(profile.salary && {salary:profile.salary}),...(profile.notice && {start:profile.notice})};
-  const open = fields.filter(field => !field.has && !(field.checked && field.kind !== 'checkbox'));
+  // Some portals put the button's words in the name: "Resume Choose file".
+  const named = field => field.kind === 'file' ? {...field,label:field.label.replace(/(\S)\s+(?:choose|select|upload|browse|attach|drag|drop)\b.*$/i,'$1')} : field;
+  const open = fields.filter(field => !field.has && !(field.checked && field.kind !== 'checkbox')).map(named);
   const {actions,missing} = decideAnswers(open,{person,facts,hasResume:Boolean(resume),
     answers:answers.filter(item => !own(item.question)).map(item => ({question:item.question,answer:item.value}))});
   const of = n => fields.find(field => field.n === n), choices = [], left = new Set(missing.map(item => item.question));

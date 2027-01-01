@@ -105,7 +105,7 @@ export function decideAnswers(fields, data) {
     ['givenName',/^(?:first|given) name$|^prénom$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
     ['givenName',/^(?:what is your )?preferred (?:first )?name$/],['familyName',/^(?:what is your )?preferred last name$/],
     ['name',/^(?:(?:preferred )?full name|name|your full name|first (?:and )?last name|name first (?:and )?last|nom complet)$/],
-    ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel)$/],['tel',/^(?:phone|telephone|mobile|cell|téléphone)(?: number)?$/],
+    ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel)$/],['tel',/^(?:phone|telephone|(?:mobile|cell)(?: phone)?|téléphone)(?: number)?$/],
     ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],

@@ -5,7 +5,7 @@
 January 1, 2027 UTC · 0.6.67. Auto-apply limits, filling more employer forms, receipt emails and stated contacts.
 
 - **Changed** `checkJob` in `cloud/match.mjs` gives the reason a job was left out. `score` in `cloud/worker.mjs` compares the approved resume text with up to 10 descriptions a check. `extension/any-form.mjs` and `extension/fill-form.mjs` read and fill forms on listed application sites after a click. `receiptFor` in `cloud/replies.mjs` links a receipt email to one uncertain application. `publishedContacts` reads printed contacts.
-- **Verified** with synthetic data only, as recorded in [the test report](TEST_REPORT.md).
+- **Verified** with synthetic data, plus reading and filling one public Workable and one public Jobvite form without submitting, as recorded in [the test report](TEST_REPORT.md).
 - **Next** the owner tries **Fill this form** on real Workday, Workable, BambooHR, SmartRecruiters and iCIMS forms, connects a phone and tries one real application.
 
 ## 0.6.66

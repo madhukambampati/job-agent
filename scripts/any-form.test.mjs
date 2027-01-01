@@ -16,6 +16,14 @@ test('only saved details are proposed and personal questions always stay with th
   assert.deepEqual(choices.map(item=>[item.n,item.text]),[[0,'Synthetic Applicant'],[1,'fixture@example.invalid'],[2,'85000'],[3,'4'],[8,'Resume.pdf']]);
   assert.deepEqual(left.sort(),['Are you authorized to work in Canada?','City','Gender','I agree to the terms','Legal first name','Unlabelled question']);
 });
+test('labels read from real Workable and Jobvite forms are recognised',()=>{
+  const person={...profile,tel:'+14165550101'};
+  const {choices,left}=planAny([field(0,'*First name'),field(1,'Cell Phone'),field(2,'Mobile phone number'),field(3,'Resume Choose file',{kind:'file',accept:'.pdf,.doc'}),
+    field(4,'Citizenship Status',{kind:'select',options:['U.S. Citizen','Green Card Holder']}),field(5,'Sms Consent',{kind:'select',options:['Yes','No']}),field(6,'*Postal / Zip Code')],
+  {profile:person,resume:{name:'Resume.pdf',type:'pdf'},answers:[{question:'Citizenship Status',value:'U.S. Citizen'},{question:'Sms Consent',value:'Yes'}]});
+  assert.deepEqual(choices.map(item=>[item.n,item.text]),[[0,'Synthetic'],[1,'+14165550101'],[2,'+14165550101'],[3,'Resume.pdf']]);
+  assert.deepEqual(left.sort(),['*Postal / Zip Code','Citizenship Status','Sms Consent']);
+});
 test('an upload that refuses the file type stays with the applicant',()=>{
   const {choices,left}=planAny([field(0,'Resume',{kind:'file',accept:'.pdf'})],{profile,resume:{name:'Resume.docx',type:'docx'}});
   assert.deepEqual(choices,[]);assert.deepEqual(left,['Resume']);

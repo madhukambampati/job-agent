@@ -2,10 +2,12 @@
 
 ## 0.6.67 · January 1, 2027 UTC
 
-767/767 Node tests, type check, build and all 42 browser suites passed.
+768/768 Node tests, type check, build and all 42 browser suites passed.
 
 - With synthetic jobs, each Auto-apply limit left out only a known mismatch. A lowest match started the job that fits, left out the one below it and did not start a job whose description could not be read. A company with a recent interview was skipped, and came back after 30 days. Turning Auto-apply off deleted the resume text, scores and check history.
-- From the real toolbar popup, **Fill this form** filled four made-up layouts after the review: ordinary labels, named groups, web components and a same-site frame. It left work permit, legal name, consent, already filled and replaced fields alone, stopped at a password and at Workday's self-identification step, did not touch another site's frame and pressed no button. **No real Workday, Workable, BambooHR, SmartRecruiters or iCIMS form was opened.**
+- From the real toolbar popup, **Fill this form** filled four made-up layouts after the review: ordinary labels, named groups, web components and a same-site frame. It left work permit, legal name, consent, already filled and replaced fields alone, stopped at a password and at Workday's self-identification step, did not touch another site's frame and pressed no button.
+- On one public Workable form and one public Jobvite form, the same reading and filling code recognised the fields and filled the name, email, phone and city with made-up values. Outgoing form requests were blocked and nothing was submitted. The Workable resume field was recognised but not filled. Jobvite's resume opens from a button and stays with the applicant. This used the page code directly, not the toolbar popup. It found two faults, now fixed: a resume field named “Resume Choose file” was missed, and a citizenship question could have taken a saved answer.
+- SmartRecruiters answered the automated browser with a refusal, and iCIMS could not be reached. **Workday, BambooHR, SmartRecruiters and iCIMS forms are not checked on real pages.**
 - With a made-up mailbox, a receipt updated the only uncertain application at its company and nothing where two were uncertain. A code's digits never left the mailbox.
 - Contacts came only from sentences addressed to applicants. Accommodation, fraud, privacy and agency addresses were left out.
 - This has not run on a live employer's form. **No real application is confirmed as received.**
