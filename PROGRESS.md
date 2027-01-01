@@ -2,6 +2,15 @@
 
 ## Current phase
 
+January 1, 2027 UTC · live 0.6.74 applicant QA.
+
+- **Version** the live extension ZIP and branch manifest both report 0.6.74; the published ZIP checksum matches the downloaded artifact.
+- **Live job inventory** the refreshed public index contained 7,780 worldwide rows and 3,388 Canada rows, not 2.5 million scoreable jobs. The initial Canada view displayed 3,323 results, 2,804 without descriptions.
+- **Applicant flow** a PDF uploaded as the local default was reused in My Matches. On one live role, the tailored resume preserved all 1,086 normalized source tokens; the letter named the role, but four draft screening answers did not cover the employer form. Match scores were estimates, not validated eligibility.
+- **Delivery** no application was sent and no employer receipt was obtained. One posting's outbound board link did not open the employer form; the employer's form required unverified experience and address answers and had a different workplace designation from the listing. A second role with published salary met the minimum pay, but its required authorization, AI-use and experience answers remained for applicant review. No employer form received private details.
+- **Follow-up and replies** hiring-manager search offered unverified public search links. A synthetic imported email was classified as an interview in the live Inbox; real mailbox polling and recruiter replies were not tested. No outreach was sent.
+- **Remaining** do not claim employer delivery or reply alerts until a reviewed live application has a receipt and an opted-in mailbox detects an actual reply; show the number of scoreable jobs separately from link-only records, and make employer-verified location and required answers visible before handoff.
+
 January 1, 2027 UTC · 0.6.74. Second QA report.
 
 - **Changed** tailoring modes, cover letter structure, header links, the stop for jobs already applied to, and reasons for skills not counted.
