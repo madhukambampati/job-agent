@@ -7,7 +7,7 @@ export default function LikelyQuestions({resume,title,description,copy}:{resume:
   const [open,setOpen]=useState(false);
   const rows=useMemo(()=>open?draftAnswers({resume,title,description}):[],[open,resume,title,description]);
   return <details className="likely-questions" onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>Draft answers to common questions</summary>
+    <summary>Draft answers to likely screening questions</summary>
     <p>Written only from lines in your resume. Check them against the employer’s exact question, then edit and copy. Reasons for applying, years, pay, work permit and personal questions are left to you.</p>
     {open && !rows.length && <p>Your resume has no work examples to draft from.</p>}
     {rows.map(row=><Answer key={row.question+row.answer} row={row} copy={copy}/>)}

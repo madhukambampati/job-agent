@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.75
+
+Fixes from the third QA report.
+
+- **Cover letters for jobs outside your field** no longer fill space with general advice. They name what the job asks for and your resume has, then show your examples.
+- **Better example choice.** A posting that only calls its company "AI-first", or says it uses AI in hiring, no longer moves AI work to the top of your letter.
+- **Weak match notice.** Below 50%, the match report says how many of the job's requirements your resume shows and links to closer jobs.
+- **More skills recognised.** "Unit, API and UI tests" counts as unit testing, and code or merge request reviews count as code review.
+- **Requirements are no longer cut off** at "i.e." or in the middle of a word.
+- **Opening the same job again** points to its draft in Tracker. It used to say the company limit was reached.
+- **Draft answers** are now called "Draft answers to likely screening questions", so they are easier to find in Apply.
+
 ## 0.6.74
 
 Fixes from the second QA report.

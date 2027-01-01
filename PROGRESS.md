@@ -2,7 +2,15 @@
 
 ## Current phase
 
-January 1, 2027 UTC · 0.6.74. Second QA report.
+January 1, 2027 UTC · 0.6.75. Third QA report.
+
+- **Changed** letters for jobs outside the applicant's field, example choice, a weak match notice, skill recognition, requirement labels, and the message when a job is opened twice.
+- **Verified** with the posting from the report and on 20 open Canadian testing jobs. No word was added to any resume.
+- **Limits** public automatic submission still needs each portal's permission and the owner's decision. The feed holds about 7,800 openings, and more needs a licensed provider. Hiring manager search opens a search and does not confirm a person. Gmail alerts need the applicant's own script.
+
+## 0.6.74
+
+Second QA report.
 
 - **Changed** tailoring modes, cover letter structure, header links, the stop for jobs already applied to, and reasons for skills not counted.
 - **Verified** on 20 open Canadian testing jobs from the live feed: the resumes differ on 16, the letters on all 20. No word was added to any resume.

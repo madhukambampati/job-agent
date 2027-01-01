@@ -30,6 +30,7 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
     {report.score === null && <p>No scorable criteria detected. Check the full posting manually.</p>}
     {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>criterionLabel(item)).join(', ')}</p>}
     {report.total>0 && <p className="match-points">{report.earned} of {report.total} weighted points · {shared.length} of {report.breakdown.length} criteria supported</p>}
+    {report.score!==null && report.score<50 && report.breakdown.length>2 && <p className="notice" role="status"><strong>Weak match</strong> · Your resume shows {shared.length} of the {report.breakdown.length} things this job asks for. The drafts can only use what your resume says, so they will read less relevant here. <a href="/jobs/matches/">See closer matches</a></p>}
     {report.reasons.map(reason=><p key={reason}>{reason}</p>)}
     <div className="match-terms">
       <p><b>Shared terms</b>{shared.length ? shared.map(item=>

@@ -1,4 +1,4 @@
-import { hasTerm, matchesJob } from './jobs.mjs';
+import { canonicalSkill, hasTerm, matchesJob } from './jobs.mjs';
 
 // These are prospective approaches and interview questions. Never assert a
 // duty, achievement, metric, employer practice or credential from a template.
@@ -262,7 +262,11 @@ export function makeLetter(title, company, name, result, description = '',tone='
         (plainCase(skill)===skill || proof.body.toLowerCase().includes(skill.toLowerCase().replace(/(?:s|ing)$/,''))))).slice(0,proofs.length>3 ? 5 : 3);
     const asks = shown.length ? 'Your posting asks for ' + listed(shown.map(plainCase)) +
       (proofs.length>1 ? ', and these examples show my experience with ' : ', and this example shows my experience with ') + (shown.length>1 ? 'them.' : 'it.') : '';
-    return [sentence((formal?'I am applying for ':'I’m applying for ')+position),personalIntroduction(profile?.body),asks].filter(Boolean).join(' ');
+    // No example names a wanted skill, but the resume does. Say only that.
+    const known = asks || !proofs.length ? [] : result.matchedSkills.filter(skill=>hasTerm(description,skill)).slice(0,3);
+    const covers = known.length ? 'Your posting asks for ' + listed(known.map(plainCase)) + ', and my resume includes ' +
+      (known.length>2 ? 'all of them.' : known.length>1 ? 'both.' : 'it.') : '';
+    return [sentence((formal?'I am applying for ':'I’m applying for ')+position),personalIntroduction(profile?.body),asks || covers].filter(Boolean).join(' ');
   }
   function evidence() {
     // An explicit skills statement supports naming tools, never an invented
@@ -280,7 +284,10 @@ export function makeLetter(title, company, name, result, description = '',tone='
       : 'Your posting left me curious about ' + topic + '.';
   }
   function invitation() {
-    const terms = listed(focus.slice(0,2).map(row=>row.label));
+    const terms = listed(focus.slice(0,2).map(({label})=>{
+      const name = canonicalSkill(label);
+      return plainCase(name.toLowerCase()===label.toLowerCase() ? name : label);
+    }));
     const team = company && company.length <= 48 ? ' at ' + company : ' on your team';
     const opener = formal ? 'I would welcome the opportunity to discuss how to put ' :
       warm ? 'I’d be glad to talk with you about how to put ' : 'I’d welcome a conversation about how to put ';
@@ -294,9 +301,16 @@ export function makeLetter(title, company, name, result, description = '',tone='
   const paragraphs = () => [greeting,opening(),evidence(),proposal,extra,invitation(),signoff];
   const letter = () => paragraphs().filter(Boolean).join('\n\n');
   const count = () => words(letter());
+  // General advice says nothing about this job. Leave it out when the real
+  // examples already make a letter of reasonable length.
+  if (!context && !result.roleOnly && proofs.length>1) {
+    const general = proposal;
+    proposal = '';
+    if (count()<100) proposal = general;
+  }
   // The applicant's own work matters most. Give up the proposed approach
   // first, then the last example, and keep even a long first one.
-  if (count()>350) proposal=question();
+  if (count()>350 && proposal) proposal=question();
   while (count()>350 && proofs.length>2) proofs.pop();
   if (count()>350) profile=undefined;
   if (count()>350) proposal='';

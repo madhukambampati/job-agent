@@ -173,6 +173,11 @@ try {
   assert.equal(await score.count(),0);
   await button('Recalculate match').click();
   assert.equal(await score.innerText(),'0%');
+  // A poor fit is named as one, with a way to closer jobs.
+  const weak=dialog.getByText('Weak match',{exact:true}).locator('..');
+  assert.match(await weak.innerText(),/Your resume shows 0 of the \d+ things this job asks for/);
+  assert.equal(await weak.getByRole('link',{name:'See closer matches'}).getAttribute('href'),'/jobs/matches/');
+  if (process.env.SHOT) { await page.setViewportSize({width:390,height:844}); await weak.scrollIntoViewIfNeeded(); await page.screenshot({path:process.env.SHOT}); }
   await button('Track application').click();
   const records = await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')));
   assert.equal(records[0].score,'0');

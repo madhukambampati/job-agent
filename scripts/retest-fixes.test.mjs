@@ -4,6 +4,8 @@ import { prepareApplication } from '../web/lib/application.mjs';
 import { linkHeader } from '../web/lib/name-header.mjs';
 import { appliedBefore } from '../web/lib/track-job.mjs';
 import { matchNote, matchStatus, scoreResume } from '../web/lib/scoring.mjs';
+import { checkHandoff } from '../web/lib/handoff.mjs';
+import { stageReview } from '../web/lib/track-job.mjs';
 import { checkClaims } from '../web/lib/fact-ledger.mjs';
 
 const resume = ['Taylor E','Toronto, ON | taylor@example.test | LinkedIn | GitHub','Professional Summary',
@@ -91,4 +93,36 @@ test('what the employer sells is not a requirement, and every uncounted term say
   assert.equal(matchStatus(risk),'unverified');
   assert.match(matchNote(risk),/Risk-based testing\. That is close, but not the same/);
   assert.match(matchNote(rows.find(row=>row.skill==='MongoDB')),/does not name this/);
+});
+
+test('a list of test types shares its noun, and a code review counts as one', () => {
+  const found=(line,post='Required: unit testing, code review.')=>scoreResume('Taylor E\nExperience\nQA Engineer | A | 2023 - Present\n'+line,post,'QA')
+    .breakdown.filter(row=>row.evidence).map(row=>row.skill).sort();
+  assert.deepEqual(found('• Integrated unit, API and UI tests in Jenkins.'),['Unit testing']);
+  assert.deepEqual(found('• Ran unit/integration tests for each release.'),['Unit testing']);
+  assert.deepEqual(found('• Review peer merge requests for the test framework.'),['Code review']);
+  // A list of other things next to a test word proves nothing.
+  assert.deepEqual(found('• Priced each unit, API calls and storage for the team.'),[]);
+  assert.deepEqual(found('• Built the API, UI and database for an internal tool.','Required: API testing, UI testing.'),[]);
+});
+
+test('a requirement is not cut at “i.e.” or in the middle of a word', () => {
+  const posting='Qualifications:\n- Strong grasp of software engineering principles (i.e. code review, unit testing, scalability).\n'+
+    '- Experience in planning and decision making approaches (e.g., optimal control, optimization based approaches, search methods, probabilistic decision making).\n- Experience owning a product with many customers that depend on it every single day across several regions and more than one legal entity worldwide.';
+  const names=scoreResume(resume,posting,'Engineer').breakdown.map(row=>row.skill);
+  assert.ok(names.includes('Unit testing') && names.includes('Code review'));
+  assert.ok(!names.some(name=>/\(i\.e\.$|,$/.test(name)),names.join('\n'));
+  assert.ok(names.includes('Experience in planning and decision making approaches.'));
+  assert.ok(names.some(name=>/^Experience owning .* \p{L}+…$/u.test(name) && name.length<=120));
+});
+
+test('a job outside the applicant’s field gets examples and facts, not general advice', () => {
+  const description='Acme is an AI-first company.\nYou will design motion planning software.\nRequired: Python, Kubernetes, code review.\nExperience in robotics.\nWe may use AI to review applications.';
+  for (const tailoring of ['honest','aggressive']) {
+    const {letterText}=prepareApplication({resume:resume+'\n• Evaluated an AI chatbot with a set of sample prompts.\n• Reviewed merge requests for the shared Python test library and explained each finding to its author.\n• Wrote Python scripts that compare Kubernetes settings between two test environments before each release.',
+      title:'Robotics Software Engineer',company:'Example Labs',description,tailoring});
+    assert.doesNotMatch(letterText,/left me curious|Code Review|Unit Testing/);
+    assert.match(letterText,/Python/);
+    assert.match(letterText,/reviewed merge requests/i);
+  }
 });

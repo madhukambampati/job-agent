@@ -150,7 +150,7 @@ const headings = [
 
 function* criteriaLines(posting) {
   let section = 'general';
-  for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])(?<!\be\.g\.)\s+/i)) {
+  for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])(?<!\b(?:e\.g|i\.e|etc|incl|vs|approx)\.)\s+/i)) {
     line = line.replace(/\*\*|__/g,'').replace(/^\s*[-*–—●▪◦]\s*/,'').trim();
     if (!line) continue;
     const colon = line.indexOf(':');
@@ -455,6 +455,13 @@ function distinctCriteria(criteria) {
   return groups.filter(group=>!redundant.has(group)).map(group=>group.row);
 }
 
+// Keep a requirement readable as a label. Drop a list of examples in
+// brackets first, and end on a whole word.
+function shortLabel(label) {
+  const text = label.length > 120 ? label.replace(/\s*\((?:e\.g|i\.e)\.[^)]*\)/gi,'') : label;
+  return text.length <= 120 ? text : text.slice(0,118).replace(/[\s,;:(]+\S*$/,'') + '…';
+}
+
 function extractCriteria(posting) {
   const qualifications = new Set();
   const criteria = new Map();
@@ -473,7 +480,7 @@ function extractCriteria(posting) {
     const credential = /\b(?:certification|licen[cs]e|certificate)\b/i.test(line);
     if ((credential && !terms.some(t=>t.kind==='certification')) || (!terms.length && manual && /\p{L}{2}/u.test(line))) {
       const label = line.replace(/^(?:(?:required|must[- ]have|mandatory|essential)[: ]+|(?:you )?must (?:have |be )?)/i,'').trim();
-      if (label.length > 2 && !/^(?:preferred|required|requirements?|education|experience|qualifications?)[.:]?$/i.test(label)) terms.push({skill:label.slice(0,120),kind:'requirement',start:0,end:line.length});
+      if (label.length > 2 && !/^(?:preferred|required|requirements?|education|experience|qualifications?)[.:]?$/i.test(label)) terms.push({skill:shortLabel(label),kind:'requirement',start:0,end:line.length});
     }
     if (terms.some(t=>t.kind!=='skill') && qualifications.size<20) qualifications.add(line.slice(0,320));
     for (const choices of alternatives(line,terms.sort((a,b)=>a.start-b.start))) {

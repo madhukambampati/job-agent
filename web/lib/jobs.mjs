@@ -74,7 +74,7 @@ const skills = [
   'Test cases', 'Test plans', 'Defect tracking', 'Root cause analysis', 'Usability testing', 'Smoke testing',
   'User acceptance testing', 'Cross-browser testing', 'UI testing', 'Continuous integration', 'Continuous delivery',
   'Data visualization', 'Statistical analysis', 'Business intelligence', 'Process improvement', 'Documentation',
-  'Risk assessment', 'Team leadership', 'Conflict resolution', 'Problem solving', 'Time management',
+  'Code review', 'Risk assessment', 'Team leadership', 'Conflict resolution', 'Problem solving', 'Time management',
 ];
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Only equivalent names share evidence. Adjacent technologies remain distinct.
@@ -99,6 +99,7 @@ const aliases = {
   'Project management':['managed projects','managing projects','project-management'], 'Business intelligence':['business-intelligence'],
   'Risk assessment':['risk assessments','assessed risks','assessing risks'], 'Team leadership':['led teams','leading teams','led a team'],
   'Problem solving':['problem-solving'], 'Process improvement':['process improvements'], 'Requirements gathering':['gathered requirements','gathering requirements','requirements elicitation'],
+  'Code review':['code reviews','reviewed code','reviewing code','peer review of code','pull request reviews','pull request review','reviewed pull requests','review pull requests','reviewed merge requests','review merge requests','peer merge requests','merge request reviews'],
   'Test cases':['test case'], 'Test plans':['test plan'], 'Defect tracking':['bug tracking','tracking defects','tracked defects'],
   'Root cause analysis':['root-cause analysis','root cause analyses'], 'User acceptance testing':['UAT','user acceptance tests'],
   'Cross-browser testing':['cross browser testing','cross-browser tests'], 'UI testing':['UI tests','UI test'],
@@ -118,9 +119,10 @@ const skillNames = new Map(skills.flatMap(skill => [skill,...(aliases[skill] ?? 
 export const canonicalSkill = term => skillNames.get(term.toLowerCase()) ?? term;
 const bounded = terms => '(?<![\\p{L}\\p{N}])(?:' + terms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])';
 // In "mobile and API testing", the first modifier shares the second noun.
+// "Unit, API and UI tests" shares it across the whole list.
 // Match only test categories joined affirmatively and keep both source offsets.
 const categories = '(?:mobile|API|UI|unit|integration|regression|functional|manual|automated|exploratory|end-to-end|E2E)';
-const sharedTest = String.raw`\b(${categories})(?=[ \t]+(?:(?:and|&)[ \t]+${categories}[ \t]+test(?:s|ing)?\b|test[ \t]+cases?\b))`;
+const sharedTest = String.raw`\b(${categories})(?=[ \t]+(?:(?:and|&)[ \t]+${categories}[ \t]+test(?:s|ing)?\b|test[ \t]+cases?\b)|[ \t]*[,/][ \t]*(?:${categories}[ \t]*[,/][ \t]*){0,4}(?:(?:and|&)[ \t]+)?${categories}(?:[ \t]+(?:and|&)[ \t]+${categories})?[ \t]+test(?:s|ing)\b)`;
 const scan = new RegExp(sharedTest+'|'+bounded([...skillNames.keys()].sort((a,b) => b.length-a.length)), 'giu');
 const skillPatterns = new Map(skills.map(skill => [skill,new RegExp(bounded([...(aliases[skill] ?? []),skill]), 'iu')]));
 
@@ -177,7 +179,7 @@ export function skillMentions(text) {
 }
 export const termIndex = (text, term) => {
   const skill = canonicalSkill(term);
-  if (['Go','JavaScript','TypeScript','End-to-end testing','Test automation','Customer service'].includes(skill) || (skill.endsWith(' testing') && /(?: and | & )/i.test(text))) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
+  if (['Go','JavaScript','TypeScript','End-to-end testing','Test automation','Customer service'].includes(skill) || (skill.endsWith(' testing') && /(?: and | & |[,\/])/i.test(text))) return skillMentions(text).find(hit => hit.skill === skill)?.start ?? -1;
   return (skillPatterns.get(skill) ?? new RegExp(bounded([term]),'iu')).exec(text)?.index ?? -1;
 };
 export const hasTerm = (text, term) => termIndex(text,term) >= 0;

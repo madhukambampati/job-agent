@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.75 · January 1, 2027 UTC
+
+817/817 Node tests, type check, build and all 44 browser suites passed.
+
+- The Staff Planner posting from the QA report, with one real resume: the letter now names code review, unit testing and Python, and holds no general advice. Code review counts as supported, and no requirement label is cut off.
+- 20 open Canadian testing jobs: Honest and Aggressive resumes still differ on 16 and letters on 20. No tailored resume holds a word that is not in the original.
+- No employer form was opened or sent for this release.
+
 ## 0.6.74 · January 1, 2027 UTC
 
 813/813 Node tests, type check, build and all 44 browser suites passed.

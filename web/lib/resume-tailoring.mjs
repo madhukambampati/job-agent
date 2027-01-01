@@ -371,7 +371,9 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
   const topics = keywords(title + ' ' + description);
   const titleTopics = keywords(title);
   const ai = /\b(?:agentic|ai|llms?|artificial intelligence|large language models?)\b/i;
-  const aiRole = ai.test(title) || ai.test(description);
+  // "AI-first company" or "we may use AI in hiring" does not make it AI work.
+  const aiWork = /\b(?:agentic|llms?|large language models?|generative ai|genai|prompt engineering|ai[- ](?:agents?|systems?|models?|evaluations?|quality|testing|features?|products?|applications?|assistants?))\b|\b(?:test|evaluat|validat)\w*\b[^.\n]{0,30}\bai\b/i;
+  const aiRole = ai.test(title) || aiWork.test(description.replace(/[^.\n]*\b(?:hiring|recruit\w*|applicants?|resumes?|application materials)\b[^.\n]*/gi,''));
   // A role label can help order the candidate's own examples. It cannot
   // establish a requirement. SDET and QA often have no literal word overlap.
   const testingRole=roleOnly && matchesJob({title},{role:'qa'});

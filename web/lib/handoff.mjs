@@ -22,6 +22,10 @@ export function checkHandoff(records,job,settings,baseId,reserved,now=new Date()
     } catch { throw new Error(changed); }
     counted=records.filter(other=>other!==item);
   }
+  // Opening the same job twice is one application, not a second one that
+  // uses up the day's limit. Its draft is waiting in Tracker.
+  if (!reserved && records.some(item=>item.pack && isTracked(job,[item]) && outstandingReview(item) && !isLocalPreparation(item)))
+    throw new Error('You already have a draft of this job in Tracker. Open Tracker and continue from there.');
   const {reason}=guard(counted,settings,now,job.company);
   if (reason) throw new Error(reason);
   const key=companyKey(job.company);
