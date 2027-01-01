@@ -245,7 +245,7 @@ export const es: Translations<MessageKey> = {
   "home.studio.photo": "Edita, mejora, recorta y combina fotos.",
   "home.studio.audio": "Graba, edita y limpia audio y pódcasts.",
   "home.quickTools": "Explorar por categoría",
-  "home.quickToolsIntro": "Encuentra herramientas según la tarea que quieres realizar.",
+  "home.quickToolsIntro": "Hay {tools} herramientas distintas y {shortcuts} accesos directos. Algunos aparecen en varias categorías.",
   "home.viewAll": "Ver catálogo",
   "home.shortcutCount": { one: "+ {count} página de acceso directo", other: "+ {count} páginas de acceso directo" },
   "home.pagesTotal": "{tools} herramientas y {pages} páginas en total, contando accesos directos como HEIC a JPG.",

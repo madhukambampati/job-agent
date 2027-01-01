@@ -69,6 +69,13 @@ test("invoice direct PDF retains independently checked amounts and the print wor
   expect(pdf.getPageCount()).toBe(1);
   expect(pdf.getPage(0).getWidth()).toBeCloseTo(595.28, 1);
   expect(pdf.getPage(0).getHeight()).toBeCloseTo(841.89, 1);
+  const selectable = (await pdfText(new Uint8Array(bytes))).join("").replace(/\s+/g, "");
+  for (const value of ["SyntheticDesignStudio", "ExampleCafe", "Originalillustration", "104.00", "100.00"]) expect(selectable).toContain(value);
+  await expect(page.getByRole("region", { name: "Downloaded invoice PDF" })).toContainText("1 A4 page · selectable PDF");
+  const picturePending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download picture PDF", exact: true }).click();
+  const picture = new Uint8Array(await readFile((await (await picturePending).path())!));
+  expect(await pdfText(picture)).toEqual([""]);
   await expect(page.getByRole("region", { name: "Downloaded invoice PDF" })).toContainText("1 A4 page · picture PDF");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Print / Save as PDF", exact: true }).click();
@@ -109,6 +116,11 @@ test("invoice local export paginates multilingual fields and refuses invalid amo
   const bytes = await readFile((await download.path())!);
   const pages = (await PDFDocument.load(bytes)).getPageCount();
   expect(pages).toBeGreaterThan(2);
+  const extracted = await pdfText(new Uint8Array(bytes));
+  expect(extracted).toHaveLength(pages);
+  expect(extracted.every(text => text.trim().length > 0)).toBe(true);
+  const content = extracted.join("").normalize("NFC").replace(/[\s\u200e\u200f]/g, "");
+  for (const part of ["నమూనా", "नमूना", "Item1—Original", "Item60—Original"]) expect(content).toContain(part);
   await page.getByRole("group", { name: "Item 1", exact: true }).getByLabel("Qty", { exact: true }).fill("-1");
   await page.getByRole("button", { name: "Download PDF", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Fix the highlighted fields first." })).toBeVisible();

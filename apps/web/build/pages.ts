@@ -191,7 +191,7 @@ export function buildOrigins(rawSiteUrl?: string) {
 export function sitePages(brandName: string, rawSiteUrl: string | undefined): Plugin {
   const { preview, siteUrl } = buildOrigins(rawSiteUrl);
   const opts: SiteOptions = { brandName, siteUrl };
-  let root = process.cwd(), outDir = "dist";
+  let root = process.cwd(), outDir = "dist", base = "/";
   return {
     name: "platform-site-pages",
     apply: "build",
@@ -201,6 +201,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
     },
     configResolved(c) {
       root = c.root;
+      base = c.base;
       outDir = path.resolve(c.root, c.build.outDir);
     },
     transformIndexHtml(html) {
@@ -215,13 +216,27 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: webManifest({ ...opts, description: SITE_DESCRIPTION }) });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(opts) });
     },
-    async writeBundle() {
+    async writeBundle(_, bundle) {
       const { module } = await runnerImport<{ registry: { route: string; name: string; description: string; status: string }[] }>(path.join(root, "src/lib/registry.ts"), { configFile: false, root });
       const tools: PageMeta[] = module.registry.filter((t) => t.status === "available").map((t) => ({ route: t.route, title: t.name, description: t.description }));
       const pages = [...tools, ...staticPages(brandName)];
       const built = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
       const template = deferAppAssets(built);
       fs.writeFileSync(path.join(outDir, "index.html"), template);
+      // Overlap these commonly opened pages with entry startup on direct visits.
+      // Keep the hints inert until native load (WebKit), scoped to the requested
+      // route, and exclude dynamic imports such as file-processing engines.
+      const directPages = new Set(["/settings", "/unit-converter", "/case-converter"]);
+      const pageTemplate = (route: string) => {
+        if (!directPages.has(route)) return template;
+        const chunk = Object.values(bundle).find(c => c.type === "chunk" && c.isDynamicEntry && c.name === route.slice(1));
+        if (chunk?.type !== "chunk") throw new Error(`Missing route chunk for ${route}`);
+        const links = [chunk.fileName, ...chunk.imports]
+          .filter(file => file.endsWith(".js") && !template.includes(`="${base}${file}"`))
+          .map(file => `<link rel="modulepreload" crossorigin href="${esc(base + file)}">`)
+          .join("\n    ");
+        return template.replace("</template>", () => links + "\n    </template>");
+      };
       const seen = new Set<string>();
       for (const p of pages) {
         if (!prerenderable(p.route)) throw new Error(`Route ${p.route} cannot be prerendered`);
@@ -229,7 +244,7 @@ export function sitePages(brandName: string, rawSiteUrl: string | undefined): Pl
         seen.add(p.route);
         const file = path.join(outDir, `${p.route.slice(1)}.html`);
         if (fs.existsSync(file) || fs.existsSync(path.join(outDir, p.route.slice(1)))) throw new Error(`Route ${p.route} collides with a built file`);
-        fs.writeFileSync(file, renderPage(template, p, opts));
+        fs.writeFileSync(file, renderPage(pageTemplate(p.route), p, opts));
       }
       fs.writeFileSync(path.join(outDir, "404.html"), notFoundHtml(built, brandName));
       const { module: extra } = await runnerImport<{ STATIC_APP_PAGES: PageMeta[] }>(path.join(root, "src/lib/static-routes.ts"), { configFile: false, root });

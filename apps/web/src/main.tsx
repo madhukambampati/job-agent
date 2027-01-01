@@ -32,7 +32,8 @@ const router = createRouter({
   defaultNotFoundComponent: NotFound,
   defaultPendingComponent: RoutePending,
   defaultPendingMs: 150,
-  defaultPendingMinMs: 200,
+  // Keep feedback for a stalled route, but never hold back a ready page.
+  defaultPendingMinMs: 0,
 });
 
 declare module "@tanstack/react-router" {
@@ -98,6 +99,19 @@ if (mountable) {
   const requestOffline = () => { offlineRequested = true; };
   window.addEventListener("toolkit:offline-use", requestOffline, { once: true });
   const missingSummary = document.querySelector("body > main.prerender");
+  // React can first commit an empty shell while the lazy route is arriving.
+  // Keep the static heading and links until either the page or its accessible
+  // loading/error state is actually in the DOM, then remove them before paint.
+  const summary = rootElement.querySelector(":scope > main.prerender");
+  if (summary) {
+    rootElement.after(summary);
+    const firstContent = new MutationObserver(() => {
+      if (!rootElement.firstElementChild) return;
+      summary.remove();
+      firstContent.disconnect();
+    });
+    firstContent.observe(rootElement, { childList: true });
+  }
   const finish = router.subscribe("onResolved", () => {
     if (leaving) return;
     missingSummary?.remove();

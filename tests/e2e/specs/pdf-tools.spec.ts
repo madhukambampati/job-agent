@@ -137,6 +137,28 @@ test.describe("PDF tool pages", () => {
     expect(size).toEqual([300, 400]);
   });
 
+  test("compression suggests Clean up for selectable text and resets the hint for scans", async ({ page }) => {
+    const textPdf = await samplePdf(2, { text: i => i ? "Keep this sentence searchable." : "" });
+    await page.goto("/compress-pdf");
+    await choose(page, "Choose a PDF", asFile("letter.pdf", textPdf));
+    await readyPdf(page, 2);
+    const hint = page.getByText(/This PDF has selectable text\. Try Clean up first/);
+    await expect(hint).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Preserve quality/ })).toBeChecked();
+    await page.getByRole("radio", { name: /Pages as pictures/ }).check();
+    await expect(hint).toContainText("can make the file larger");
+    await page.getByRole("button", { name: "Compress PDF" }).click();
+    const raster = await download(page, /^Download processed copy letter-compressed\.pdf$/);
+    expect(await pdfText(raster.bytes)).toEqual(["", ""]);
+    const original = await download(page, /^Download original letter\.pdf$/);
+    expect(original.bytes).toEqual(textPdf);
+    await choose(page, "Choose a PDF", asFile("scan.pdf", raster.bytes));
+    await expect(page.getByText("scan.pdf", { exact: true })).toBeVisible();
+    await readyPdf(page, 2);
+    await expect(hint).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Result" })).toHaveCount(0);
+  });
+
   test("compress to 200 KB fits the limit; clean-up keeps the text", async ({ page }) => {
     test.setTimeout(180_000);
     const big = await samplePdf(2, { noise: 900, text: (i) => `KEEP-${i + 1}` });

@@ -242,7 +242,7 @@ From Phase 6 on, limitations are kept only in code and shown on each tool page (
 
 **Invoice Generator**
 - Does arithmetic only. It doesn't know which taxes apply to you, or the legal invoice requirements in your country: enter your own rates and check local rules.
-- Direct PDF downloads are picture pages without selectable text or document accessibility. Browser Print / Save as PDF remains available, but copied Telugu/Hindi/Arabic text can be corrupted; standalone HTML preserves Unicode text. See INVOICE_MULTILINGUAL_OUTPUT.md.
+- Invoice downloads include a selectable text layer. The separate picture PDF omits it. Neither PDF provides document structure tags. Browser printing can affect copied Telugu, Hindi or Arabic text. Standalone HTML preserves the original Unicode text. See INVOICE_MULTILINGUAL_OUTPUT.md.
 - Business details are remembered only if you turn on "Remember my business details on this device".
 
 **Markdown Editor**

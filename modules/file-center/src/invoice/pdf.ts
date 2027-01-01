@@ -1,4 +1,5 @@
 /** Direct, browser-local A4 export. Text is rasterized with the browser's actual script shaping. */
+import { InvoiceTextLayer } from "./text-layer";
 import { formatMoney, type Invoice, type Party, type Totals } from "./engine";
 import { displayInvoiceNumber } from "./numbers";
 import { formatMessage } from "@platform/i18n";
@@ -12,7 +13,7 @@ export function invoiceDate(iso: string, locale: string): string {
   try { return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(y, m - 1, d)); } catch { return iso; }
 }
 
-export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, onProgress: (page: number) => void = () => {}, tx: (source: string, vars?: Record<string, string | number>) => string = (source, vars) => formatMessage(source, "en", vars), notice = "") {
+export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, onProgress: (page: number) => void = () => {}, tx: (source: string, vars?: Record<string, string | number>) => string = (source, vars) => formatMessage(source, "en", vars), notice = "", selectable = true) {
   const BOTTOM = H - (notice ? 84 : 62);
   if (Object.keys(totals.errors).length) throw new Error(tx("Fix the highlighted fields before downloading."));
   const { newPdf, savePdf, openPdf } = await import("@platform/pdf-tools/engine");
@@ -26,6 +27,7 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
   const family = getComputedStyle(document.body).fontFamily;
   const rtl = /^ar(?:-|$)/i.test(locale);
   let y = M, pages = 0, totalBytes = 0;
+  let layer: InvoiceTextLayer | undefined;
   const money = (n: bigint) => formatMoney(n, inv.currency, locale);
   const font = (size = 12, bold = false) => { ctx.font = `${bold ? 700 : 400} ${size}px ${family}`; ctx.textBaseline = "top"; ctx.direction = rtl ? "rtl" : "ltr"; };
   const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(locale, { granularity: "grapheme" }) : null;
@@ -54,10 +56,18 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
     font(size, bold); ctx.fillStyle = colour;
     const right = align === "end" ? !rtl : rtl;
     ctx.textAlign = right ? "right" : "left";
-    rows.forEach((row, i) => ctx.fillText(row, right ? left + width : left, top + i * size * 1.4));
+    rows.forEach((row, i) => {
+      const y = top + i * size * 1.4;
+      ctx.fillText(row, right ? left + width : left, y);
+      if (layer) {
+        const rowWidth = ctx.measureText(row).width;
+        layer.line(row, right ? left + width - rowWidth : left, y, size, rowWidth, char => ctx.measureText(char).width);
+      }
+    });
     return rows.length * size * 1.4;
   }
   function start() {
+    layer = selectable ? new InvoiceTextLayer() : undefined;
     ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); y = M;
     ctx.fillStyle = "#0f766e"; ctx.fillRect(M, 27, W - M * 2, 3);
   }
@@ -69,7 +79,9 @@ export async function invoicePdf(inv: Invoice, totals: Totals, locale: string, o
     totalBytes += blob.size;
     if (totalBytes > 32 * 1024 * 1024) throw new Error(tx("This invoice is too large for a safe local export. Try fewer items or a smaller logo."));
     const image = await pdf.embedPng(new Uint8Array(await blob.arrayBuffer()));
-    pdf.addPage([595.28, 841.89]).drawImage(image, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    const page = pdf.addPage([595.28, 841.89]);
+    page.drawImage(image, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    layer?.attach(page, W, H);
     onProgress(pages); await new Promise<void>(r => requestAnimationFrame(() => r()));
   }
   async function ensure(height: number, table = false) {

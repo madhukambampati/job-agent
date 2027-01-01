@@ -81,7 +81,17 @@ test("redaction explains picture invoices and confirms black pixels after manual
   await item.getByLabel("Description", { exact: true }).fill("Sample work");
   await item.getByLabel("Qty", { exact: true }).fill("1");
   await item.getByLabel("Unit price", { exact: true }).fill("276.10");
-  const bytes = await download(page, "Download PDF");
+  const searchable = await download(page, "Download PDF");
+  const bytes = await download(page, "Download picture PDF");
+  expect((await pdfText(searchable)).join(" ")).toContain("Example Client");
+  await open(page, "/redact-pdf", searchable);
+  await page.getByLabel("Word or phrase").fill("Example Client");
+  await page.getByRole("button", { name: "Find and mark" }).click();
+  await expect(page.getByText("Marked 1 match on page 1.")).toBeVisible();
+  await page.getByRole("button", { name: "Redact and save" }).click();
+  expect(await pdfText(await download(page, "Download redacted.pdf"))).toEqual([""]);
+
+  // The picture-only export still needs the no-text warning and manual marking.
   expect(await pdfText(bytes)).toEqual([""]);
   await open(page, "/redact-pdf", bytes);
   await page.getByLabel("Word or phrase").fill("Example Client");

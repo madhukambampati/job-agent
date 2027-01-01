@@ -2659,5 +2659,11 @@
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "కోడ్ పంచుకునే ముందు పేరు, UPI ID సరిచూసుకోండి. తప్పు IDకి పంపిన డబ్బు తిరిగి రాకపోవచ్చు.",
   "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "నిజమైన లావాదేవీలకు మాత్రమే వాడండి. పంపే ముందు పేర్లు, మొత్తాలు, పన్నులు, స్థానిక నియమాలు సరిచూసుకోండి. ఇది అకౌంటింగ్ లేదా పన్ను సలహా కాదు.",
   "1 document · {pages} total pages.": "1 పత్రం · మొత్తం {pages} పేజీలు.",
-  "Show password": "పాస్‌వర్డ్ చూపించు"
+  "Show password": "పాస్‌వర్డ్ చూపించు",
+  "This PDF has selectable text. Try Clean up first to keep it searchable. Converting pages to pictures can make the file larger.": "ఈ PDFలో వచనాన్ని ఎంచుకోవచ్చు. దానిలో వెతకగలిగేలా ముందుగా శుభ్రపరచండి ఎంపికను ప్రయత్నించండి. పేజీలను చిత్రాలుగా మారిస్తే ఫైల్ పరిమాణం పెరగవచ్చు.",
+  "Download picture PDF": "చిత్ర PDF డౌన్‌లోడ్ చేయండి",
+  "Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device.": "PDF డౌన్‌లోడ్‌లో పాఠ్యాన్ని ఎంచుకోవచ్చు. చిత్ర PDFలో చిత్రాలు మాత్రమే ఉంటాయి. ప్రింట్ చేసిన PDF నుంచి కొన్ని లిపులను కాపీ చేస్తే తప్పులు రావచ్చు. అసలు యూనికోడ్ పాఠ్యం కోసం HTML వాడండి. అన్ని ఫైళ్లు ఈ పరికరంలోనే ఉంటాయి.",
+  "{pages} A4 page · selectable PDF · last exported version": "{pages} A4 పేజీ · పాఠ్యాన్ని ఎంచుకోగల PDF · చివరిగా ఎగుమతి చేసిన వెర్షన్",
+  "{pages} A4 pages · selectable PDF · last exported version": "{pages} A4 పేజీలు · పాఠ్యాన్ని ఎంచుకోగల PDF · చివరిగా ఎగుమతి చేసిన వెర్షన్",
+  "The default PDF adds selectable text over each page image. It is not a tagged PDF. Check copied text in mixed languages and tables. Use HTML for the original Unicode text.": "సాధారణ PDFలో ప్రతి పేజీ చిత్రంపై ఎంచుకోగల పాఠ్యం ఉంటుంది. ఈ PDFకు ట్యాగ్‌లు లేవు. పలు భాషలు, పట్టికలు ఉన్నప్పుడు కాపీ చేసిన పాఠ్యాన్ని సరిచూసుకోండి. అసలు యూనికోడ్ పాఠ్యం కోసం HTML వాడండి."
 }

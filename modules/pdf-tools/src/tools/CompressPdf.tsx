@@ -1,8 +1,8 @@
 import { useToolText } from "@platform/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, CompressionResult, Field, inputClass, SendTo } from "@platform/ui";
 import { addRasterPage, newPdf, openPdf, savePdf } from "../engine";
-import { rasterize } from "../browser/pdfjs";
+import { pageText, rasterize } from "../browser/pdfjs";
 import { errorText, outName, pdfBlob, PdfFileList, PdfPicker, usePdfList } from "../components/pdf-list";
 import { usePdfOutput } from "../components/usePdfOutput";
 
@@ -32,6 +32,25 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
   const [result, setResult] = usePdfOutput<{ file: File; note: string; targetBytes?: number } | null>(inputs, null);
   const [error, setError] = usePdfOutput<string | null>(inputs, null);
   const stop = useRef(false);
+  const view = it?.view;
+  const [hasText, setHasText] = usePdfOutput([view], false);
+  useEffect(() => {
+    if (!view) return;
+    let cancelled = false;
+    // Sample a few pages (including past a blank cover) using the open PDF.
+    // Detection is advisory. Never delay compression or classify an unreadable page as a scan.
+    async function checkText(doc: NonNullable<typeof view>) {
+      for (let i = 0; !cancelled && i < Math.min(doc.numPages, 3); i++) {
+        const text = await pageText(doc, i).catch(() => "");
+        if (text) {
+          if (!cancelled) setHasText(true);
+          return;
+        }
+      }
+    }
+    void checkText(view);
+    return () => { cancelled = true; };
+  }, [view, setHasText]);
 
   const max = Number(maxKb);
   const maxError = mode === "target" && (!maxKb.trim() || !Number.isFinite(max) || max < 10 || max > 200_000) ? tx("Enter a size from 10 to 200,000 KB.") : undefined;
@@ -118,6 +137,9 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
       <PdfFileList list={list} label={tx("Chosen PDF")} disabled={Boolean(busy)} />
       <section aria-labelledby="compress-options" className="space-y-3 rounded-2xl border bg-card p-4">
         <h2 id="compress-options" className="font-semibold">{tx("Choose your compression goal")}</h2>
+        {hasText && <p role="status" className="rounded-xl bg-accent p-3 text-sm text-accent-foreground">
+          {tx("This PDF has selectable text. Try Clean up first to keep it searchable. Converting pages to pictures can make the file larger.")}
+        </p>}
         <fieldset className="space-y-2 text-sm" disabled={Boolean(busy)}>
           <legend className="sr-only">{tx("Compression method")}</legend>
           {([

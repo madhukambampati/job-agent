@@ -248,7 +248,7 @@ export const en = {
   "home.studio.photo": "Edit, enhance, cut out and combine photos.",
   "home.studio.audio": "Record, edit and clean up audio and podcasts.",
   "home.quickTools": "Browse by category",
-  "home.quickToolsIntro": "Explore all tools, grouped by the task you want to finish.",
+  "home.quickToolsIntro": "{tools} unique tools and {shortcuts} shortcuts. Some appear in more than one category.",
   "home.viewAll": "View all tools",
   "home.shortcutCount": {"one": "+ {count} shortcut page", "other": "+ {count} shortcut pages"},
   "home.pagesTotal": "{tools} tools and {pages} pages in all, counting shortcut pages such as HEIC to JPG.",

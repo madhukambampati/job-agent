@@ -2659,5 +2659,11 @@
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "कोड साझा करने से पहले नाम और UPI ID जाँचें। गलत ID पर भेजा गया पैसा शायद वापस न मिले।",
   "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "केवल असली लेन-देन के लिए इस्तेमाल करें। भेजने से पहले नाम, रकम, कर और स्थानीय नियम जाँचें। यह लेखा या कर सलाह नहीं है।",
   "1 document · {pages} total pages.": "1 दस्तावेज़ · कुल {pages} पेज।",
-  "Show password": "पासवर्ड दिखाएँ"
+  "Show password": "पासवर्ड दिखाएँ",
+  "This PDF has selectable text. Try Clean up first to keep it searchable. Converting pages to pictures can make the file larger.": "इस PDF में टेक्स्ट चुना जा सकता है। खोज की सुविधा बनाए रखने के लिए पहले साफ़ करने वाला विकल्प आज़माएँ। पेजों को चित्र बनाने से फ़ाइल बड़ी हो सकती है।",
+  "Download picture PDF": "चित्र PDF डाउनलोड करें",
+  "Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device.": "डाउनलोड किए गए PDF में टेक्स्ट चुना जा सकता है। चित्र PDF में केवल चित्र होते हैं। प्रिंट किए गए PDF से कुछ लिपियों का टेक्स्ट गलत कॉपी हो सकता है। मूल यूनिकोड टेक्स्ट के लिए HTML इस्तेमाल करें। सभी फ़ाइलें इसी डिवाइस पर रहती हैं।",
+  "{pages} A4 page · selectable PDF · last exported version": "{pages} A4 पृष्ठ · चयन योग्य टेक्स्ट वाला PDF · पिछला निर्यात",
+  "{pages} A4 pages · selectable PDF · last exported version": "{pages} A4 पृष्ठ · चयन योग्य टेक्स्ट वाला PDF · पिछला निर्यात",
+  "The default PDF adds selectable text over each page image. It is not a tagged PDF. Check copied text in mixed languages and tables. Use HTML for the original Unicode text.": "डिफ़ॉल्ट PDF में हर पृष्ठ के चित्र पर चयन योग्य टेक्स्ट होता है। इस PDF में टैग नहीं हैं। कई भाषाओं या तालिकाओं से कॉपी किया टेक्स्ट जाँचें। मूल यूनिकोड टेक्स्ट के लिए HTML इस्तेमाल करें।"
 }

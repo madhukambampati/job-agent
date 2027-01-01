@@ -245,7 +245,7 @@ export const ar: Translations<MessageKey> = {
   "home.studio.photo": "عدّل الصور وحسّنها واقتطعها وادمجها.",
   "home.studio.audio": "سجّل الصوت والبودكاست وعدّلهما ونظّفهما.",
   "home.quickTools": "تصفح حسب الفئة",
-  "home.quickToolsIntro": "اكتشف الأدوات بحسب المهمة التي تريد إنجازها.",
+  "home.quickToolsIntro": "هناك {tools} أداة مختلفة و{shortcuts} اختصارًا. يظهر بعضها في أكثر من فئة.",
   "home.viewAll": "عرض كل الأدوات",
   "home.shortcutCount": { one: "+ صفحة اختصار واحدة", two: "+ صفحتا اختصار", few: "+ {count} صفحات اختصار", other: "+ {count} صفحة اختصار" },
   "home.pagesTotal": "{tools} أداة و{pages} صفحة إجمالًا، مع احتساب صفحات الاختصار مثل HEIC إلى JPG.",

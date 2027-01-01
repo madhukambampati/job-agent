@@ -2659,5 +2659,11 @@
   "Check the name and UPI ID before you share the code. Money sent to a wrong ID may not come back.": "تحقق من الاسم ومعرّف UPI قبل مشاركة الرمز. قد لا يعود المال المرسل إلى معرّف خاطئ.",
   "Use only for real transactions. Check names, amounts, taxes and local rules before sending. This is not accounting or tax advice.": "استخدمه للمعاملات الحقيقية فقط. تحقق من الأسماء والمبالغ والضرائب والقواعد المحلية قبل الإرسال. هذه ليست نصيحة محاسبية أو ضريبية.",
   "1 document · {pages} total pages.": "مستند واحد · إجمالي الصفحات: {pages}.",
-  "Show password": "إظهار كلمة المرور"
+  "Show password": "إظهار كلمة المرور",
+  "This PDF has selectable text. Try Clean up first to keep it searchable. Converting pages to pictures can make the file larger.": "يمكن تحديد النص في هذا الملف. جرّب التنظيف أولًا للحفاظ على إمكانية البحث في النص. قد يؤدي تحويل الصفحات إلى صور إلى زيادة حجم الملف.",
+  "Download picture PDF": "تنزيل PDF مصوّر",
+  "Download PDF includes selectable text. Picture PDF keeps only the images. Printed PDFs may copy some scripts incorrectly. For exact Unicode text, use HTML. All exports stay on this device.": "يتضمن ملف PDF المنزّل نصًا قابلًا للتحديد. يحتوي ملف PDF المصوّر على صور فقط. قد تظهر أخطاء عند نسخ بعض أنظمة الكتابة من ملفات PDF المطبوعة. استخدم HTML للحصول على نص يونيكود الأصلي. تبقى جميع الملفات على هذا الجهاز.",
+  "{pages} A4 page · selectable PDF · last exported version": "{pages} صفحة A4 · PDF بنص قابل للتحديد · آخر نسخة مصدرة",
+  "{pages} A4 pages · selectable PDF · last exported version": "{pages} صفحات A4 · PDF بنص قابل للتحديد · آخر نسخة مصدرة",
+  "The default PDF adds selectable text over each page image. It is not a tagged PDF. Check copied text in mixed languages and tables. Use HTML for the original Unicode text.": "يضيف ملف PDF الافتراضي نصًا قابلًا للتحديد فوق صورة كل صفحة. لا يحتوي ملف PDF على وسوم إمكانية الوصول. راجع النص المنسوخ من الجداول أو من محتوى متعدد اللغات. استخدم HTML للحصول على نص يونيكود الأصلي."
 }
