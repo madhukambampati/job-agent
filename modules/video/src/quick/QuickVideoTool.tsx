@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { MediaPreview } from "@platform/media/preview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -263,6 +264,7 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
 
   const run = async (allowOpus = false) => {
     if (!files.length || problem) return;
+    const operation = beginToolOperation();
     setError(""); setNote(""); setResults([]); setAskOpus(false);
     const ctrl = (abort.current = new AbortController());
     setProgress(0);
@@ -422,10 +424,18 @@ export default function QuickVideoTool({ mode: fixed, to }: { mode?: QuickMode; 
       }
       setResults(out);
       setNote(msg);
+      if (!ctrl.signal.aborted) {
+        if (out.length && out.every(result => result.blob.size > 0)) operation.success();
+        else operation.failure();
+      }
     } catch (e) {
       for (const r of out) URL.revokeObjectURL(r.url);
       if (e instanceof OpusConsentRequired) setAskOpus(true);
-      else setError(errText(e));
+      else {
+        // A cancelled task or a request for codec consent is not a failed export.
+        if (!ctrl.signal.aborted) operation.failure();
+        setError(errText(e));
+      }
     }
     setProgress(null); setBusy(""); abort.current = null;
   };

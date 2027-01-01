@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Button, downloadFile, inputClass, SendTo } from "@platform/ui";
@@ -291,16 +292,18 @@ export default function PhotoStudio() {
 
   const exportImage = async () => {
     if (!doc) return;
+    const operation = beginToolOperation();
     setBusy(true);
     try {
       let c = flattenTo();
       if (format === "jpeg") c = flatten(c, "#ffffff");
       const blob = await canvasBlob(c, format, 0.92);
       const name = `${baseName(doc.layers[0].name)}-edited.${format === "jpeg" ? "jpg" : format}`;
-      downloadFile(name, blob, blob.type);
+      downloadFile(name, blob, blob.type, operation.download);
+      if (blob.size) operation.success();
       setExported(new File([blob], name, { type: blob.type }));
       setMsg(format === "jpeg" ? "Saved {name}, {width} × {height} pixels, {size} KB. JPG has no transparency, so transparent areas are white." : "Saved {name}, {width} × {height} pixels, {size} KB.", { name, width: doc.width, height: doc.height, size: Math.max(1, Math.round(blob.size / 1024)) });
-    } catch (e) { setMsg(studioErrorNote(e, "Saving failed.")); }
+    } catch (e) { operation.failure(); setMsg(studioErrorNote(e, "Saving failed.")); }
     setBusy(false);
   };
 

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { useEffect, useState } from "react";
 import { Button } from "@platform/ui";
 import { countWords } from "../engine/word-count";
 import { pageLines } from "../browser/pdfjs";
@@ -13,17 +14,19 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export default function PdfText({ mode }: { mode: TextMode }) {
   const list = usePdfList(false, "extract");
   const it = list.ready[0];
-  const [pages, setPages] = usePdfOutput<string[] | null>([list.items, mode], null);
+  const [read, setRead] = usePdfOutput<{ pages: string[]; count: ReturnType<typeof beginToolOperation> | null } | null>([list.items, mode], null);
+  const pages = read?.pages;
   const [busy, setBusy] = useState("");
-  const { results, setResults, error, setError } = usePdfResults([list.items, mode]);
+  const { results, error, beginExport } = usePdfResults([list.items, mode]);
 
   const run = async () => {
     if (!it?.view || !it.pages) return;
-    setError(null); setResults([]); setPages(null);
+    const { setResults, setError, operation } = beginExport();
+    setResults([]); setRead(null);
     try {
       const out: string[] = [];
       for (let i = 0; i < it.pages; i++) { setBusy(`Reading page ${i + 1} of ${it.pages}…`); out.push(await pageLines(it.view, i)); }
-      setPages(out);
+      setRead({ pages: out, count: mode === "words" ? operation : null });
       if (mode === "text") setResults([{ name: outName(it.file.name, "", "txt"), blob: new Blob([out.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join("\n\n")], { type: "text/plain;charset=utf-8" }) }]);
       if (mode === "html") {
         const body = out.map((t, i) => `<section id="page-${i + 1}">\n<h2>Page ${i + 1}</h2>\n${t.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>\n")}</p>`).join("\n")}\n</section>`).join("\n");
@@ -37,6 +40,9 @@ export default function PdfText({ mode }: { mode: TextMode }) {
   const all = pages?.join("\n") ?? "";
   const words = countWords(all);
   const empty = pages && !all.trim();
+  useEffect(() => {
+    if (!empty && Number.isFinite(words)) read?.count?.success();
+  }, [read, empty, words]);
 
   return (
     <div className="space-y-4">
@@ -65,7 +71,7 @@ export default function PdfText({ mode }: { mode: TextMode }) {
           <textarea readOnly value={pages.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join("\n\n")} rows={14} className="w-full rounded-lg border bg-background p-2 font-mono text-xs" />
         </label>
       )}
-      <PdfResults busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="text.zip" error={null} />
+      <PdfResults hasContent={!empty} busy={Boolean(busy)} onRestart={list.clear} results={results} zipName="text.zip" error={null} />
     </div>
   );
 }

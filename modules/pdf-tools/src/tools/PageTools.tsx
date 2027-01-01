@@ -20,14 +20,16 @@ export default function PageTools({ mode }: { mode: PageMode }) {
   const [which, setWhich] = useState<"odd" | "even">("odd");
   const [backsReversed, setBacksReversed] = useState(true);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, mode, pagesText, angle, copies, placement, which, backsReversed]);
+  const { results, error, beginExport } = usePdfResults([list.items, mode, pagesText, angle, copies, placement, which, backsReversed]);
   const it = list.ready[0];
   const needsPages = mode === "delete" || mode === "duplicate" || mode === "rotate";
   const pv = usePagesValue(pagesText, it?.pages, mode === "rotate");
   const canRun = two ? list.ready.length === 2 : !!it && (!needsPages || (pv.set !== null && (mode === "rotate" || pv.set.size > 0)));
 
   const run = async () => {
-    setBusy(true); setError(null); setResults([]);
+    setBusy(true);
+    const { setResults, setError } = beginExport();
+    setResults([]);
     try {
       if (two) {
         const [a, b] = list.ready as [typeof it & object, typeof it & object];

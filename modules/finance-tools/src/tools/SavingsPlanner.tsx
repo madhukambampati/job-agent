@@ -1,3 +1,4 @@
+import { useSettledOperation } from "@platform/ui";
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
 import { monthsToGoal, savingsDeposit } from "../engine";
@@ -25,10 +26,12 @@ export default function SavingsPlanner() {
   const d = monthly.trim() ? validNumber(monthly, { min: 0 }) : null;
   const need = t !== null && c !== null && r !== null && m !== null ? savingsDeposit(t, c, r, m, digits) : null;
   const time = t !== null && c !== null && r !== null && d !== null ? monthsToGoal(t, c, r, d) : undefined;
+  const operation = useSettledOperation(Number.isFinite(need) ? "success" : null);
+  const duration = useSettledOperation(Number.isFinite(time) ? "success" : null);
   return (
     <div className="space-y-4">
       <FinanceOptions />
-      <section aria-label="Goal" className={card}>
+      <section aria-label="Goal" onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label="Goal amount" value={target} onChange={setTarget} min={1} />
           <NumberField label="Already saved" value={current} onChange={setCurrent} min={0} />
@@ -37,7 +40,7 @@ export default function SavingsPlanner() {
         <NumberField label="Months to reach it" value={months} onChange={setMonths} min={1} max={1200} integer className="max-w-xs" />
       </section>
       {need !== null && m !== null && <Results label="Monthly saving needed" items={[["Save each month", money(need)], ["Over", monthCount(m)]]} />}
-      <section aria-label="Time to goal" className={card}>
+      <section aria-label="Time to goal" onChangeCapture={() => duration.change()} className={card}>
         <NumberField label="Or: I can save this much each month" value={monthly} onChange={setMonthly} min={0} required={false} className="max-w-xs" />
         {time === null && <p className="text-sm">At this amount the goal isn't reached within 100 years.</p>}
         {typeof time === "number" && <p className="text-sm font-medium">You would reach the goal in {goalDuration(time)}.</p>}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { inputClass } from "@platform/ui";
+import { useSettledOperation, inputClass } from "@platform/ui";
 import { stats, topWords } from "./engine";
 
 const MAX = 2_000_000;
@@ -11,10 +11,11 @@ export default function WordCounter() {
   const s = useMemo(() => stats(text), [text]);
   const top = useMemo(() => topWords(text, 8), [text]);
   const items: [string, string][] = [["Words", s.words.toLocaleString()], ["Characters", s.characters.toLocaleString()], ["Characters without spaces", s.charactersNoSpaces.toLocaleString()], ["Sentences", s.sentences.toLocaleString()], ["Paragraphs", s.paragraphs.toLocaleString()], ["Lines", s.lines.toLocaleString()], ["Reading time", mins(s.readingMinutes)], ["Speaking time", mins(s.speakingMinutes)]];
+  const operation = useSettledOperation(s.charactersNoSpaces > 0 ? "success" : null);
   return (
     <div className="space-y-4">
       <label className="block text-sm font-medium">Your text
-        <textarea rows={10} className={`${inputClass} mt-1`} value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={10} className={`${inputClass} mt-1`} value={text} maxLength={MAX} onChange={(e) => { operation.change(); setText(e.target.value); }} />
       </label>
       <dl aria-label="Counts" className="grid grid-cols-2 gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-4">
         {items.map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v}</dd></div>)}

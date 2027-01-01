@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { addRasterPage, newPdf, savePdf } from "../engine";
@@ -105,6 +106,7 @@ export default function RedactPdf() {
     if (!it?.view || !total || uncovered || busy || query.trim()) return;
     invalidate();
     const token = revision.current;
+    const operation = beginToolOperation();
     setBusy("Preparing pages…");
     try {
       const out = await newPdf();
@@ -142,9 +144,9 @@ export default function RedactPdf() {
       }
       if (revision.current !== token) return;
       const note = "Checked: redacted pages contain no text layer and marked areas render black. Review every page visually before sharing. Text outside the boxes can still be read.";
-      setResults([{ name: "redacted.pdf", blob: pdfBlob(bytes), note }]);
+      setResults([{ operation, name: "redacted.pdf", blob: pdfBlob(bytes), note }]);
     } catch (e) {
-      if (revision.current === token) setError(errorText(e));
+      if (revision.current === token) { operation.failure(); setError(errorText(e)); }
     } finally {
       if (revision.current === token) setBusy(null);
     }

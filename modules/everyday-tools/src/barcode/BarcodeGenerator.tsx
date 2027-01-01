@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, OutputFile, SendTo, focusResult, inputClass } from "@platform/ui";
+import { beginToolOperation } from "@platform/core";
 import { makeZip } from "@platform/image-tools/ui";
 import { barcode, BarcodeError, draw, fileName, FORMATS, type Barcode, type Format } from "./engine";
 
@@ -18,6 +19,7 @@ export default function BarcodeGenerator() {
   const [zip, setZip] = useState<Blob>();
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const example = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const info = FORMATS.find(f => f.id === format)!;
   const values = [...new Set(text.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
@@ -25,6 +27,7 @@ export default function BarcodeGenerator() {
   const clear = () => { setMade([]); setZip(undefined); setErrors([]); };
 
   async function create() {
+    const operation = example.current ? undefined : beginToolOperation();
     clear();
     setBusy(true);
     const out: Made[] = [], problems: string[] = [];
@@ -41,6 +44,8 @@ export default function BarcodeGenerator() {
     }
     if (out.length > 1) setZip(await makeZip(out.flatMap(m => [{ name: m.png.name, blob: m.png }, { name: m.svg.name, blob: m.svg }])));
     setMade(out); setErrors(problems); setBusy(false);
+    if (out.length && out.length === values.length && out.every(m => m.png.size && m.svg.size)) operation?.success();
+    else operation?.failure();
   }
 
   return <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
@@ -49,7 +54,7 @@ export default function BarcodeGenerator() {
         {p => <select {...p} className={inputClass} value={format} disabled={busy} onChange={e => { setFormat(e.target.value as Format); clear(); }}>{FORMATS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}
       </Field>
       <Field label="Values, one per line" hint={info.hint} error={values.length > MAX ? `Use up to ${MAX} values at a time. This has ${values.length}.` : undefined}>
-        {p => <textarea {...p} rows={5} value={text} spellCheck={false} autoComplete="off" disabled={busy} className={`${inputClass} resize-y font-mono`} onChange={e => { setText(e.target.value); clear(); }} />}
+        {p => <textarea {...p} rows={5} value={text} spellCheck={false} autoComplete="off" disabled={busy} className={`${inputClass} resize-y font-mono`} onChange={e => { example.current = false; setText(e.target.value); clear(); }} />}
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Size">
@@ -62,7 +67,7 @@ export default function BarcodeGenerator() {
       <label className="flex min-h-8 items-center gap-2 text-sm"><input type="checkbox" checked={label} disabled={busy} onChange={e => { setLabel(e.target.checked); clear(); }} /> Write the value under the bars</label>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" disabled={busy || !values.length || values.length > MAX} onClick={() => void create()}>{values.length > 1 ? `Create ${values.length} barcodes` : "Create barcode"}</Button>
-        <Button disabled={busy} onClick={() => { setText(info.sample); clear(); }}>Use an example</Button>
+        <Button disabled={busy} onClick={() => { example.current = true; setText(info.sample); clear(); }}>Use an example</Button>
       </div>
     </div>
     <section className="min-w-0 space-y-3 rounded-2xl border bg-card p-4" aria-label="Result">

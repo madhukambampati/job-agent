@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useEffect, useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
@@ -46,7 +47,7 @@ export function RememberAssets() {
  * The library as a panel: add images, pick one (`onPick`), remove. `pickLabel` names the action,
  * e.g. "Place on page".
  */
-export function AssetPanel({ onPick, pickLabel = "Use", compact = false }: { onPick?: (a: Asset) => void; pickLabel?: string; compact?: boolean }) {
+export function AssetPanel({ standalone = false, onPick, pickLabel = "Use", compact = false }: { standalone?: boolean; onPick?: (a: Asset) => void; pickLabel?: string; compact?: boolean }) {
   const tx = useToolText();
   const { locale } = useLocale();
   const { assets, error } = useAssets();
@@ -69,7 +70,10 @@ export function AssetPanel({ onPick, pickLabel = "Use", compact = false }: { onP
   const add = async (files: File[]) => {
     setBusy(true);
     setMsg("");
+    const operation = standalone ? beginToolOperation() : undefined;
     const r = await addFiles(files);
+    if (r.errors.length) operation?.failure();
+    else if (r.added.length && r.added.length === files.length) operation?.success();
     setBusy(false);
     setMsg([...(r.added.length ? [studioNote(r.added.length === 1 ? "Added {count} image to the library." : "Added {count} images to the library.", { count: r.added.length })] : []), ...r.errorNotes]);
   };
@@ -131,7 +135,7 @@ export default function AssetLibraryPage() {
   return (
     <div className="space-y-4">
       <p className="text-sm">{tx("One place for the images you use in the Design Studio, Photo Studio and Collage Maker. Add them here or from any studio, and they're ready in the others.")}</p>
-      <AssetPanel />
+      <AssetPanel standalone />
       {assets.length > 0 && <Button onClick={() => { if (confirm(tx("Remove every image from the library?"))) void clearAssets(); }}>{tx("Remove all images")}</Button>}
     </div>
   );

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { useEffect, useRef, useState } from "react";
 import { Button, downloadFile, Field, inputClass, NumberField, useRememberedFields, usePreference, validNumber } from "@platform/ui";
 import { dailyHours, exceedsDay, IRCC_SOURCE, IRCC_TERM_LIMIT, parseHours, shiftsToCsv, weeklySummary, type BreakPeriod, type Shift, type WeekStatus } from "../engine";
 import { card, Disclaimer } from "../components";
@@ -35,9 +36,17 @@ export default function WorkHoursTracker() {
     ? "Enter more than 0 and at most 24 hours."
     : dayFull ? "Shifts on this date would total more than 24 hours. Split overnight shifts across the two dates." : undefined;
   const draftOk = !dayFull && /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && draftHours !== null && draftHours > 0;
+  // Wait for the new shift to appear in the committed local ledger.
+  const pending = useRef<{ operation: ReturnType<typeof beginToolOperation>; id: string } | null>(null);
+  useEffect(() => {
+    const row = pending.current;
+    if (row && shifts.some(s => s.id === row.id)) row.operation.success();
+    pending.current = null;
+  }, [shifts]);
   const add = () => {
     if (!draftOk) return;
     const shift = { id: uid(), date: draft.date, hours: draft.hours.trim(), employer: draft.employer.trim(), outsideCanada: draft.outsideCanada || undefined };
+    pending.current = { operation: beginToolOperation(), id: shift.id };
     edit(p => {
       if (exceedsDay((dailyHours(p.shifts).get(shift.date) ?? 0) + draftHours)) return p;
       return { ...p, shifts: [...p.shifts, shift].slice(-2000) };

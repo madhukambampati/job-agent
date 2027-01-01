@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recorderMime } from "../audio/browser";
 
@@ -104,12 +105,14 @@ export function useStreamRecorder(kind: "audio" | "video") {
   const start = useCallback((s: MediaStream, onStop: (b: Blob | null, seconds: number) => void) => {
     setError("");
     if (!mounted.current || rec.current) { s.getTracks().forEach(track => track.stop()); return false; }
+    const operation = beginToolOperation();
     const mime = recorderMime(kind);
     let r: MediaRecorder;
     try {
       r = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
     } catch {
       s.getTracks().forEach((t) => t.stop());
+      operation.failure();
       setState("error"); setError("This browser can't record this kind of media.");
       return;
     }
@@ -144,12 +147,15 @@ export function useStreamRecorder(kind: "audio" | "video") {
       const finish = done.current;
       done.current = null;
       finish?.(blob, seconds);
+      if (blob?.size) operation.success();
+      else operation.failure();
     };
     // The user can also end sharing from the browser's own controls.
     s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (r.state !== "inactive") { pausedAtStop.current = r.state === "paused"; r.stop(); } }));
     try { r.start(waitingForAudio.current ? AUDIO_SLICE_MS : 1000); }
     catch {
       done.current = null;
+      operation.failure();
       release(); setState("error"); setError("Recording could not start. Check the selected input and retry.");
       return false;
     }

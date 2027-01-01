@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useRef, useState } from "react";
 import { Button, downloadFile, Field, inputClass, OutputFile, useToolText } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
@@ -13,6 +14,7 @@ function Create() {
   const total = files.reduce((n, f) => n + f.size, 0), big = total > MAX_UNZIP;
   const change = (f: File[]) => { setFiles(f); setOut(null); setError(""); };
   const make = async () => {
+    const operation = beginToolOperation();
     setBusy(true); setError("");
     try {
       const { zip } = await import("fflate"), used = new Set<string>(), entries: Record<string, [Uint8Array, { level: 0 | 6; mtime: Date }]> = {};
@@ -22,8 +24,11 @@ function Create() {
         // Photos, videos and archives are compressed already.
         entries[n] = [new Uint8Array(await f.arrayBuffer()), { level: /\.(jpe?g|png|webp|heic|mp[34]|m4a|webm|zip|7z|rar|gz|pdf|docx|xlsx|pptx)$/i.test(n) ? 0 : 6, mtime: d.getFullYear() < 1980 ? new Date(1980, 0, 1) : d }];
       }
-      setOut(new Blob([await new Promise<Uint8Array>((ok, no) => zip(entries, (e, b) => e ? no(e) : ok(b))) as BlobPart], { type: "application/zip" }));
-    } catch { setError(tx("The ZIP could not be made. Try fewer or smaller files.")); }
+      const archive = new Blob([await new Promise<Uint8Array>((ok, no) => zip(entries, (e, b) => e ? no(e) : ok(b))) as BlobPart], { type: "application/zip" });
+      setOut(archive);
+      if (archive.size && files.length) operation.success();
+      else operation.failure();
+    } catch { operation.failure(); setError(tx("The ZIP could not be made. Try fewer or smaller files.")); }
     setBusy(false);
   };
   return <div className="space-y-4">
@@ -58,13 +63,16 @@ function Extract() {
     } catch (e) { setError(tx((e as Error).message)); }
   };
   const save = async (e: Entry) => {
+    const operation = beginToolOperation();
     setBusy(e.name); setError("");
     try {
       const { unzip } = await import("fflate");
       const out = await new Promise<Uint8Array | undefined>((ok, no) => unzip(bytes.current!, { filter: x => x.name === e.name && x.originalSize <= MAX_UNZIP }, (err, r) => err ? no(err) : ok(r[e.name])));
       if (!out) throw new Error();
-      downloadFile(baseName(e.name), new Blob([out as BlobPart]));
-    } catch { setError(tx("{name} could not be read. It may be damaged or use an uncommon ZIP method.", { name: e.name })); }
+      downloadFile(baseName(e.name), new Blob([out as BlobPart]), undefined, operation.download);
+      if (out.length === e.size) operation.success();
+      else operation.failure();
+    } catch { operation.failure(); setError(tx("{name} could not be read. It may be damaged or use an uncommon ZIP method.", { name: e.name })); }
     setBusy("");
   };
   return <div className="space-y-4">
@@ -90,11 +98,13 @@ function Lock() {
   };
   const run = async () => {
     if (!file) return; setBusy(true); setError(""); setOut(null);
+    const operation = beginToolOperation();
     try {
       if (file.locked) { const r = await unlockFile(file.bytes, pass); setOut({ name: r.name, blob: new Blob([r.bytes as BlobPart]) }); }
       else { if (pass !== again) throw new Error("The two passphrases are not the same."); setOut({ name: `${file.name}.locked`, blob: new Blob([await lockFile(file.name, file.bytes, pass)]) }); }
       setPass(""); setAgain("");
-    } catch (e) { setError(tx(e instanceof Error ? e.message : "This file is too large for your browser's memory.")); }
+      operation.success();
+    } catch (e) { operation.failure(); setError(tx(e instanceof Error ? e.message : "This file is too large for your browser's memory.")); }
     setBusy(false);
   };
   const input = (label: string, value: string, set: (s: string) => void) => <Field label={tx(label)}>{p => <input {...p} type={show ? "text" : "password"} autoComplete="new-password" className={inputClass} value={value} onChange={e => { set(e.target.value); setError(""); }} />}</Field>;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Field, inputClass, NumberField, validNumber } from "@platform/ui";
+import { useSettledOperation, Field, inputClass, NumberField, validNumber } from "@platform/ui";
 import { addDays, addMonths, between, fmtYmd, nextBirthday, parseYmd, toDays, todayYmd, weekday, weekdaysBetween } from "./engine";
 
 const card = "space-y-3 rounded-2xl border bg-card p-4";
@@ -32,9 +32,12 @@ export default function DateCalculator() {
   const span = f && t ? (toDays(f) <= toDays(t) ? between(f, t) : between(t, f)) : null;
   const n = validNumber(amount, { min: 0, max: 100000, integer: true });
   const added = s && n !== null ? (unit === "days" ? addDays(s, sign * n) : unit === "weeks" ? addDays(s, sign * n * 7) : addMonths(s, sign * n * (unit === "years" ? 12 : 1))) : null;
+  const ageOperation = useSettledOperation(!b || !a ? null : age ? "success" : "failure");
+  const spanOperation = useSettledOperation(span ? "success" : null);
+  const dateOperation = useSettledOperation(added ? "success" : null);
   return (
     <div className="space-y-4">
-      <section aria-labelledby="age" className={card}>
+      <section aria-labelledby="age" onChangeCapture={() => ageOperation.change()} className={card}>
         <h2 id="age" className="font-semibold">Age</h2>
         <div className="grid gap-3 sm:grid-cols-2"><DateInput label="Date of birth" value={birth} onChange={setBirth} /><DateInput label="Age on" value={asOf} onChange={setAsOf} /></div>
         {age ? (
@@ -47,7 +50,7 @@ export default function DateCalculator() {
           </p>
         ) : <p className="text-sm text-muted-foreground">Enter a date of birth on or before the "Age on" date.</p>}
       </section>
-      <section aria-labelledby="between" className={card}>
+      <section aria-labelledby="between" onChangeCapture={() => spanOperation.change()} className={card}>
         <h2 id="between" className="font-semibold">Between two dates</h2>
         <div className="grid gap-3 sm:grid-cols-2"><DateInput label="Start date" value={from} onChange={setFrom} /><DateInput label="End date" value={to} onChange={setTo} /></div>
         {span && f && t && (
@@ -56,7 +59,7 @@ export default function DateCalculator() {
           </p>
         )}
       </section>
-      <section aria-labelledby="add" className={card}>
+      <section aria-labelledby="add" onChangeCapture={() => dateOperation.change()} className={card}>
         <h2 id="add" className="font-semibold">Add or subtract</h2>
         <div className="grid items-end gap-3 sm:grid-cols-4">
           <DateInput label="From date" value={base} onChange={setBase} />

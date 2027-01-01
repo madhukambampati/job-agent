@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Field } from "@platform/ui";
 import { FilePicker } from "@platform/image-tools/ui";
@@ -152,6 +153,7 @@ export default function AudioStudio() {
 
   const doExport = async () => {
     if (!total) return;
+    const operation = beginToolOperation();
     stopPlayback(); setError(""); setBusy("Mixing…");
     await new Promise((r) => setTimeout(r, 20));
     try {
@@ -161,8 +163,10 @@ export default function AudioStudio() {
       const blob = await exportAudio(mix, format, (f) => setBusy(`Encoding ${kind}… ${Math.round(f * 100)}%`));
       const first = sources.values().next().value as Source | undefined;
       download(blob, `${first ? baseName(first.name) : "audio"}-mix.${extensionFor(format)}`);
+      if (blob.size && duration(mix) > 0) operation.success();
+      else operation.failure();
       setNotice(`Exported ${formatTime(duration(mix))} as ${kind}.`);
-    } catch (e) { setError(errText(e)); }
+    } catch (e) { operation.failure(); setError(errText(e)); }
     setBusy("");
   };
 

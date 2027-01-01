@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { outName, pdfBlob, PdfFileList, PdfPicker, PdfResults, usePdfList, type PdfItem, type PdfResult } from "../components/pdf-list";
@@ -130,6 +131,7 @@ function Editor({ item, busy, setBusy, reset }: {
   const canSave = !locked && ready && ratio > 0 && !busy && !dragging && !drawingStroke;
   async function save() {
     if (!canSave) return;
+    const operation = beginToolOperation();
     setBusy(true); invalidate();
     try {
       const el = pad.current!;
@@ -142,8 +144,8 @@ function Editor({ item, busy, setBusy, reset }: {
       const bytes = await savePdf(doc);
       if ((await openPdf(bytes)).getPageCount() !== item.pages) throw new Error();
       setLocked(true);
-      setResults([{ name: outName(item.file.name, "-signed"), blob: pdfBlob(bytes), note: tx("Signature added to page {page} of {pages}.", {page: index + 1, pages: item.pages!}) }]);
-    } catch { setError(true); }
+      setResults([{ operation, name: outName(item.file.name, "-signed"), blob: pdfBlob(bytes), note: tx("Signature added to page {page} of {pages}.", {page: index + 1, pages: item.pages!}) }]);
+    } catch { operation.failure(); setError(true); }
     finally { setBusy(false); }
   }
 

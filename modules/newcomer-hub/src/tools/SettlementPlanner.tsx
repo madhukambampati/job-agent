@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { beginToolOperation } from "@platform/core";
 import { useOfflineEditor, useRememberedFields } from "@platform/ui";
 import { checklistStorage } from "../checklist-storage";
 import { resourceById } from "../directory";
@@ -16,6 +18,11 @@ export default function SettlementPlanner() {
 
   const tasks = visibleTasks(student);
   const p = progress(done, tasks);
+  const finishing = useRef<ReturnType<typeof beginToolOperation> | null>(null);
+  useEffect(() => {
+    if (p.total > 0 && p.done === p.total) finishing.current?.success();
+    finishing.current = null;
+  }, [done, p.done, p.total]);
   return (
     <div className="space-y-4">
       <div className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
@@ -39,7 +46,10 @@ export default function SettlementPlanner() {
               const r = t.source ? resourceById(t.source) : undefined;
               return (
                 <li key={t.id} className="flex items-start gap-2 text-sm">
-                  <input id={`t-${t.id}`} type="checkbox" className="mt-1 accent-[var(--primary)]" checked={!!done[t.id]} onChange={({ target: { checked } }) => edit(p => ({ ...p, done: { ...p.done, [t.id]: checked } }))} />
+                  <input id={`t-${t.id}`} type="checkbox" className="mt-1 accent-[var(--primary)]" checked={!!done[t.id]} onChange={({ target: { checked } }) => {
+                    finishing.current = checked && p.done + 1 === p.total ? beginToolOperation() : null;
+                    edit(p => ({ ...p, done: { ...p.done, [t.id]: checked } }));
+                  }} />
                   <div className="space-y-1">
                     <label htmlFor={`t-${t.id}`} className={done[t.id] ? "font-medium line-through" : "font-medium"}>{t.title}</label>
                     <p className="text-muted-foreground">{t.detail}</p>

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useEffect, useRef, useState } from "react";
 import { Button, CompressionResult, Field, inputClass, SendTo } from "@platform/ui";
@@ -74,6 +75,7 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
 
   const run = async () => {
     if (!it?.bytes || !it.view) return;
+    const operation = beginToolOperation();
     stop.current = false;
     setError(null);
     setResult(null);
@@ -83,6 +85,8 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
       if (reopened.getPageCount() !== it.pages) throw new Error(tx("The saved PDF page count could not be verified. Keep the original."));
       if (stop.current) throw new Stopped();
       setResult({ file: new File([pdfBlob(bytes)], outName(it.file.name, suffix), { type: "application/pdf" }), note, ...(mode === "target" ? { targetBytes: maxBytes } : {}) });
+      if (mode === "target" && bytes.length > maxBytes) operation.failure();
+      else operation.success();
     };
     try {
       if (mode === "clean") {
@@ -125,7 +129,10 @@ export default function CompressPdf({ defaultMode = "clean", defaultMaxKb = 1000
       }
     } catch (e) {
       if (e instanceof Stopped) setError(tx("Stopped."));
-      else setError(errorText(e, tx));
+      else {
+        operation.failure();
+        setError(errorText(e, tx));
+      }
     } finally {
       setBusy(null);
     }

@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, downloadFile, inputClass } from "@platform/ui";
 import { AssetPanel, addFiles } from "../assets/AssetPanel";
@@ -82,6 +83,7 @@ export default function CollageMaker() {
   const filled = slots.slice(0, cells).filter(Boolean).length;
 
   const exportIt = async (toLibrary: boolean) => {
+    const operation = beginToolOperation();
     setBusy(true);
     try {
       let c = canvas(size.w, size.h);
@@ -91,10 +93,11 @@ export default function CollageMaker() {
         if (format === "jpeg") c = flatten(c, transparentBg ? "#ffffff" : background);
         const blob = await canvasBlob(c, format, 0.92);
         const name = `collage-${size.w}x${size.h}.${format === "jpeg" ? "jpg" : format}`;
-        downloadFile(name, blob, blob.type);
+        downloadFile(name, blob, blob.type, operation.download);
+        if (blob.size) operation.success();
         setMsg(`Saved ${name} (${Math.max(1, Math.round(blob.size / 1024))} KB).`);
       }
-    } catch (e) { setMsg(e instanceof Error ? e.message : "Saving failed."); }
+    } catch (e) { if (!toLibrary) operation.failure(); setMsg(e instanceof Error ? e.message : "Saving failed."); }
     setBusy(false);
   };
 

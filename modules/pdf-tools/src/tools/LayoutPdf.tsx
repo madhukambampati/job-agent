@@ -44,12 +44,14 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
   const [crop, setCrop] = useState<Margins>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [pagesText, setPagesText] = useState("");
   const [busy, setBusy] = useState("");
-  const { results, setResults, error, setError } = usePdfResults([list.items, mode, per, sheet, landscape, marginMm, crop, pagesText]);
+  const { results, error, beginExport, setInputError } = usePdfResults([list.items, mode, per, sheet, landscape, marginMm, crop, pagesText]);
   const pv = usePagesValue(pagesText, it?.pages);
 
   const run = async () => {
     if (!it?.bytes) return;
-    setBusy("Working…"); setError(null); setResults([]);
+    setBusy("Working…");
+    const { setResults, setError } = beginExport();
+    setResults([]);
     try {
       const src = await openPdf(it.bytes, it.password);
       const n = src.getPageCount();
@@ -74,11 +76,11 @@ export default function LayoutPdf({ mode }: { mode: LayoutMode }) {
 
   const detect = async () => {
     if (!it?.view || !it.pages) return;
-    setBusy("Looking for white margins…"); setError(null);
+    setBusy("Looking for white margins…"); setInputError(null);
     try {
       const m = await detectMargins(it.view, it.pages);
       setCrop({ top: Math.floor(m.top / MM), right: Math.floor(m.right / MM), bottom: Math.floor(m.bottom / MM), left: Math.floor(m.left / MM) });
-    } catch (e) { setError(errorText(e)); }
+    } catch (e) { setInputError(errorText(e)); }
     setBusy("");
   };
 

@@ -43,7 +43,7 @@ const pages = {
       ],
       [
         "Third parties",
-        "This build includes no advertising trackers or analytics SDK. External links such as AppDoctor, X and Buy Me a Coffee open separate services with their own terms. Contact messages go through the service you use. Do not send private files, passwords or IDs. See Contact for privacy questions or requests."
+        "We do not load advertising trackers or third-party analytics scripts. External links such as AppDoctor, X and Buy Me a Coffee open separate services with their own terms. Contact messages go through the service you use. Do not send private files, passwords or IDs. See Contact for privacy questions or requests."
       ]
     ]
   ],
@@ -145,7 +145,7 @@ const pages = {
       ],
       [
         "Browser storage",
-        "Language, theme, preferences and chosen favourites can be saved in local storage. Recent tool IDs use tab storage unless you opt to keep them. Optional saved work and assets may use local storage or IndexedDB. Unencrypted backups can include personal information."
+        "Language, theme, preferences and chosen favourites can be saved in local storage. We store counting choices in this browser without a visitor ID. Clearing them restores the default visitor setting and turns off optional tool counts. Recent tool IDs use tab storage unless you opt to keep them. Optional saved work and assets may use local storage or IndexedDB. Unencrypted backups can include personal information."
       ],
       [
         "Offline files",
@@ -165,11 +165,19 @@ export function TrustPage({topic}: {topic: keyof typeof pages}) {
   usePageDescription(description);
   return <article lang="en" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
     <InfoPageHeader icon={topic === "contact" ? Mail : FileText} title={title} intro={description}>
-      <p className="text-sm font-semibold text-primary">{brand.name} · 19 December 2026{!import.meta.env.TOOLKIT_PUBLIC_SITE && " · Preview"}</p>
+      <p className="text-sm font-semibold text-primary">{brand.name} · {topic === "privacy" || topic === "cookies" ? "1 January 2027" : "19 December 2026"}{!import.meta.env.TOOLKIT_PUBLIC_SITE && " · Preview"}</p>
       <p className="text-sm leading-6 text-muted-foreground">Madhu Babu K independently operates {brand.name} from Canada. This free, privacy-first platform is intended for worldwide use where local law allows.</p>
       {topic === "contact" && <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" to="/copyright">Copyright complaint process</Link>}
     </InfoPageHeader>
     <div className="divide-y rounded-2xl border bg-card px-4 shadow-sm sm:px-6">
+      {topic === "privacy" && <section id="analytics" className="scroll-mt-24 space-y-2 py-6">
+        <h2 className="text-lg font-semibold tracking-tight sm:text-xl">Analytics choices</h2>
+        <p className="leading-7">Tool counts are off by default. In <Link to="/settings" className="font-medium text-primary underline">Settings</Link>, you can choose to share counts to help us see which tools people use and where they encounter problems. You can use every tool without sharing. Umami stays disabled.</p>
+        <p className="leading-7">If you agree, this site receives the tool ID and the type of action when supported tools finish, fail or start a download. Support link clicks are counted separately without a tool ID. The tool ID can reveal what you used. The reports exclude your files, file names, typed values, error messages, page addresses and referrers.</p>
+        <p className="leading-7">Our tool counter saves daily totals by UTC date in Cloudflare D1 without individual event records or visitor IDs. It does not use the separate footer counter to identify you. As our host, Cloudflare still receives connection information such as your IP address and browser details.</p>
+        <p className="leading-7">Uncheck sharing in Settings to stop future reports. Select “Opt out of analytics and visitor counting” to stop both tool and visitor counting. The footer can still request totals. Global Privacy Control and Do Not Track take priority. These choices cannot remove past totals.</p>
+        <p className="leading-7">Your choices stay in this browser and are excluded from backups. Restoring a backup turns off tool counts and keeps any visitor opt-out. Clearing site data or removing the opt-out restores default visitor counting without enabling tool counts.</p>
+      </section>}
       {topic === "privacy" && import.meta.env.VITE_VISITORS === "1" && <section id="visitor-count" className="scroll-mt-24 space-y-2 py-6">
         <h2 className="text-lg font-semibold tracking-tight sm:text-xl">Visitor estimates</h2>
         <p className="leading-7">While the site is visible, your browser requests the footer totals from this site. The request includes no files, form entries, page address, cookies or saved browser identifier. Cloudflare receives ordinary connection details. The counter uses your network address to calculate a keyed number. Its database stores just that number and the most recent visit time, with a separate total. It does not store the address itself.</p>

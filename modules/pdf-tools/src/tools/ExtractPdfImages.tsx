@@ -23,11 +23,13 @@ export default function ExtractPdfImages() {
   const list = usePdfList(false, "extract");
   const it = list.ready[0];
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items]);
+  const { results, error, beginExport } = usePdfResults([list.items]);
   const [note, setNote] = usePdfOutput([list.items], "");
   const run = async () => {
     if (!it?.bytes) return;
-    setBusy(true); setError(null); setResults([]); setNote("");
+    setBusy(true);
+    const { setResults, setError } = beginExport();
+    setResults([]); setNote("");
     try {
       const { images, skipped } = extractImages(await openPdf(it.bytes, it.password));
       if (images.length > 500) throw new Error("This PDF has more than 500 images; that's more than this tool saves at once.");

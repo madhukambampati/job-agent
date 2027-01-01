@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Ban, ChevronDown, Coffee, Droplets, Gift, HardDrive, Languages, Lock, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import { LOCALES, type Locale } from "@platform/i18n";
-import { searchTools, suggestSearch } from "@platform/core";
+import { trackCoffeeClick, searchTools, suggestSearch } from "@platform/core";
 import { useLocale, useT } from "@/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { Logo, Sidebar } from "./Sidebar";
@@ -208,7 +208,7 @@ export function TopBar({ collapsed = false, onToggleSidebar }: { collapsed?: boo
         <div className="mast-controls ms-auto flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2">
           {path === "/tools" && <span className="hidden items-center gap-1.5 rounded-xl border border-border bg-accent px-2.5 py-2 text-sm font-semibold text-accent-foreground min-[1400px]:inline-flex"><span aria-hidden className="size-2 rounded-full bg-primary" />{t("badge.local")}</span>}
           <LanguagePicker />
-          <a href={brand.supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
+          <a href={brand.supportUrl} onClick={event => trackCoffeeClick(event.nativeEvent)} target="_blank" rel="noopener noreferrer" aria-label={t("support.link")} title={t("support.link")} className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-primary"><Coffee aria-hidden className="size-5" /></a>
           <ThemeToggle />
         </div>
       </div>

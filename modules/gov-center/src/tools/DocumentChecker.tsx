@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useToolText } from "@platform/ui";
 import { useRef, useState } from "react";
 import { useOptInStorage } from "@platform/ui";
@@ -28,6 +29,7 @@ export default function DocumentChecker() {
 
   // Decode once per chosen file, then compare the facts with the current form on each edit.
   const run = async (list: File[]) => {
+    const operation = beginToolOperation();
     const version = ++generation.current;
     setRows([]);
     const out: Row[] = [];
@@ -40,7 +42,11 @@ export default function DocumentChecker() {
         out.push({ name: f.name, facts: null, error: e instanceof Error ? e.message : "This file could not be read." });
       }
     }
-    if (version === generation.current) setRows(out);
+    if (version === generation.current) {
+      setRows(out);
+      if (out.some(row => !row.facts)) operation.failure();
+      else if (out.length && (std || !Object.keys(errors).length)) operation.success();
+    }
   };
 
   return (

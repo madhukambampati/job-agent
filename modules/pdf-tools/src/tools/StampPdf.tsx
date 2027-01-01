@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useMemo, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { openPdf, savePdf, stampPdf, type Stamp, type StampPosition } from "../engine";
@@ -49,7 +50,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
     if (!result) return [];
     const { count, last, name, blob } = result;
     const note = count === 1 ? tx("1 page stamped") : tx("{count} pages stamped", { count });
-    return [{ name, blob, note: last ? `${note}, last number ${last}` : note }];
+    return [{ operation: result.operation, name, blob, note: last ? `${note}, last number ${last}` : note }];
   }, [result, tx]);
   const resetOutput = () => { setResult(null); setError(null); };
 
@@ -63,6 +64,7 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
 
   const run = async () => {
     if (!it?.bytes) return;
+    const operation = beginToolOperation();
     setBusy(true); resetOutput();
     try {
       const doc = await openPdf(it.bytes, it.password);
@@ -73,8 +75,9 @@ export default function StampPdf({ mode }: { mode: StampMode }) {
         bates: mode === "bates" ? bates : undefined,
       });
       const last = mode === "bates" ? `${bates.prefix}${String(bates.start + n - 1).padStart(bates.digits, "0")}${bates.suffix}` : "";
-      setResult({ name: outName(it.file.name, `-${mode}`), blob: pdfBlob(await savePdf(doc)), count: n, last });
+      setResult({ operation, name: outName(it.file.name, `-${mode}`), blob: pdfBlob(await savePdf(doc)), count: n, last });
     } catch (e) {
+      operation.failure();
       setError(e);
     } finally {
       setBusy(false);

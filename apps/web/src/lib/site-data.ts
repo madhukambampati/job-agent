@@ -1,5 +1,6 @@
 import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData, validateBackupData, type BackupData } from "@platform/storage";
 import { clearHandoff } from "@platform/core";
+import { analyticsChoice, analyticsOptOutKey, setUsageConsent, usageConsentKey } from "./analytics-choice";
 import { careerKitLive } from "./products";
 import { tNow } from "@/i18n";
 import { getState, isEmptyWorkspace, serialize } from "./store";
@@ -17,6 +18,9 @@ export async function clearEverything() {
 /** Builds a backup file of everything stored on this device, plus the open careers workspace. */
 export async function buildBackup(passphrase?: string): Promise<string> {
   const data = await collectSiteData(await getKV());
+  // Measurement preferences belong to this browser.
+  delete data.localStorage[usageConsentKey];
+  delete data.localStorage[analyticsOptOutKey];
   // The user asked for a backup, so include a workspace that is only in memory too.
   if (careerKitLive && !isEmptyWorkspace(getState())) data.kv[WORKSPACE_KEY] = serialize(getState());
   return createBackup(data, passphrase || undefined);
@@ -33,7 +37,13 @@ export async function applyBackup(source: string | BackupData, passphrase?: stri
   if (hadWorkspace) data.localStorage[REMEMBER_KEY] = "on";
   const resume = await pauseWorkspaceForRestore();
   try {
-    await restoreSiteData(data, await getKV());
+    const kv = await getKV();
+    // Neither imported preferences nor the recovery journal can opt in.
+    setUsageConsent(false);
+    delete data.localStorage[usageConsentKey];
+    delete data.localStorage[analyticsOptOutKey];
+    if (analyticsChoice() !== "default") data.localStorage[analyticsOptOutKey] = "1";
+    await restoreSiteData(data, kv);
   } catch (error) {
     resume();
     throw error;

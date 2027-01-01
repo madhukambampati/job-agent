@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { PdfPreview, PdfResults, type PdfResult } from "@platform/pdf-tools/results";
@@ -19,19 +20,20 @@ export default function PaperMaker({ id }: { id: string }) {
   const clear = () => { setResults([]); setError(null); setStatus(""); };
   const set = (key: string, value: string) => { clear(); setText(""); setValues(v => ({ ...v, [key]: value })); };
   const choose = (next: Paper) => { clear(); setText(""); setPaper(next); setValues(v => ({ ...start(next), ...Object.fromEntries(next.fields.filter(f => v[f.key]).map(f => [f.key, v[f.key]!])) })); };
-  const attempt = async (work: () => Promise<void> | void) => {
+  const attempt = async (work: (operation: ReturnType<typeof beginToolOperation>) => Promise<void> | void) => {
     clear();
     const gaps = missing(paper, values);
     if (gaps.length) return setError(`${tx("Fill in:")} ${gaps.map(g => tx(g)).join(", ")}`);
+    const operation = beginToolOperation();
     setBusy(true);
-    try { await work(); } catch (e) { setError(e instanceof Error ? tx(e.message) : tx("This could not be made. Check the form and try again.")); }
+    try { await work(operation); } catch (e) { operation.failure(); setError(e instanceof Error ? tx(e.message) : tx("This could not be made. Check the form and try again.")); }
     setBusy(false);
   };
-  const pdf = (html: string) => attempt(async () => {
+  const pdf = (html: string) => attempt(async operation => {
     setStatus(tx("Making PDF…"));
     const { htmlToPdf } = await import("@platform/pdf-tools/html-pdf");
     const r = await htmlToPdf(html, { css: paper.css, landscape: paper.landscape, margin: paper.margin, size: paper.size, footer: paper.notice, files: photo && values.photo ? { photo } : {} });
-    setStatus(""); setResults([{ name: `${paper.file}.pdf`, blob: r.blob, note: tx(r.pages === 1 ? "{pages} page" : "{pages} pages", { pages: r.pages }) }]);
+    setStatus(""); setResults([{ operation, name: `${paper.file}.pdf`, blob: r.blob, note: tx(r.pages === 1 ? "{pages} page" : "{pages} pages", { pages: r.pages }) }]);
   });
 
   const input = (f: PaperField) => (

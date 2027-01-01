@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NumberField, validNumber } from "@platform/ui";
+import { useSettledOperation, NumberField, validNumber } from "@platform/ui";
 import { attendance } from "../engine";
 import { card, fmt, grid } from "../ui";
 
@@ -12,9 +12,10 @@ export default function AttendanceCalculator() {
   const err = h !== null && a !== null && a > h ? "Attended can't be more than the classes held." : null;
   // With no classes held there is no percentage yet (QA audit: it used to show 100%).
   const r = h !== null && h > 0 && a !== null && m !== null && !err ? attendance(a, h, m) : null;
+  const operation = useSettledOperation(err ? "failure" : Number.isFinite(r?.pct) ? "success" : null);
   return (
     <div className="space-y-4">
-      <section aria-label="Attendance" className={card}>
+      <section aria-label="Attendance" onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label="Classes held so far" value={held} onChange={setHeld} min={0} integer />
           <NumberField label="Classes attended" value={attended} onChange={setAttended} min={0} integer />

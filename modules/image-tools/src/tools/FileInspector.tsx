@@ -1,4 +1,5 @@
-import { memo, useCallback, useRef, useState } from "react";
+import { beginToolOperation } from "@platform/core";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { extensionMismatch, formatBytes, listZip, looksComplete, sniff, type ImageInfo, type ZipListing } from "../engine";
 import { loadFile, type LoadedFile } from "../browser/decode";
@@ -6,7 +7,13 @@ import { duplicateSummary } from "../engine/duplicates";
 import { FilePicker } from "../components/FilePicker";
 import { errorMessage } from "../components/batch";
 
+interface Inspection {
+  size: number;
+  operation: ReturnType<typeof beginToolOperation>;
+}
+
 interface Inspected {
+  batch: Inspection;
   id: number;
   file: File;
   loaded?: LoadedFile;
@@ -147,6 +154,22 @@ export default function FileInspector() {
   const nextId = useRef(0);
   const [notice, setNotice] = useState("");
   const [items, setItems] = useState<Inspected[]>([]);
+  // Settle a whole selection only after the inspected rows have committed.
+  // Removing an unfinished row cancels reporting for its selection.
+  useEffect(() => {
+    const batches = new Map<Inspection, { ready: number; failed: boolean }>();
+    for (const item of items) {
+      const status = batches.get(item.batch) ?? { ready: 0, failed: false };
+      if (item.loaded || item.error) status.ready++;
+      if (item.error) status.failed = true;
+      batches.set(item.batch, status);
+    }
+    for (const [batch, status] of batches) {
+      if (batch.size !== status.ready) continue;
+      if (status.failed) batch.operation.failure();
+      else batch.operation.success();
+    }
+  }, [items]);
   const remove = useCallback((id: number) => {
     setItems(current => current.filter(item => item.id !== id));
     setNotice("");
@@ -157,7 +180,8 @@ export default function FileInspector() {
       return;
     }
     setNotice("");
-    const fresh = files.map((file) => ({ id: ++nextId.current, file }));
+    const batch = { size: files.length, operation: beginToolOperation() };
+    const fresh = files.map((file) => ({ id: ++nextId.current, file, batch }));
     setItems((p) => [...p, ...fresh].slice(0, 100));
     for (const f of fresh) {
       inspect(f.file).then(

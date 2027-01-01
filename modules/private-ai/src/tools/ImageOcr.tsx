@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import { decodeImage, FilePicker, loadFile, render } from "@platform/image-tools/ui";
@@ -29,6 +30,8 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
   }, []);
 
   const run = async () => {
+    const operation = beginToolOperation();
+    let failed = false;
     setError(null);
     setResults([]);
     stopped.current = false;
@@ -53,11 +56,17 @@ function Run({ models, langs, onFileSelection }: OcrRunProps) {
           } finally { canvas.width = canvas.height = 0; }
         } catch (e) {
           if (stopped.current) break;
+          failed = true;
           out.push({ name: f.name, text: "", confidence: 0, note: e instanceof Error ? e.message : String(e) });
         }
         setResults([...out]);
       }
+      if (!stopped.current && out.length === files.length && out.length) {
+        if (failed) operation.failure();
+        else if (out.every(r => r.text.trim())) operation.success();
+      }
     } catch (e) {
+      if (!stopped.current) operation.failure();
       if (!stopped.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
       await engine.current?.terminate().catch(() => {});

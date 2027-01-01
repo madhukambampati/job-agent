@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, inputClass } from "@platform/ui";
+import { useSettledOperation, Button, inputClass } from "@platform/ui";
 import { cite, type Person, type Source, type SourceType, type Style } from "../engine";
 import { card } from "../ui";
 
@@ -16,6 +16,7 @@ export default function CitationGenerator() {
   const [list, setList] = useState<{ text: string; html: string }[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const out = cite(src, style);
+  const operation = useSettledOperation(out.error ? "failure" : !out.missing.length && out.text && out.html ? "success" : null);
   const setA = (i: number, p: Partial<Person>) => setSrc({ ...src, authors: src.authors.map((a, j) => (j === i ? { ...a, ...p } : a)) });
   const copy = async (text: string, html: string) => {
     try {
@@ -26,7 +27,7 @@ export default function CitationGenerator() {
   };
   const sorted = [...list].sort((a, b) => a.text.localeCompare(b.text));
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onChangeCapture={() => operation.change()}>
       <div className="flex flex-wrap gap-4 text-sm">
         <fieldset className="flex gap-3"><legend className="sr-only">Style</legend>
           {(["apa", "mla"] as Style[]).map((s) => <label key={s} className="flex items-center gap-1"><input type="radio" name="style" className="accent-[var(--primary)]" checked={style === s} onChange={() => setStyle(s)} />{s === "apa" ? "APA 7th" : "MLA 9th"}</label>)}

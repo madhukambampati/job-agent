@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, inputClass, NumberField, toNumber, useOptInStorage, validNumber } from "@platform/ui";
+import { useSettledOperation, Button, inputClass, NumberField, toNumber, useOptInStorage, validNumber } from "@platform/ui";
 import { cgpa, EXAMPLE_SCALES, gpa, hasDuplicateGrades } from "../engine";
 import { card, fmt } from "../ui";
 
@@ -36,7 +36,14 @@ export default function GpaCalculator() {
   const termVals = termValues.filter((t): t is { gpa: number; credits: number } => t.gpa !== null && t.credits !== null && t.credits > 0);
   const cum = cgpa(termVals);
   const f = factor.trim() ? validNumber(factor, { min: 0 }) : null;
-  const set = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const courseOperation = useSettledOperation(Number.isFinite(res.gpa) && res.skipped.every(i => !rows[i]!.grade) ? "success" : null);
+  const completeTerms = terms.filter(t => t.gpa.trim() || t.credits.trim()).length === termVals.length;
+  const termOperation = useSettledOperation(completeTerms && Number.isFinite(cum) ? "success" : null);
+  const set = (i: number, p: Partial<Row>) => {
+    if (p.grade || (p.credits && rows[i]!.grade)) courseOperation.change();
+    else if (p.grade !== undefined || p.credits !== undefined) courseOperation.cancel();
+    setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  };
   const pickScale = (id: string) => { setScaleId(id); if (id !== "custom") setScale(EXAMPLE_SCALES[id].rows); };
   return (
     <div className="space-y-4">
@@ -87,7 +94,7 @@ export default function GpaCalculator() {
         <p className="text-lg font-semibold" aria-live="polite">GPA: {res.gpa === null ? "—" : fmt(res.gpa)} <span className="text-sm font-normal text-muted-foreground">over {fmt(res.credits, 1)} credits</span></p>
         {!duplicates && !invalidScale && filled > 0 && res.skipped.length > 0 && <p className="text-sm text-muted-foreground">{res.skipped.length} course{res.skipped.length === 1 ? " is" : "s are"} left out because a current grade and positive credits are required.</p>}
       </section>
-      <section aria-labelledby="cgpa" className={card}>
+      <section aria-labelledby="cgpa" onChangeCapture={() => termOperation.change()} className={card}>
         <h2 id="cgpa" className="font-semibold">Cumulative GPA (CGPA)</h2>
         <ul className="space-y-2">
           {terms.map((t, i) => (

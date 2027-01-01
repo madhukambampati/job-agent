@@ -14,7 +14,7 @@ export default function ProtectPdf({ change = false }: { change?: boolean } = {}
   const [copying, setCopying] = useState(true);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, pw, confirm, printing, copying, editing]);
+  const { results, error, beginExport } = usePdfResults([list.items, pw, confirm, printing, copying, editing]);
 
   const pwError = pw && pw.length < 6 ? "Use at least 6 characters; longer is safer." : undefined;
   const confirmError = confirm && confirm !== pw ? "The passwords don't match." : undefined;
@@ -23,7 +23,7 @@ export default function ProtectPdf({ change = false }: { change?: boolean } = {}
   const run = async () => {
     if (!canProtect || !it?.bytes) return;
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const doc = await openPdf(it.bytes, it.password);

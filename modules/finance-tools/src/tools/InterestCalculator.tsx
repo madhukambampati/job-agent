@@ -1,3 +1,4 @@
+import { useSettledOperation } from "@platform/ui";
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
 import { compound, simpleInterest } from "../engine";
@@ -19,16 +20,17 @@ export default function InterestCalculator() {
   const ok = p !== null && r !== null && y !== null && m !== null;
   const c = ok && mode === "compound" ? compound({ principal: p, annualRatePct: r, years: y, perYear, monthly: m, digits }) : null;
   const s = ok && mode === "simple" ? simpleInterest(p, r, y) : null;
+  const operation = useSettledOperation(Number.isFinite(c?.balance ?? s?.total) ? "success" : null);
   return (
     <div className="space-y-4">
       <FinanceOptions />
-      <fieldset className="flex gap-4 text-sm">
+      <fieldset className="flex gap-4 text-sm" onChangeCapture={() => operation.change()}>
         <legend className="sr-only">Interest type</legend>
         {(["compound", "simple"] as const).map((v) => (
           <label key={v} className="flex items-center gap-1"><input type="radio" name="mode" className="accent-[var(--primary)]" checked={mode === v} onChange={() => setMode(v)} />{v === "compound" ? "Compound interest" : "Simple interest"}</label>
         ))}
       </fieldset>
-      <section aria-label="Inputs" className={card}>
+      <section aria-label="Inputs" onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label="Starting amount" value={principal} onChange={setPrincipal} min={0} />
           <NumberField label="Interest rate (per year)" value={rate} onChange={setRate} min={0} max={100} suffix="%" />

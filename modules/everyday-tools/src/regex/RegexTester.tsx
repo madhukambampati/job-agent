@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Field, inputClass } from "@platform/ui";
+import { useSettledOperation, Button, Field, inputClass } from "@platform/ui";
 import { asLiteral, CHEAT_SHEET, FLAG_HELP, runRegex, segments, type RegexResponse } from "./engine";
 import { RegexRunner } from "./runner";
 
@@ -29,6 +29,7 @@ export default function RegexTester() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const runner = useRef<RegexRunner | null>(null);
+  const operation = useSettledOperation();
 
   useEffect(() => {
     runner.current = new RegexRunner();
@@ -51,16 +52,19 @@ export default function RegexTester() {
       if (!live || (!r.ok && r.error === "superseded")) return;
       setRes(r);
       setBusy(false);
+      const demo = EXAMPLES.some(ex => pattern === ex.pattern && text === ex.text);
+      if (!demo && pattern && text) operation.finish(!r.ok ? "failure" : r.truncated ? null : "success");
+      else operation.cancel();
     }, 120);
     return () => { live = false; clearTimeout(t); };
-  }, [pattern, flags, text, replaceOn, replacement]);
+  }, [pattern, flags, text, replaceOn, replacement, operation]);
 
   const segs = useMemo(() => (res?.ok ? segments(text, res.matches) : [{ text }]), [res, text]);
   const toggleFlag = (f: string) => setFlags((cur) => (cur.includes(f) ? cur.replace(f, "") : FLAGS.filter((x) => x === f || cur.includes(x)).join("")));
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-4" onChangeCapture={() => operation.change()}>
         <section className="rounded-2xl border bg-card p-4">
           <label htmlFor="rx-pattern" className="mb-1 block text-xs font-medium text-muted-foreground">Regular expression</label>
           <div className="flex items-stretch overflow-hidden rounded-lg border bg-background font-mono focus-within:outline-2 focus-within:outline-primary">
@@ -159,7 +163,7 @@ export default function RegexTester() {
           <ul className="mt-2 space-y-1">
             {EXAMPLES.map((ex) => (
               <li key={ex.name}>
-                <button type="button" className="w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted" onClick={() => { setPattern(ex.pattern); setFlags(ex.flags); setText(ex.text); }}>
+                <button type="button" className="w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted" onClick={() => { operation.cancel(); setPattern(ex.pattern); setFlags(ex.flags); setText(ex.text); }}>
                   {ex.name}
                 </button>
               </li>

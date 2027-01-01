@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, useToolText } from "@platform/ui";
 import { FilePicker, checkDecodable, decodeImage, loadFile, render } from "@platform/image-tools/ui";
@@ -14,6 +15,7 @@ export default function QrScanner() {
   useEffect(() => { const hide = () => { if (document.hidden) stop(); }; document.addEventListener("visibilitychange", hide); return () => { document.removeEventListener("visibilitychange", hide); stop(); }; }, [stop]);
 
   const open = async () => {
+    const operation = beginToolOperation();
     setText(""); setMessage(""); const id = ++turn.current;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } });
@@ -22,21 +24,29 @@ export default function QrScanner() {
       const c = document.createElement("canvas");
       while (id === turn.current) {
         const v = video.current; if (!v) return;
-        if (v.videoWidth) { const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext("2d", { willReadFrequently: true })!.drawImage(v, 0, 0, c.width, c.height); const found = await read(c); if (id !== turn.current) return; if (found) { setText(found); stop(); return; } }
+        if (v.videoWidth) { const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext("2d", { willReadFrequently: true })!.drawImage(v, 0, 0, c.width, c.height); const found = await read(c); if (id !== turn.current) return; if (found) { setText(found); stop(); operation.success(); return; } }
         await new Promise(r => setTimeout(r, 150));
       }
-    } catch { if (id === turn.current) { stop(); setMessage(tx("The camera could not be opened. Allow it in your browser, or choose a picture.")); } }
+    } catch { if (id === turn.current) { stop(); operation.failure(); setMessage(tx("The camera could not be opened. Allow it in your browser, or choose a picture.")); } }
   };
   const picture = async (files: File[]) => {
     if (!files[0]) return;
     stop(); setText(""); setMessage(tx("Working…"));
+    const id = turn.current, operation = beginToolOperation();
     try {
       const f = await loadFile(files[0]); checkDecodable(f);
       let found: string | undefined;
       // Large photos can hide a code from the reader, so smaller copies are tried too.
       for (const size of [1000, 2000, 500]) { const d = await decodeImage(f), r = render(d, { resize: { mode: "fit", width: size, height: size } }); d.close(); const c = document.createElement("canvas"); c.width = r.canvas.width; c.height = r.canvas.height; const x = c.getContext("2d", { willReadFrequently: true })!; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(r.canvas, 0, 0); found = await read(c); if (found) break; }
       setText(found ?? ""); setMessage(found ? "" : tx("No QR code was found. Try a sharper picture with the whole code and its white edge."));
-    } catch (e) { setMessage(e instanceof Error ? tx(e.message) : tx("This picture can't be opened. Use a JPG or PNG.")); }
+      if (id === turn.current) {
+        if (found) operation.success();
+        else operation.failure();
+      }
+    } catch (e) {
+      if (id === turn.current) operation.failure();
+      setMessage(e instanceof Error ? tx(e.message) : tx("This picture can't be opened. Use a JPG or PNG."));
+    }
   };
   const about = text ? describe(text) : null;
   return <div className="space-y-4">

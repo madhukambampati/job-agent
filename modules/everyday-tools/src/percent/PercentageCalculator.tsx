@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useToolLocale, useToolText } from "@platform/ui";
+import { useSettledOperation, useToolLocale, useToolText } from "@platform/ui";
 import { LocaleNumberField } from "@platform/ui/locale-number";
 import { parseCanonicalNumber } from "@platform/i18n/numbers";
 import { applyChange, change, percentOf, reverse, whatPercent } from "./engine";
@@ -19,9 +19,10 @@ function Row({ title, first, second, calculate, suffix = "", undefinedReason }: 
   const [a, setA] = useState(first[1]), [b, setB] = useState(second[1]);
   const x = parseCanonicalNumber(a), y = parseCanonicalNumber(b);
   const result = x === null || y === null ? null : calculate(x, y);
+  const operation = useSettledOperation(x === null || y === null ? null : Number.isFinite(result) ? "success" : "failure");
   const invalid = tx("Enter a number, for example 1200 or 12.5.");
   return (
-    <section aria-label={title} className="space-y-2 rounded-2xl border bg-card p-4">
+    <section aria-label={title} onChangeCapture={() => operation.change()} className="space-y-2 rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">{title}</h2>
       <div className="grid items-end gap-3 sm:grid-cols-3">
         <LocaleNumberField label={first[0]} value={a} onChange={setA} error={a.trim() && x === null ? invalid : undefined} />

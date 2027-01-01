@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, NumberField, useToolText, validNumber } from "@platform/ui";
 import { timerText, untilParts } from "./engine";
@@ -17,6 +18,7 @@ export default function CountdownTimer() {
   const [rang, setRang] = useState(false);
   const [event, setEvent] = useState("");
   const [when, setWhen] = useState(tomorrow);
+  const operation = useRef<ReturnType<typeof beginToolOperation> | null>(null);
   const audio = useRef<AudioContext | null>(null);
 
   const parts = [validNumber(len.h, { min: 0, max: 99, integer: true }), validNumber(len.m, { min: 0, max: 59, integer: true }), validNumber(len.s, { min: 0, max: 59, integer: true })];
@@ -34,6 +36,8 @@ export default function CountdownTimer() {
   useEffect(() => {
     if (endAt === null || now < endAt) return;
     setEndAt(null); setLeft(0); setRang(true);
+    operation.current?.success();
+    operation.current = null;
     const ctx = audio.current;
     if (!ctx) return;
     for (let i = 0; i < 8; i++) {
@@ -48,9 +52,10 @@ export default function CountdownTimer() {
   const start = () => {
     // Sound is only allowed after a press, so the audio is made ready here.
     try { audio.current ??= new AudioContext(); void audio.current.resume(); } catch { /* no audio */ }
+    if (!left && length) operation.current = beginToolOperation();
     const t = Date.now(); setRang(false); setNow(t); setEndAt(t + (left || length!)); setLeft(null);
   };
-  const reset = () => { setEndAt(null); setLeft(null); setRang(false); };
+  const reset = () => { operation.current = null; setEndAt(null); setLeft(null); setRang(false); };
 
   return (
     <div className="space-y-4">

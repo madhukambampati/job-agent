@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { MediaPreview } from "../MediaPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, CompressionResult, Field, focusResult, OutputFile } from "@platform/ui";
@@ -45,6 +46,7 @@ export default function AudioConverter({ to = "pcm16" }: { to?: ExportFormat }) 
   useEffect(() => { void opusSupported().then(setCanOpus); }, []);
 
   const run = async () => {
+    const operation = beginToolOperation();
     setResults([]); setErrors([]);
     const out: Result[] = [], errs: string[] = [], used = new Set<string>();
     for (const [i, f] of files.entries()) {
@@ -66,6 +68,8 @@ export default function AudioConverter({ to = "pcm16" }: { to?: ExportFormat }) 
       }
     }
     setResults(out); setErrors(errs); setBusy("");
+    if (files.length && out.length === files.length && out.every(result => result.blob.size > 0)) operation.success();
+    else if (files.length) operation.failure();
   };
 
   return (

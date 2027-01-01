@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type KeyboardEvent } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { centredAspectRect, clampRect, OUTPUT_EXT, outputName, withAspect, type Rect, type Size } from "../engine";
@@ -64,6 +65,8 @@ const HANDLE_POS: Record<string, string> = {
   sw: "left-0 bottom-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize", w: "left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize",
 };
 
+type CropItem = BatchItem & { operation: ReturnType<typeof beginToolOperation> };
+
 export default function ImageCropper() {
   const formats = useSupportedOutputs();
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -72,7 +75,15 @@ export default function ImageCropper() {
   const [aspect, setAspect] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState({ ...defaultOutput("image/jpeg", 0.92), same: true });
-  const [result, setResult] = useState<BatchItem | null>(null);
+  const [result, setResult] = useState<CropItem | null>(null);
+  // Report only an accepted crop. A stale encode can finish after an edit.
+  useEffect(() => {
+    if (result?.status === "error") result.operation.failure();
+    if (result?.status === "done") {
+      if (result.result?.blob.size && result.result.width && result.result.height) result.operation.success();
+      else result.operation.failure();
+    }
+  }, [result]);
   const busy = result?.status === "working";
   const selection = useRef(0);
   const stage = useRef<HTMLDivElement>(null);
@@ -150,10 +161,10 @@ export default function ImageCropper() {
 
   const crop = async () => {
     if (!file) return;
-    const item: BatchItem = { id: 1, file: file.file, loaded: file, status: "working" };
+    const item: CropItem = { operation: beginToolOperation(), id: 1, file: file.file, loaded: file, status: "working" };
     setResult(item);
     // A late encode must never restore an edited crop or overwrite a newer run.
-    const finish = (next: BatchItem) => setResult(current => current === item ? next : current);
+    const finish = (next: CropItem) => setResult(current => current === item ? next : current);
     try {
       const format = out.same ? sameFormat(file.kind, formats) : out.format;
       const r = await processImage(file, { format, quality: out.quality, background: out.background, dpi: out.keepDpi ? file.info?.dpi?.x ?? null : null, crop: rect });

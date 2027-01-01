@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 
@@ -33,6 +34,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
   const ready = useRef(false);
   const pending = useRef<{ id: number; code: string } | null>(null);
   const runId = useRef(0);
+  const operation = useRef<ReturnType<typeof beginToolOperation> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lines = useRef<Line[]>([]);
 
@@ -40,6 +42,12 @@ export function Playground({ initial = "", label = "Code playground", expected, 
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setRunning(false);
+    const attempt = operation.current;
+    operation.current = null;
+    if (attempt && msg !== "Stopped.") {
+      if (msg || lines.current.some(line => line.kind === "error")) attempt.failure();
+      else if (lines.current.length) attempt.success();
+    }
     if (expected !== undefined && !msg) {
       const got = lines.current.filter((l) => l.kind !== "error").map((l) => l.text).join("\n").trim();
       const pass = got === expected.trim() && !lines.current.some((l) => l.kind === "error");
@@ -90,6 +98,7 @@ export function Playground({ initial = "", label = "Code playground", expected, 
   const run = () => {
     if (running) return;
     if (code.length > 100_000) { setStatus("Use at most 100,000 characters."); return; }
+    operation.current = expected === undefined && code.trim() ? beginToolOperation() : null;
     const job = { id: ++runId.current, code };
     lines.current = [];
     setOut([]);

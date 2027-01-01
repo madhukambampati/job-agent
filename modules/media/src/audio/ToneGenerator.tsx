@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, OutputFile, useToolText } from "@platform/ui";
 import { encodeWav } from "./engine";
@@ -23,9 +24,23 @@ export default function ToneGenerator({ mode }: { mode: "tone" | "noise" }) {
       live.current = { gain, osc, stop: () => { gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03); node.stop(ctx.currentTime + 0.2); node.onended = () => gain.disconnect(); } }; setPlaying(true);
     } catch { setError(tx("Sound could not start in this browser.")); }
   };
+  const makeWav = () => {
+    if (!ok || !lengthOk) return;
+    const operation = beginToolOperation();
+    try {
+      const track = mode === "tone" ? tone(wave, f, length, volume / 100) : noise(kind, length, volume / 100);
+      const blob = new Blob([encodeWav(track) as BlobPart], { type: "audio/wav" });
+      setFile(blob);
+      if (blob.size > 44) operation.success(); // PCM samples after the WAV header
+      else operation.failure();
+    } catch (e) {
+      operation.failure();
+      throw e;
+    }
+  };
   const clear = () => setFile(null), note = mode === "tone" && ok ? noteOf(f) : null;
   return <div className="space-y-4">
-    <form className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); if (!ok || !lengthOk) return; setFile(new Blob([encodeWav(mode === "tone" ? tone(wave, f, length, volume / 100) : noise(kind, length, volume / 100)) as BlobPart], { type: "audio/wav" })); }}>
+    <form className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); makeWav(); }}>
       {mode === "tone" ? <>
         <Field label={tx("Frequency (Hz)")} hint={note ? `${tx("Nearest note")}: ${note.name}${note.cents ? ` (${note.cents > 0 ? "+" : ""}${note.cents} cents)` : ""}` : undefined} error={ok ? undefined : tx("Enter 20 to 20,000 Hz.")}>{p => <input {...p} inputMode="decimal" className={inputClass} value={hz} onChange={e => { clear(); setHz(e.target.value); }} />}</Field>
         <Field label={tx("Shape")}>{p => <select {...p} className={inputClass} value={wave} onChange={e => { clear(); setWave(e.target.value as Wave); }}><option value="sine">{tx("Smooth (sine)")}</option><option value="triangle">{tx("Triangle")}</option><option value="square">{tx("Square")}</option><option value="sawtooth">{tx("Sawtooth")}</option></select>}</Field>

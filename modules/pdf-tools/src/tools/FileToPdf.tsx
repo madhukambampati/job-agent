@@ -38,11 +38,12 @@ export default function FileToPdf({ kind = "any" }: { kind?: keyof typeof KINDS 
   const [header, setHeader] = useState(true);
   const [busy, setBusy] = useState("");
   const inputs = [files, page, size, pageNumbers, header];
-  const { results, setResults, error, setError } = usePdfResults(inputs);
+  const { results, error, beginExport } = usePdfResults(inputs);
   const [notes, setNotes] = usePdfOutput<string[]>(inputs, []);
 
   const run = async () => {
-    setError(null); setResults([]); setNotes([]);
+    const { setResults, setError } = beginExport();
+    setResults([]); setNotes([]);
     const out: PdfResult[] = [], failed: string[] = [], remarks: string[] = [], used = new Set<string>();
     for (const f of files) {
       setBusy(`Reading ${f.name}…`);

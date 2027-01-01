@@ -1,7 +1,6 @@
-import { useToolText } from "@platform/ui";
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
-import { Button, downloadFile } from "@platform/ui";
+import { Button, downloadFile, useSettledOperation, useToolText } from "@platform/ui";
 import { amortize } from "../engine";
 import { card, grid, Note, Results } from "../ui";
 
@@ -21,10 +20,11 @@ export default function EmiCalculator() {
   const s = ok ? amortize(p, r, months, x, digits) : null;
   const rows = s ? (showAll ? s.rows : s.rows.slice(0, 12)) : [];
   const csv = () => s && downloadFile("loan-schedule.csv", ["Month,Payment,Interest,Principal,Balance", ...s.rows.map((r) => [r.month, r.payment.toFixed(digits), r.interest.toFixed(digits), r.principal.toFixed(digits), r.balance.toFixed(digits)].join(","))].join("\n"), "text/csv;charset=utf-8");
+  const operation = useSettledOperation(s?.rows.length && Number.isFinite(s.totalPaid) && Number.isFinite(s.totalInterest) ? "success" : null);
   return (
     <div className="space-y-4">
       <FinanceOptions />
-      <section aria-label={tx("Loan details")} className={card}>
+      <section aria-label={tx("Loan details")} onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label={tx("Loan amount")} value={amount} onChange={setAmount} min={1} />
           <NumberField label={tx("Interest rate (per year)")} value={rate} onChange={setRate} min={0} max={100} suffix="%" />

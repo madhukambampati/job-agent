@@ -25,7 +25,7 @@ export default function PdfPageNumbers() {
   const [countSkipped, setCountSkipped] = useState(true);
   const [fontSize, setFontSize] = useState(10);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, position, format, start, skip, countSkipped, fontSize]);
+  const { results, error, beginExport } = usePdfResults([list.items, position, format, start, skip, countSkipped, fontSize]);
 
   const startNum = Number(start);
   const startError = !Number.isInteger(startNum) || startNum < 0 || startNum > 100_000 ? "Enter a whole number." : undefined;
@@ -35,7 +35,7 @@ export default function PdfPageNumbers() {
   const run = async () => {
     if (!it?.bytes) return;
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const doc = await openPdf(it.bytes, it.password);

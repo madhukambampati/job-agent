@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass } from "@platform/ui";
 import { CodeBox } from "../CodeBox";
@@ -33,6 +34,7 @@ export default function PythonPlayground() {
   const files = useRef<Record<string, ArrayBuffer> | null>(null);
   const output = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
+  const operation = useRef<ReturnType<typeof beginToolOperation> | null>(null);
   const began = useRef(0);
 
   const stop = useCallback(() => { worker.current?.terminate(); worker.current = null; }, []);
@@ -57,6 +59,8 @@ export default function PythonPlayground() {
       });
       w.onmessage = ({ data }: MessageEvent<Message>) => {
         if (worker.current !== w) return;
+        if (data.type === "done") operation.current?.success();
+        if (data.type === "error" || data.type === "limit" || data.type === "failed") operation.current?.failure();
         if (data.type === "out") setLines(old => [...old, ...data.lines]);
         else if (data.type === "limit") { stop(); setState("off"); setStatus("Stopped: the program printed too much."); }
         else {
@@ -65,7 +69,7 @@ export default function PythonPlayground() {
           setStatus(`${data.type === "error" ? "Finished with an error" : "Finished"} in ${((performance.now() - began.current) / 1000).toFixed(2)} seconds.`);
         }
       };
-      w.onerror = () => { stop(); setState("off"); setStatus("Python stopped unexpectedly. It may have run out of memory. Press Run to start it again."); };
+      w.onerror = () => { if (worker.current === w) operation.current?.failure(); stop(); setState("off"); setStatus("Python stopped unexpectedly. It may have run out of memory. Press Run to start it again."); };
       return true;
     } catch {
       stop();
@@ -81,6 +85,7 @@ export default function PythonPlayground() {
     if (!alive.current) return;
     setState("running"); setStatus("Running…");
     began.current = performance.now();
+    operation.current = beginToolOperation();
     worker.current!.postMessage({ type: "run", code, input: input === "" ? [] : input.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n") });
   };
   const cancel = () => { stop(); setState("off"); setStatus("Stopped."); };

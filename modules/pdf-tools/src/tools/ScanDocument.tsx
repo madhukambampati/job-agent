@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { FilePicker, decodeImage, loadFile, render } from "@platform/image-tools/ui";
@@ -109,6 +110,7 @@ export default function ScanDocument() {
   async function create(){
     if(working.current || !items.length)return;
     const id=session.current;
+    const operation = beginToolOperation();
     working.current=true;setError("");setResults([]);
     try {
       const photos:PdfImage[]=[];
@@ -119,8 +121,8 @@ export default function ScanDocument() {
       }
       setProgress(tx("Saving PDF…"));
       const bytes=await saveImagePdf(photos,{pageSize:size,orientation:"auto",margin:0});
-      setResults([{name:"scan.pdf",blob:pdfBlob(bytes),note:tx(items.length===1?"{count} page":"{count} pages",{count:items.length})+" · JPEG"}]);
-    } catch { setError(tx("Could not create the PDF. Try fewer or smaller photos.")); }
+      setResults([{ operation,name:"scan.pdf",blob:pdfBlob(bytes),note:tx(items.length===1?"{count} page":"{count} pages",{count:items.length})+" · JPEG"}]);
+    } catch { operation.failure(); setError(tx("Could not create the PDF. Try fewer or smaller photos.")); }
     finally { working.current=false;setProgress(""); }
   }
 

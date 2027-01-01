@@ -1,3 +1,4 @@
+import { beginToolOperation } from "@platform/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, inputClass, useToolText } from "@platform/ui";
 import { PdfResults, type PdfResult } from "@platform/pdf-tools/results";
@@ -29,11 +30,12 @@ export default function InvitationMaker() {
   useEffect(() => { const c = canvas.current?.getContext("2d"); if (c) invitation(c, 750, 1050, card); setResults([]); }, [card]);
 
   const save = async () => {
+    const operation = beginToolOperation();
     setBusy(true); setError(null);
     try {
       const png = await paint(W, H, c => invitation(c, W, H, card), "image/png");
-      setResults([{ name: "invitation.png", blob: new Blob([png as BlobPart], { type: "image/png" }), note: tx("Picture to send in a message") }, { name: "invitation.pdf", blob: await picturePage(png, 127, 177.8, card.occasion), note: tx("5 × 7 inch page to print") }]);
-    } catch (e) { setError(e instanceof Error ? tx(e.message) : String(e)); }
+      setResults([{ operation, name: "invitation.png", blob: new Blob([png as BlobPart], { type: "image/png" }), note: tx("Picture to send in a message") }, { name: "invitation.pdf", blob: await picturePage(png, 127, 177.8, card.occasion), note: tx("5 × 7 inch page to print") }]);
+    } catch (e) { operation.failure(); setError(e instanceof Error ? tx(e.message) : String(e)); }
     setBusy(false);
   };
   const field = (key: keyof typeof v, label: string, o: { type?: string; area?: boolean; wide?: boolean } = {}) => <Field label={tx(label)} className={o.wide ? "sm:col-span-2" : ""}>{p => o.area ? <textarea {...p} rows={2} maxLength={300} className={inputClass} value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} /> : <input {...p} type={o.type ?? "text"} maxLength={o.type ? undefined : 120} className={inputClass} value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} />}</Field>;

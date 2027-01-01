@@ -13,13 +13,13 @@ export default function UnlockPdf() {
   const it = list.ready[0];
   const [authorised, setAuthorised] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { results, setResults, error, setError } = usePdfResults([list.items, authorised]);
+  const { results, error, beginExport } = usePdfResults([list.items, authorised]);
   const encrypted = Boolean(it?.scan?.encrypted);
 
   const run = async () => {
     if (!it?.bytes || !encrypted || !it.password || !authorised || busy) return;
     setBusy(true);
-    setError(null);
+    const { setResults, setError } = beginExport();
     setResults([]);
     try {
       const bytes = await savePdf(await openPdf(it.bytes, it.password));

@@ -1,3 +1,4 @@
+import { useSettledOperation } from "@platform/ui";
 import { FinanceNumberField as NumberField, FinanceOptions, useFinanceFormatting } from "../FinanceFormatting";
 import { useState } from "react";
 import { convertPay, overtimePay, PERIODS, type Period } from "../engine";
@@ -20,10 +21,12 @@ export default function WageCalculator() {
   const conv = a !== null && h !== null && d !== null && w !== null ? convertPay(a, per, { hoursPerWeek: h, daysPerWeek: d, weeksPerYear: w }) : null;
   const wk = validNumber(hours, { min: 0, max: 168 }), th = validNumber(threshold, { min: 0, max: 168 }), mu = validNumber(mult, { min: 1, max: 5 });
   const ot = conv && wk !== null && th !== null && mu !== null ? overtimePay(wk, conv.hour, th, mu) : null;
+  const operation = useSettledOperation(conv && PERIODS.every(p => Number.isFinite(conv[p])) ? "success" : null);
+  const overtime = useSettledOperation(Number.isFinite(ot?.total) ? "success" : null);
   return (
     <div className="space-y-4">
       <FinanceOptions />
-      <section aria-label="Pay details" className={card}>
+      <section aria-label="Pay details" onChangeCapture={() => operation.change()} className={card}>
         <div className={grid}>
           <NumberField label="Pay" value={amount} onChange={setAmount} min={0} />
           <label className="space-y-1 text-xs font-medium text-muted-foreground">Paid
@@ -39,7 +42,7 @@ export default function WageCalculator() {
         </div>
       </section>
       {conv && <Results label="Pay in each period" items={PERIODS.map((p) => [LABEL[p], money(conv[p])])} />}
-      <section aria-labelledby="ot" className={card}>
+      <section aria-labelledby="ot" onChangeCapture={() => overtime.change()} className={card}>
         <h2 id="ot" className="font-semibold">Overtime estimate (one week)</h2>
         <div className={grid}>
           <NumberField label="Hours worked this week" value={hours} onChange={setHours} min={0} max={168} />
