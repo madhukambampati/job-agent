@@ -1,5 +1,15 @@
 # AspirantsForYou · Application verification
 
+## 0.6.67 · January 1, 2027 UTC
+
+767/767 Node tests, type check, build and all 42 browser suites passed.
+
+- With synthetic jobs, each Auto-apply limit left out only a known mismatch. A lowest match started the job that fits, left out the one below it and did not start a job whose description could not be read. A company with a recent interview was skipped, and came back after 30 days. Turning Auto-apply off deleted the resume text, scores and check history.
+- From the real toolbar popup, **Fill this form** filled four made-up layouts after the review: ordinary labels, named groups, web components and a same-site frame. It left work permit, legal name, consent, already filled and replaced fields alone, stopped at a password and at Workday's self-identification step, did not touch another site's frame and pressed no button. **No real Workday, Workable, BambooHR, SmartRecruiters or iCIMS form was opened.**
+- With a made-up mailbox, a receipt updated the only uncertain application at its company and nothing where two were uncertain. A code's digits never left the mailbox.
+- Contacts came only from sentences addressed to applicants. Accommodation, fraud, privacy and agency addresses were left out.
+- This has not run on a live employer's form. **No real application is confirmed as received.**
+
 ## 0.6.66 · January 1, 2027 UTC
 
 758/758 Node tests, type check, build and all 41 browser suites passed.

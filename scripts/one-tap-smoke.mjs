@@ -459,7 +459,10 @@ try {
   await tab('Jobs').click();await row('QA Lead').getByRole('button',{name:'Apply',exact:true}).waitFor();
   // Auto-apply. Nothing starts before the owner sees the matches and confirms.
   const auto=page.locator('.ot-auto');
-  await auto.getByText('Options',{exact:true}).click();await auto.getByLabel(/Skip job titles/).waitFor();await auto.getByText('Options',{exact:true}).click();assert.equal(data.has('auto'),false);
+  await auto.getByText('Options',{exact:true}).click();await auto.getByLabel(/Skip job titles/).waitFor();
+  await auto.getByLabel('Lowest pay, CAD a year (optional)').fill('90,000');await auto.getByLabel('Remote',{exact:true}).check();await auto.getByLabel('Hybrid',{exact:true}).check();await auto.getByLabel('Full-time').check();
+  await auto.scrollIntoViewIfNeeded();await shot('auto-options');
+  await auto.getByText('Options',{exact:true}).click();assert.equal(data.has('auto'),false);
   await auto.getByRole('button',{name:'Set up Auto-apply'}).click();
   await auto.getByRole('heading',{name:'2 jobs match now'}).waitFor();assert.equal(data.has('auto'),false);await auto.scrollIntoViewIfNeeded();await shot('auto-preview');
   await auto.locator('article').filter({hasText:'QA Analyst'}).getByRole('button',{name:'Skip this job'}).click();

@@ -23,7 +23,7 @@ export function Replies() {
   const done=(id:string)=>doneReply(id).then(()=>setState({...state,replies:state.replies.filter(row=>row.id!==id)}),reason=>setError(reason.message));
   return <section className="ck-panel ot-list" id="replies"><h2><BellRing size={18}/>Employer replies{state.replies.length?' ('+state.replies.length+')':''}</h2>
     {!state.replies.length&&<p>No replies yet.</p>}
-    {state.replies.map(row=><article key={row.id}><strong>{row.kind==='Rejection'?'Not selected':row.kind} · {row.company}</strong>
+    {state.replies.map(row=><article key={row.id}><strong>{row.kind==='Rejection'?'Not selected':row.kind==='Verification'?'Code or email check waiting':row.kind} · {row.company}</strong>
       <span>{new Date(row.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       <div className="actions"><a href={gmailSearch(row)} target="_blank" rel="noopener noreferrer">Open in Gmail</a><button onClick={()=>void done(row.id)}>Done</button></div></article>)}
     <p>{state.checked?'Gmail last checked '+new Date(state.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. ':'Waiting for the first Gmail check. '}The type is a guess from the wording. Read the message before you act.</p>
@@ -44,6 +44,7 @@ export default function ReplySetup() {
   };
   return <section className="reply-alerts" id="reply-alerts"><h2><BellRing size={18}/>Reply alerts from Gmail</h2>
     <p>Get an email when an employer you applied to replies, asks for an interview or sends an offer. It checks about every 15 minutes, even when your phone is off.</p>
+    <p>A receipt email also updates an application whose result was unknown. Codes stay in Gmail. Only “a code is waiting” is reported.</p>
     <p>It is a small script in your own Google account. It can read Gmail and send you the alert. It cannot delete or change mail. {connected&&link?'Your private service receives only the company, the type and the time.':'Nothing is sent to this site.'}</p>
     <details><summary>Set it up (about 5 minutes, on a computer)</summary>
       <ol>

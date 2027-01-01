@@ -44,6 +44,19 @@
       <button id="cancel-site">Cancel</button>
     </div>
   </section>
+  <section id="fill-form" aria-labelledby="fill-form-title" hidden>
+    <h2 id="fill-form-title">Fill this form</h2>
+    <p id="fill-form-help">Fills your saved details into the form on this page. You check it and press Submit yourself.</p>
+    <label id="fill-form-choice" hidden>Resume <select id="fill-form-resume"></select></label>
+    <button class="primary" id="fill-form-read" aria-describedby="fill-form-help">Read this form</button>
+    <div id="fill-form-review" hidden>
+      <div id="fill-form-list"></div>
+      <small id="fill-form-notice">This website can read each value as soon as it is filled.</small>
+      <button class="primary" id="fill-form-go" aria-describedby="fill-form-notice">Fill selected</button>
+    </div>
+    <div id="fill-form-rest" hidden><h3>Finish these yourself</h3><ul id="fill-form-left"></ul></div>
+    <p id="fill-form-status" role="status"></p>
+  </section>
   <p id="unsupported" hidden>Autofill is unavailable here. Use the reviewed text below and apply manually on the employer’s official website.</p>
   <details id="copy-details" hidden>
     <summary>Copy my details into this form</summary>

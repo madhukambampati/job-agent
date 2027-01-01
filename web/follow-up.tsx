@@ -1,31 +1,43 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,Copy,UserSearch,X} from 'lucide-react';
-import {followUpDate,followUpMessage,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
+import {followUpDate,followUpMessage,mailDraft,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
 import {contactEndpoint} from './lib/posting-contact.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
+import {scoreResume} from './lib/scoring.mjs';
 import {localDateKey} from './lib/calendar.mjs';
 import './follow-up.css';
 
 type Item={title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string};
 const myName=()=>{try{return activeProfile(readProfiles()).bank.name??'';}catch{return '';}};
 
-type Found={contact:{name:string,title:string}|null,read:boolean};
+// Skills that both the posting and the applicant's saved resume mention. Worked out here, on this device.
+function sharedSkills(text:string,title:string):string[] {
+  try {
+    const {resumes,defaultResumeId}=activeProfile(readProfiles()) as any, resume=resumes.find((item:any)=>item.id===defaultResumeId)??resumes[0];
+    if(!text||!resume?.text) return [];
+    return [...new Set<string>(scoreResume(resume.text,text,title).breakdown.filter((row:any)=>row.kind==='skill'&&row.evidence).map((row:any)=>row.skill))].slice(0,3);
+  } catch {return [];}
+}
+
+type Person={name:string,title:string,email:string,quote:string};
+type Found={contact:{name:string,title:string}|null,people:Person[],text:string,read:boolean};
+const isPerson=(item:any):item is Person=>['name','title','email','quote'].every(key=>typeof item?.[key]==='string');
 // Opening this window reads the employer's public posting once, in the isolated
 // posting reader. Nothing about the applicant leaves with that request.
 function usePostingContact(url='') {
-  const [state,setState]=useState<Found&{busy:boolean}>(()=>({contact:null,read:false,busy:Boolean(contactEndpoint(url))}));
+  const [state,setState]=useState<Found&{busy:boolean}>(()=>({contact:null,people:[],text:'',read:false,busy:Boolean(contactEndpoint(url))}));
   useEffect(()=>{
     if(!contactEndpoint(url)) return;
     let worker:Worker|undefined;
     const finish=(next:Found)=>{window.clearTimeout(timer);worker?.terminate();worker=undefined;setState({...next,busy:false});};
-    const nothing={contact:null,read:false}, timer=window.setTimeout(()=>finish(nothing),15000);
+    const nothing={contact:null,people:[],text:'',read:false}, timer=window.setTimeout(()=>finish(nothing),15000);
     try {
       worker=new Worker(new URL('./lib/greenhouse-worker.ts',import.meta.url),{type:'module'});
       worker.onerror=event=>{event.preventDefault();finish(nothing);};
       worker.onmessage=({data})=>{
         const {name,title}=data?.contact??{};
-        finish({contact:typeof name==='string'&&typeof title==='string'&&(name||title)?{name,title}:null,read:data?.read===true});
+        finish({contact:typeof name==='string'&&typeof title==='string'&&(name||title)?{name,title}:null,people:(Array.isArray(data?.people)?data.people:[]).filter(isPerson),text:typeof data?.text==='string'?data.text:'',read:data?.read===true});
       };
       worker.postMessage({contactLink:url});
     } catch {finish(nothing);}
@@ -55,7 +67,8 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
   // A name the applicant typed or saved is never replaced.
   useEffect(()=>{if(stated?.name) setContact(now=>now||statedText);},[stated?.name,statedText]);
   const searches=peopleSearches(item,stated);
-  const text=edited??followUpMessage({...item,person:personName(contact),name:myName()},kind)??'';
+  const skills=React.useMemo(()=>sharedSkills(posting.text,item.title),[posting.text,item.title]);
+  const text=edited??followUpMessage({...item,person:personName(contact),name:myName(),skills},kind)??'';
   const pick=(next:'note'|'email')=>{setKind(next);setEdited(null);setMessage('');};
   return <dialog ref={ref} className="follow-up" aria-labelledby="follow-up-title" onClose={close}>
     <div className="fu-head"><h2 id="follow-up-title">Follow up</h2>
@@ -64,8 +77,13 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
     <h3>1. Find the person</h3>
     {posting.busy?<p role="status">Checking the job posting…</p>:stated?<p className="fu-stated"><span>From the job posting, this role reports to</span><strong>{stated.name||stated.title}</strong>{stated.name&&stated.title&&<span>{stated.title}</span>}</p>
       :posting.read&&<p>The job posting does not say who this role reports to.</p>}
+    {posting.people.map(person=><div className="fu-person" key={person.quote}>
+      <strong>{[person.name,person.title].filter(Boolean).join(', ')||'Contact address'}</strong>{person.email&&<span>{person.email}</span>}
+      <small>The job posting says: “{person.quote}”</small>
+      <div className="actions">{person.name&&<button onClick={()=>{setContact([person.name,person.title].filter(Boolean).join(', '));setEdited(null);}}>Use this name</button>}
+        {person.email&&<a href={mailDraft(person.email,item.title,followUpMessage({...item,person:person.name||personName(contact),name:myName(),skills},'email'))}>Open an email draft</a>}</div></div>)}
     {searches.length ? <><div className="fu-links">{searches.map(search=><a key={search.label} href={search.url} target="_blank" rel="noopener noreferrer">{search.label} <ArrowUpRight size={15} aria-hidden/></a>)}</div>
-      <p className="muted">These open a search. Check that the person works there now and leads this team.</p></>
+      <p className="muted">These open a search, so the results are not confirmed. Check that the person works there now and leads this team.</p></>
       : <p>Add the company name to this application first.</p>}
     <label>Their name or profile link<input value={contact} maxLength={400} onChange={e=>{setContact(e.target.value);setEdited(null);}} placeholder="Name, title or LinkedIn link"/></label>
     <h3>2. Send a short message</h3>

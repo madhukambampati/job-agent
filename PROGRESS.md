@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.67. Auto-apply limits, filling more employer forms, receipt emails and stated contacts.
+
+- **Changed** `checkJob` in `cloud/match.mjs` gives the reason a job was left out. `score` in `cloud/worker.mjs` compares the approved resume text with up to 10 descriptions a check. `extension/any-form.mjs` and `extension/fill-form.mjs` read and fill forms on listed application sites after a click. `receiptFor` in `cloud/replies.mjs` links a receipt email to one uncertain application. `publishedContacts` reads printed contacts.
+- **Verified** with synthetic data only, as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner tries **Fill this form** on real Workday, Workable, BambooHR, SmartRecruiters and iCIMS forms, connects a phone and tries one real application.
+
+## 0.6.66
+
 January 1, 2027 UTC · 0.6.66. Auto-apply asks first, and phone alerts.
 
 - **Changed** `ask` in the Auto-apply rules, on unless it is turned off. `autoQueue` then uses the completed-form hold from 0.6.64. A job the owner answered or approved (`owner`) no longer depends on the Auto-apply plan. `cloud/push.mjs` sends empty Web Push messages with a key pair made in the private storage. `public/alerts.js` shows one fixed sentence.

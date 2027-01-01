@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.67
+
+- **Auto-apply limits.** Choose job titles, remote, hybrid or on-site, the type of job, the lowest yearly pay in CAD and the lowest match with your resume. A job whose employer does not state one of these stays in, so check it before you approve. With a lowest match, a job without enough detail for a score is left out.
+- **Auto-apply leaves out companies you are talking to.** It skips a company with an interview, assessment or offer in the last 30 days of reply alerts, or at that stage in your Tracker.
+- Auto-apply shows what its recent checks found, started and left out, and a summary of the last 7 days.
+- **Fill this form.** On Workday, Workable, BambooHR, SmartRecruiters, iCIMS and more application sites, the desktop extension reads the open form when you ask, shows each value and fills only what you select. Work permit, legal, identity and consent questions are left to you. It never presses Submit.
+- **Receipt emails.** The Gmail script can now report a receipt or a waiting code, without the message or the code. A receipt updates an application whose result was unknown when it is the only one at that company.
+- **Find hiring manager** shows a recruiter or a contact address printed in the job posting, with the sentence it came from. Message drafts can name skills that your resume and the posting share. An email opens as a draft in your own mail app.
+
 ## 0.6.66
 
 - **Auto-apply can ask you first, and now does by default.** It finds new matching QA jobs at the companies you follow, fills each form and waits up to 24 hours for your approval. Your phone and computer can be off. **Submit without asking** is a separate choice. Auto-apply stays off until you start it.

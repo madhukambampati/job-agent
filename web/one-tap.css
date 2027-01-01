@@ -66,3 +66,4 @@
 .ot-employers .qf-hint>summary{justify-content:flex-start}
 .ot-ask{border:0;margin:0 0 18px;padding:0}.ot-ask legend{font-weight:610;padding:0;margin-bottom:6px}
 .ot-ask input[type=radio]{width:22px;height:22px;min-height:0;flex:none}.ot-ask .check{align-items:flex-start;margin-bottom:12px}
+.ot-picks{display:flex;flex-wrap:wrap;gap:4px 20px}.ot-picks .check{margin:0}.ot-rules{font-weight:610}

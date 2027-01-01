@@ -37,11 +37,13 @@ function checkReplies() {
     // Only the company, kind and time leave Gmail, and only to your own connected site.
     // A failed report stops here, so the next check tries the same mail again.
     if (connected) siteCall('post', found.map(({id, company, kind, at}) => ({id, company, kind, at})));
-    if (found.length) MailApp.sendEmail({
+    // A receipt or a code is already in the inbox. It needs no second email.
+    const alerts = found.filter(item => !['Applied', 'Verification'].includes(item.kind));
+    if (alerts.length) MailApp.sendEmail({
       to: Gmail.Users.getProfile('me').emailAddress,
       name: 'AspirantsForYou',
-      subject: found.length === 1 ? found[0].kind + ': ' + found[0].company : found.length + ' employer replies',
-      body: found.map(item => item.kind + ' · ' + item.company + '\n' + item.subject +
+      subject: alerts.length === 1 ? alerts[0].kind + ': ' + alerts[0].company : alerts.length + ' employer replies',
+      body: alerts.map(item => item.kind + ' · ' + item.company + '\n' + item.subject +
         '\nhttps://mail.google.com/mail/#inbox/' + item.thread).join('\n\n') +
         '\n\nThe kind is a guess from the wording. Read the message itself before you act.',
     });
@@ -91,7 +93,7 @@ function companyOf(sender, subject, companies) {
 function kindOf(subject, body, sender) {
   const reply = body.slice(0, 6000).split(/^[ \t]*(?:>|On [^\n]{1,300} wrote:|-{2,}[ \t]*(?:original|forwarded) message)/im, 1)[0];
   const text = (subject + '\n' + reply).toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ');
-  if (/\b(?:verification code|verify your|confirm your email|security code|one[- ]time (?:password|code|passcode)|reset your password|sign[- ]in code)\b/.test(text)) return '';
+  if (/\b(?:verification code|verify your|confirm your email|security code|one[- ]time (?:password|code|passcode)|reset your password|sign[- ]in code)\b/.test(text)) return 'Verification';
   if (/\b(?:job alerts?|recommended jobs|new jobs|newsletter|unsubscribe from (?:job|all))\b/.test(text)) return '';
   if (/\bregret to inform\b|\bapplication (?:was )?(?:rejected|unsuccessful|declined)\b/.test(text) ||
     /\bnot (?:been )?(?:selected|shortlisted|moving forward|proceeding)\b/.test(text) ||
@@ -103,7 +105,7 @@ function kindOf(subject, body, sender) {
   if (/\b(?:coding (?:test|challenge|exercise)|take[- ]home (?:test|exercise|assignment)|(?:complete|your|technical|online) assessment|assessment (?:invitation|link))\b/.test(now)) return 'Assessment';
   if (/\b(?:interview (?:request|schedule|invitation|confirmation|availability|with|for|has been|is scheduled)|(?:schedule|scheduling|confirm|book|arrange) (?:an? |your )?(?:\w+ )?(?:interview|screen|call|chat)|(?:invited|invite you) (?:to|for) (?:an? )?(?:\w+ )?(?:interview|screen)|(?:phone|recruiter) screen|your availability)\b/.test(now) ||
     /\binterview\b/i.test(subject)) return 'Interview';
-  if (/\b(?:thank(?:s| you) for (?:applying|your application|your interest)|received your application|application (?:has been |was )?(?:successfully )?(?:submitted|received))\b/.test(text)) return '';
+  if (/\b(?:thank(?:s| you) for (?:applying|your application|your interest)|received your application|application (?:has been |was )?(?:successfully )?(?:submitted|received))\b/.test(text)) return 'Applied';
   if (/\b(?:recruiter|recruiting|talent acquisition|talent partner|came across your profile)\b/.test(text + ' ' + sender.toLowerCase())) return 'Recruiter';
   return 'Reply';
 }
@@ -116,7 +118,7 @@ function readReply(message, companies) {
   const kind = kindOf(subject, plainText(message.payload || {}), sender);
   // Mail from an unknown sender needs a hiring service and clear wording. An
   // automatic message from a known employer needs clear wording too.
-  if (!kind || (!match && (!hosted || ['Reply', 'Recruiter'].includes(kind))) || (automatic && kind === 'Reply')) return null;
+  if (!kind || (!match && (!hosted || ['Reply', 'Recruiter', 'Applied', 'Verification'].includes(kind))) || (automatic && kind === 'Reply')) return null;
   const name = sender.replace(/<[^<>]*>\s*$/, '').replace(/["\r\n]/g, '').trim().slice(0, 80);
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, message.id);
   return {

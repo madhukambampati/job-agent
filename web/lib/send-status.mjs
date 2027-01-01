@@ -12,8 +12,11 @@ export function confirmedCloud(record) {
     Number.isSafeInteger(record.updated) && record.updated>0 && Number.isFinite(new Date(record.updated).getTime()) &&
     (record.at===undefined || (Number.isSafeInteger(record.at) && record.at<=record.updated));
 }
+export const mailedReceipt=record=>Number.isSafeInteger(record.mailed) && record.mailed>0 && !confirmedCloud(record);
 export function sendStatus(record) {
   const {state,laptop}=record;
+  // Matched by company and time only, so the applicant is asked to look at it.
+  if(mailedReceipt(record)) return 'Receipt email found · Check it in Gmail';
   if(state==='unconfirmed'||record.attempted) return 'Submission unverified · Check for a receipt before applying again';
   if(state==='submitted') return laptop?'Submitted · Laptop report':confirmedCloud(record)?'Sent · Employer confirmed':'Submission unverified · No matching employer receipt';
   if(state==='submitting') return 'Sending…';

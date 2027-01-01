@@ -70,3 +70,4 @@ label,input,select{max-width:100%;box-sizing:border-box}
 #issues bdi{font-weight:650}
 #retry:not(:empty){font-weight:600;margin-top:8px}
 #past-attempts summary{cursor:pointer;font-weight:600}
+#fill-form-list label{display:flex;gap:8px;align-items:baseline;font-weight:400}#fill-form-list b{display:block}#fill-form-list span{overflow-wrap:anywhere}#fill-form h3{font-size:15px;margin:12px 0 4px}#fill-form-status:empty{display:none}

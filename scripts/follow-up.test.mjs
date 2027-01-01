@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {followUpDate,followUpMessage,managerTitles,noteLimit,peopleSearches,personName} from '../web/lib/follow-up.mjs';
+import {followUpDate,followUpMessage,mailDraft,managerTitles,noteLimit,peopleSearches,personName} from '../web/lib/follow-up.mjs';
 
 test('hiring manager searches use the role and employer and leave no private data in links',()=>{
   assert.deepEqual(managerTitles('Senior SDET'),['QA Manager','Head of Quality','Engineering Manager']);
@@ -41,4 +41,13 @@ test('employers hiring for a role list only openings the owner has not applied t
   const found=hiringRole(rows,[{provider:'greenhouse',board:'Elm',name:'Elm'}],'qa',item=>item.company==='cedar');
   assert.deepEqual(found,[{company:{provider:'greenhouse',board:'maple',name:'maple'},titles:['QA Engineer','Senior SDET']}]);
   assert.deepEqual(hiringRole([],[],'qa'),[]);
+});
+
+test('a follow-up can name shared skills and opens as a draft in the applicant’s mail app',()=>{
+  const item={title:'QA Engineer',company:'Maple',name:'Alex Example',skills:['Playwright','SQL','Jenkins','Java']};
+  assert.match(followUpMessage(item,'email'),/My background includes Playwright, SQL and Jenkins, which the posting asks for\./);
+  const note=followUpMessage(item);assert.match(note,/Playwright, SQL and Jenkins/);assert.ok(note.length<=noteLimit);
+  assert.doesNotMatch(followUpMessage({...item,skills:[]},'email'),/background/);
+  const link=new URL(mailDraft('jobs@maple.example','QA & Test','Hi\nthere'));
+  assert.equal(link.protocol,'mailto:');assert.equal(link.pathname,'jobs@maple.example');assert.equal(link.searchParams.get('subject'),'Application for QA & Test');assert.equal(link.searchParams.get('body'),'Hi\nthere');
 });

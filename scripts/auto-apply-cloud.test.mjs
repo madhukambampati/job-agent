@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {afterEach,test} from 'node:test';
 import {ApplyQueue} from '../cloud/worker.mjs';
-import {defaultSkips,matchJob,validateRules} from '../cloud/match.mjs';
+import {checkJob,defaultSkips,matchJob,validateRules} from '../cloud/match.mjs';
 
 const network=globalThis.fetch;afterEach(()=>{globalThis.fetch=network;});
 const now=Date.now(),hour=3_600_000,companies=['a','b'].map(board=>({provider:'greenhouse',board,name:board.toUpperCase()}));
@@ -259,4 +259,43 @@ test('a question on a form found by auto-apply waits for the owner, and a settin
   await s.run(2);[job]=(await s.call('jobs')).jobs;
   assert.equal(job.state,'review');assert.equal([...s.data.keys()].some(key=>key.startsWith('sent:')),false);
   await s.call('auto',{on:false});assert.equal((await s.call('jobs')).jobs.length,0);assert.doesNotMatch(JSON.stringify([...s.data]),/alex@example|JVBER|Playwright/);
+});
+
+test('optional limits leave out only jobs with a known mismatch',()=>{
+  const check=(job,more)=>checkJob({title:'QA Engineer',location:'Toronto, Canada',url:'https://job-boards.greenhouse.io/x/jobs/1',posted:'',...job},{name:'X'},{places:[],skip:[],...more},now).why??'match';
+  const pay=(max,interval='year',currency='CAD')=>({salary:{currency,interval,min:1,max}});
+  assert.equal(check({title:'Software Developer'},{titles:['developer']}),'match');assert.equal(check({},{titles:['developer']}),'role','chosen titles replace the QA default');
+  assert.equal(check({workplace:'onsite'},{modes:['remote','hybrid']}),'mode');assert.equal(check({location:'Hybrid, Toronto, Canada'},{modes:['hybrid']}),'match');assert.equal(check({},{modes:['remote']}),'match','unknown stays');
+  assert.equal(check({type:'Contract'},{types:['full-time']}),'type');assert.equal(check({type:'FullTime'},{types:['full-time']}),'match');assert.equal(check({},{types:['full-time']}),'match');
+  assert.equal(check(pay(80000),{minPay:90000}),'pay');assert.equal(check(pay(95000),{minPay:90000}),'match');assert.equal(check(pay(7000,'month'),{minPay:90000}),'pay');
+  for(const unknown of [pay(40,'hour'),pay(80000,'year','USD'),{}]) assert.equal(check(unknown,{minPay:90000}),'match','pay that cannot be compared stays');
+  for(const change of [{modes:['office']},{types:['x']},{minPay:-1},{minPay:'1'},{minMatch:55},{titles:['']},{hold:['']},{modes:['remote','remote']}]) assert.throws(()=>validateRules({...rules,...change}),undefined,JSON.stringify(change));
+});
+const resumeWords='Alex Example\nSKILLS\nPlaywright, TypeScript, SQL, Jenkins, Selenium, API testing\nEXPERIENCE\nQA Engineer, Example Co, 2018 - 2026\nBuilt Playwright and TypeScript test automation, SQL checks and Jenkins pipelines.';
+const good='<p>Requirements</p><ul><li>Playwright</li><li>TypeScript</li><li>SQL</li><li>Jenkins</li><li>Selenium</li></ul>',bad='<p>Requirements</p><ul><li>Kubernetes</li><li>Rust</li><li>Terraform</li><li>Golang</li><li>Kafka</li></ul>';
+test('a lowest match compares the approved resume with each description',async()=>{
+  const s=service({a:[posting(1),posting(2,'QA Analyst'),posting(3,'QA Lead')],b:[]},asking([])),boards=globalThis.fetch,reads=[];
+  globalThis.fetch=async(url,options)=>{const id=String(url).match(/\/a?x?\w*\/jobs\/(\d+)$/)?.[1];if(!id) return boards(url,options);reads.push(id);
+    return id==='3'?new Response('x',{status:500}):Response.json({id:Number(id),title:'QA',content:id==='1'?good:bad});};
+  const limits={...rules,ask:true,minMatch:50};
+  assert.equal((await s.call('auto',{on:true,...limits,...person})).status,400,'a lowest match needs the resume text');
+  const preview=await s.call('auto/preview',{...limits,text:resumeWords});
+  assert.deepEqual(preview.jobs.map(job=>job.key.at(-1)),['1','3'],'an unread description is shown without a score');assert.ok(preview.jobs[0].match>=50);assert.equal(preview.jobs[1].match,undefined);assert.equal(preview.low,1);
+  await s.call('auto',{on:true,...limits,...person,text:resumeWords});reads.length=0;await s.run(2);
+  const jobs=(await s.call('jobs')).jobs;assert.deepEqual(jobs.map(job=>job.key.at(-1)),['1'],'a job without a score is not started');assert.equal(jobs[0].match,preview.jobs[0].match);
+  const status=await s.call('auto');assert.equal(status.runs.at(-1).low,1);assert.equal(status.runs.at(-1).queued,1);assert.equal(status.week.started,1);assert.equal(status.week.confirmed,0);
+  assert.equal(reads.filter(id=>id==='2').length,1,'a known score is not read again');assert.ok(reads.filter(id=>id==='3').length>1,'a failed read is tried again');
+  assert.doesNotMatch(JSON.stringify(status),/Playwright|alex@example/);
+  await s.call('auto',{on:false});assert.doesNotMatch(JSON.stringify([...s.data]),/Playwright|alex@example/);assert.equal(s.data.has('auto:runs'),false);
+});
+test('auto-apply leaves out a company while the owner is talking to it',async()=>{
+  const s=service({a:[posting(1)],b:[posting(2)]},asking([]));
+  s.data.set('replies',[{id:'x',company:'A Inc.',kind:'Interview',at:now-5*24*hour,done:true},{id:'y',company:'B',kind:'Rejection',at:now}]);
+  assert.deepEqual((await s.call('auto/preview',rules)).held,['A']);
+  await s.call('auto',{on:true,...rules,ask:true,...person});await s.run(2);
+  assert.deepEqual((await s.call('jobs')).jobs.map(job=>job.company),['B']);assert.deepEqual((await s.call('auto')).held,['A']);
+  s.data.set('replies',[{id:'x',company:'A Inc.',kind:'Interview',at:now-40*24*hour}]);await s.run(1);
+  assert.equal((await s.call('jobs')).jobs.length,2,'it continues after 30 days');
+  const tracker=service({a:[posting(1)],b:[]},asking([]));await tracker.call('auto',{on:true,...rules,...person,hold:['A Limited']});await tracker.run(2);
+  assert.equal((await tracker.call('jobs')).jobs.length,0,'the Tracker counts too');
 });

@@ -36,14 +36,18 @@ export function peopleSearches({title,company},contact = null) {
 
 export const noteLimit = 300;
 // Uses only the saved title, company, names and date. A LinkedIn note has a hard limit.
-export function followUpMessage({title,company,person = '',name = '',date = ''},kind = 'note') {
+/** @param {{title?:string,company?:string,person?:string,name?:string,date?:string,skills?:string[]}} item @param {string} [kind] */
+export function followUpMessage({title,company,person = '',name = '',date = '',skills = []},kind = 'note') {
+  // Only skills the applicant's own resume shows and the posting asks for.
+  const shared = skills.map(item => line(item,40)).filter(Boolean).slice(0,3);
+  const mine = shared.length > 1 ? shared.slice(0,-1).join(', ') + ' and ' + shared.at(-1) : shared[0] ?? '';
   const role = line(title,120), employer = line(company,120), hello = 'Hi ' + (line(person,80).split(' ')[0] || 'there') + ',';
   const me = line(name,80), when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T12:00:00Z').toLocaleDateString('en-CA',{month:'long',day:'numeric',timeZone:'UTC'}) : '';
   if (kind === 'email') return [hello,'',
-    'I applied for the ' + role + ' role at ' + employer + (when ? ' on ' + when : '') + ' and would like to learn more about the team and the work.',
+    'I applied for the ' + role + ' role at ' + employer + (when ? ' on ' + when : '') + ' and would like to learn more about the team and the work.' + (mine ? ' My background includes ' + mine + ', which the posting asks for.' : ''),
     '','If you are not the right contact for this role, could you point me to the person who is?','','Thank you for your time.',...(me ? ['',me] : [])].join('\n');
   const full = hello + ' I applied for the ' + role + ' role at ' + employer + '. I’d be glad to hear about the team, or who the right contact is. Thank you!' + (me ? ' ' + me : '');
-  return [full,hello + ' I applied for the ' + role + ' role and would be glad to hear about the team. Thank you!',hello + ' I recently applied to your team and would be glad to connect. Thank you!']
+  return [...(mine ? [hello + ' I applied for the ' + role + ' role at ' + employer + '. My background includes ' + mine + '. I’d be glad to hear about the team, or who the right contact is. Thank you!' + (me ? ' ' + me : '')] : []),full,hello + ' I applied for the ' + role + ' role and would be glad to hear about the team. Thank you!',hello + ' I recently applied to your team and would be glad to connect. Thank you!']
     .find(text => text.length <= noteLimit);
 }
 
@@ -60,3 +64,6 @@ export function followUpDate(applied,today) {
   const value = day.toISOString().slice(0,10);
   return value > today ? value : followUpDate('',today);
 }
+
+// Opens the applicant's own mail app with a draft. They check it and press Send.
+export const mailDraft = (email,title,text) => 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?subject=' + encodeURIComponent('Application for ' + line(title,120)) + '&body=' + encodeURIComponent(text);

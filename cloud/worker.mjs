@@ -1,11 +1,12 @@
 import {fetchBoard,fetchQuestions,validBoard,validIds} from './boards.mjs';
 import {fetchPosting} from './posting.mjs';
-import {matchJob,validateRules} from './match.mjs';
+import {checkJob,validateRules} from './match.mjs';
+import {scoreResume} from '../web/lib/scoring.mjs';
 import {pushAddress,pushKeys,wakeDevice} from './push.mjs';
 import {ownerSignIn} from './owner-auth.mjs';
 import {browserScript} from './form.mjs';
-import {entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
-import {mergeReplies,readReplies} from './replies.mjs';
+import {companyNames,entryId,historyLimit,matcher,mergeHistory} from './history.mjs';
+import {isReceipt,mergeReplies,readReplies,receiptFor} from './replies.mjs';
 import {active,answersAll,cloudTarget,laptopReport,linkTitle,maxCoverText,maxRequestBytes,newerAnswers,states,answersAt,validateEmployers,validateRequest} from './request.mjs';
 
 // Private one-tap service. Everything else on this host stays a static file.
@@ -13,6 +14,8 @@ const day = 86_400_000, spacing = 21_000, grace = 10_000, dailyLimit = 25, queue
 // Auto-apply checks employer lists a few at a time and spreads its applications.
 // Lever and Workday jobs wait for the owner's laptop. A silent laptop loses its turn.
 const laptopWait = 14 * day, laptopTurn = 20 * 60_000;
+// Descriptions are read a few at a time, within the free plan's 50 requests.
+const scoreBatch = 10, maxText = 100_000, runLimit = 30, talkingKinds = ['Interview','Assessment','Offer'];
 const checkEvery = 3 * 3_600_000, checkBatch = 4, perCompany = 2, week = 7 * day;
 // Bind automatic work to one owner decision, even across restarts. A
 // timestamp can collide on rapid pause/resume or stop/start. Old unbound
@@ -33,6 +36,11 @@ function completedForm(list) {
 const bare = ({answers,form,approved,revised,questions,held,...job}) => job;
 // States that wait for the owner, so a connected phone gets an alert.
 const waitsForOwner = ['questions','review','captcha','code','login'];
+const resumeText = value => {
+  if (value === undefined) return '';
+  if (typeof value !== 'string' || value.length > maxText) throw new Error('Check the resume text.');
+  return value;
+};
 const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 export default {
@@ -238,8 +246,13 @@ export class ApplyQueue {
       return reply(200,{companies:[...new Set(names)].slice(0,1500)});
     }
     if (request.method !== 'POST') return reply(404,{error:'Not found.'});
-    const now = Date.now(), rows = readReplies((await request.json()).replies,now);
+    const now = Date.now(), all = readReplies((await request.json()).replies,now), rows = all.filter(row => !isReceipt(row));
     const next = {'replies:at':now};
+    const jobs = await this.list();
+    for (const row of all.filter(isReceipt)) {
+      const job = receiptFor(jobs,row,companyNames);
+      if (job) { job.mailed = row.at; next['job:' + job.id] = job; }
+    }
     const known = await this.storage.get('replies') ?? [];
     if (rows.length) next.replies = mergeReplies(known,rows);
     await this.storage.put(next);
@@ -343,8 +356,40 @@ export class ApplyQueue {
   async autoStatus() {
     const auto = await this.storage.get('auto');
     if (!auto?.on) return {on:false};
-    const {companies,places,skip,perDay,ask,checked,failed} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
-    return {on:true,paused:!activeAuto(auto),companies,places,skip,perDay,ask:ask !== false,checked:checked ?? 0,failed:failed ?? [],next:jobs.slice(0,50),repeats};
+    const {on,revision,todo,due,paused,tally,failed,checked,ask,...rules} = auto, {jobs,repeats} = await this.open(await this.storage.get('auto:found') ?? []);
+    const scores = (await this.storage.get('auto:scores'))?.rows ?? {}, held = await this.talking(rules), runs = await this.storage.get('auto:runs') ?? [];
+    const next = jobs.filter(job => !held(job.company) && !(rules.minMatch && Object.hasOwn(scores,job.key) && !(scores[job.key] >= rules.minMatch)));
+    return {...rules,on:true,paused:!activeAuto(auto),ask:ask !== false,checked:checked ?? 0,failed:failed ?? [],repeats,
+      next:next.slice(0,50).map(job => ({...job,...(Number.isFinite(scores[job.key]) && {match:scores[job.key]})})),
+      held:[...new Set(jobs.filter(job => held(job.company)).map(job => job.company))],runs:runs.slice(0,10),week:await this.autoWeek()};
+  }
+  // What Auto-apply did in the last 7 days, from the actual records.
+  async autoWeek() {
+    const rows = (await this.list()).filter(job => job.auto && job.at > Date.now() - week), count = (...names) => rows.filter(job => names.includes(job.state)).length;
+    const mailed = rows.filter(job => job.mailed && job.state !== 'submitted').length;
+    return {started:rows.length,confirmed:count('submitted') + mailed,unconfirmed:rows.filter(job => !job.mailed && ['unconfirmed','submitting'].includes(job.state)).length,waiting:count('review','questions','queued','running')};
+  }
+  // Companies with a recent interview, assessment or offer, from reply alerts or the Tracker.
+  async talking({hold = []}) {
+    const replies = (await this.storage.get('replies') ?? []).filter(row => talkingKinds.includes(row.kind) && row.at > Date.now() - 30 * day).map(row => row.company);
+    const names = new Set([...hold,...replies].flatMap(name => [...companyNames(name)]));
+    return company => [...companyNames(company)].some(name => names.has(name));
+  }
+  // Compares the approved resume text with descriptions, newest jobs first. A failed
+  // read is not remembered, so the next check tries it again.
+  async score(jobs,text,limit = scoreBatch) {
+    if (!text) return {};
+    const id = await digest(text), saved = await this.storage.get('auto:scores'), rows = saved?.id === id ? {...saved.rows} : {}, bodies = new Map();
+    // An Ashby list holds every description, so it is downloaded once.
+    const get = async (url,options) => { if (!bodies.has(url)) bodies.set(url,fetch(url,options)); return (await bodies.get(url)).clone(); };
+    const fresh = jobs.filter(job => !Object.hasOwn(rows,job.key)).slice(0,limit);
+    for (const job of fresh) {
+      try {
+        const posting = await fetchPosting(job.url,get);
+        rows[job.key] = posting?.description ? scoreResume(text,posting.description,job.title).score : null;
+      } catch { /* Not scored yet. */ }
+    }
+    return Object.fromEntries(Object.entries(rows).slice(-400));
   }
 
   // Leaves out anything already tried, skipped, sent or in the list.
@@ -362,35 +407,43 @@ export class ApplyQueue {
   }
 
   async check(companies,rules) {
-    const found = [], failed = [], now = Date.now();
+    const found = [], failed = [], tally = {}, now = Date.now();
     await Promise.all(companies.map(async company => {
       try {
         const jobs = await fetchBoard(company);
         if (!jobs) throw new Error('closed');
-        found.push(...jobs.flatMap(job => matchJob(job,company,rules,now) ?? []));
+        for (const row of jobs) {
+          const {job,why} = checkJob(row,company,rules,now);
+          if (job) found.push(job);
+          else if (why !== 'role') tally[why] = (tally[why] ?? 0) + 1;
+        }
       } catch { failed.push(company.name); }
     }));
-    return {found,failed};
+    return {found,failed,tally};
   }
 
   async preview(input) {
     const rules = validateRules(input), {found,failed} = await this.check(rules.companies,rules);
-    const {jobs,repeats} = await this.open(found);
-    return {jobs:jobs.slice(0,50),repeats,failed};
+    const {jobs,repeats} = await this.open(found), held = await this.talking(rules);
+    const free = jobs.filter(job => !held(job.company)), scores = await this.score(free,resumeText(input.text),Math.min(12,48 - rules.companies.length));
+    const low = job => rules.minMatch && Object.hasOwn(scores,job.key) && !(scores[job.key] >= rules.minMatch);
+    return {jobs:free.filter(job => !low(job)).slice(0,50).map(job => ({...job,...(Number.isFinite(scores[job.key]) && {match:scores[job.key]})})),
+      low:free.filter(low).length,held:[...new Set(jobs.filter(job => held(job.company)).map(job => job.company))],repeats,failed};
   }
 
   async setAuto(input) {
     const now = Date.now(), auto = await this.storage.get('auto');
     if (input.on === false) {
-      await this.storage.delete(['auto','auto:data','auto:found']);
+      await this.storage.delete(['auto','auto:data','auto:found','auto:scores','auto:runs']);
       await this.dropAuto();
       return reply(200,{on:false});
     }
     // A saved change on one device must not turn a stopped service on again.
     if (input.update && !auto?.on) return reply(409,{error:'Auto-apply is off.'});
-    const {person,facts,answers,resume} = input, rules = validateRules(input), employers = validateEmployers(input.employers,rules.companies);
+    const {person,facts,answers,resume} = input, text = resumeText(input.text), rules = validateRules(input), employers = validateEmployers(input.employers,rules.companies);
     validateRequest({url:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x',canada:true,person,facts,answers,resume});
-    await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume,employers},'auto:found':[]});
+    if (rules.minMatch && !text) return reply(400,{error:'Save your resume in Profile to use a lowest match.'});
+    await this.storage.put({auto:{on:true,revision:crypto.randomUUID(),...(input.update && !activeAuto(auto) && {paused:true}),...rules,todo:rules.companies,failed:[],checked:auto?.checked ?? 0,due:now + grace},'auto:data':{person,facts,answers,resume,employers,...(text && {text})},'auto:found':[]});
     // Waiting work was prepared from the old settings and can no longer run.
     // Release it, as a pause does, so the new plan can choose those jobs again.
     await this.dropAuto(true);
@@ -428,36 +481,50 @@ export class ApplyQueue {
     if (!activeAuto(auto)) return 0;
     if (auto.due > now + 500) return auto.due;
     const todo = auto.todo?.length ? auto.todo : auto.companies, batch = todo.slice(0,checkBatch), rest = todo.slice(checkBatch);
-    const fresh = !auto.todo?.length || todo.length === auto.companies.length, {found,failed} = await this.check(batch,auto);
+    const fresh = !auto.todo?.length || todo.length === auto.companies.length, {found,failed,tally} = await this.check(batch,auto);
     // The owner may have changed or stopped auto-apply during the requests.
     const all = [...(fresh ? [] : await this.storage.get('auto:found') ?? []),...found].slice(0,300);
     const current = await this.storage.get('auto');
     if (!currentAuto(current,auto.revision) || current.due !== auto.due)
       return activeAuto(current) ? current.due : 0;
-    const next = {...auto,todo:rest,failed:[...(fresh ? [] : auto.failed ?? []),...failed],due:rest.length ? now + 2000 : now + checkEvery,...(!rest.length && {checked:now})};
+    const sum = {...(fresh ? {} : auto.tally)};
+    for (const [why,count] of Object.entries(tally)) sum[why] = (sum[why] ?? 0) + count;
+    const next = {...auto,tally:sum,todo:rest,failed:[...(fresh ? [] : auto.failed ?? []),...failed],due:rest.length ? now + 2000 : now + checkEvery,...(!rest.length && {checked:now})};
     await this.storage.put({auto:next,'auto:found':all});
-    if (!rest.length) await this.autoQueue(next,all);
+    if (!rest.length) {
+      const run = await this.autoQueue(next,all);
+      if (run) await this.storage.put('auto:runs',[{at:now,...run,...sum},...await this.storage.get('auto:runs') ?? []].slice(0,runLimit));
+    }
     return next.due;
   }
 
   async autoQueue(auto,found) {
     const saved = await this.storage.get('auto:data'), now = Date.now();
     if (!saved) return;
-    const {employers = {},...data} = saved;
+    const {employers = {},text = '',...data} = saved;
     const past = [...(await this.storage.list({prefix:'tried:'})).values()].filter(item => item.company && item.at > now - week);
     let left = auto.perDay - past.filter(item => item.at > now - day).length;
-    for (const {key,url,title,company,canada} of (await this.open(found)).jobs) {
-      if (left <= 0) break;
+    const held = await this.talking(auto), {jobs,repeats = []} = await this.open(found), run = {found:jobs.length,queued:0,repeats:repeats.length,held:0,low:0};
+    const free = jobs.filter(job => !held(job.company) || !++run.held);
+    const scores = auto.minMatch ? await this.score(free,text) : {};
+    // Auto-apply may have been stopped while descriptions were read.
+    if (!currentAuto(await this.storage.get('auto'),auto.revision)) return;
+    if (auto.minMatch) await this.storage.put('auto:scores',{id:await digest(text),rows:scores});
+    for (const {key,url,title,company,canada} of free) {
+      if (auto.minMatch && !Object.hasOwn(scores,key)) continue;
+      if (auto.minMatch && !(scores[key] >= auto.minMatch)) { run.low++; continue; }
+      if (left <= 0) continue;
       if (past.filter(item => item.company === company).length >= perCompany) continue;
       const mark = {at:now,company};
       // A pause or stop during this loop ends it.
       const current = await this.storage.get('auto');
       if (!currentAuto(current,auto.revision)) break;
-      const [status] = await this.enqueue({url,title,company,canada,...data,answers:answersAt(employers,key,data.answers),...(auto.ask !== false && {showForm:true})},{auto:true,autoRevision:auto.revision});
+      const [status] = await this.enqueue({url,title,company,canada,...data,answers:answersAt(employers,key,data.answers),...(auto.ask !== false && {showForm:true})},{auto:true,autoRevision:auto.revision,...(Number.isFinite(scores[key]) && {match:scores[key]})});
       if (status === 429) break;
       // A refused repeat is not marked. If the first job closes, this one gets its turn.
-      if (status === 202) { await this.storage.put('tried:' + key,mark); past.push(mark); left--; }
+      if (status === 202) { await this.storage.put('tried:' + key,mark); past.push(mark); left--; run.queued++; }
     }
+    return run;
   }
 
   // The resume and answers leave storage with the first outcome, whatever it is.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {contactEndpoint,postingContact,readPostingContact} from '../web/lib/posting-contact.mjs';
+import {contactEndpoint,postingContact,publishedContacts,readPostingContact} from '../web/lib/posting-contact.mjs';
 import {peopleSearches} from '../web/lib/follow-up.mjs';
 
 test('only a person or title stated in the posting is returned',()=>{
@@ -24,10 +24,10 @@ test('only the public board of the saved job is read',async()=>{
   for(const link of ['','https://jobs.lever.co/birch/'+id,'https://example.com/job','javascript:alert(1)','http://jobs.ashbyhq.com/birch/'+id]) assert.equal(contactEndpoint(link),null,link);
   const answer=(data,status=200)=>async(url,options)=>{assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');return new Response(JSON.stringify(data),{status});};
   const job={id,descriptionHtml:'<p>Reports To: Robin Vale, Director, Engineering</p>'};
-  assert.deepEqual(await readPostingContact(ashby,answer({jobs:[{id:'other',descriptionHtml:'<p>Reports To: Kim Roe, CTO</p>'},job]})),{contact:{name:'Robin Vale',title:'Director, Engineering'},read:true});
+  assert.deepEqual(await readPostingContact(ashby,answer({jobs:[{id:'other',descriptionHtml:'<p>Reports To: Kim Roe, CTO</p>'},job]})),{contact:{name:'Robin Vale',title:'Director, Engineering'},people:[],text:'Reports To: Robin Vale, Director, Engineering',read:true});
   assert.deepEqual(await readPostingContact(ashby,answer({jobs:[]})),{contact:null,read:false});
   assert.deepEqual(await readPostingContact(ashby,answer({},404)),{contact:null,read:false});
-  assert.deepEqual(await readPostingContact('https://job-boards.greenhouse.io/maple/jobs/77',answer({id:77,content:'&lt;p&gt;Reporting to the Head of Quality&lt;/p&gt;'})),{contact:{name:'',title:'Head of Quality'},read:true});
+  assert.deepEqual(await readPostingContact('https://job-boards.greenhouse.io/maple/jobs/77',answer({id:77,content:'&lt;p&gt;Reporting to the Head of Quality&lt;/p&gt;'})),{contact:{name:'',title:'Head of Quality'},people:[],text:'Reporting to the Head of Quality',read:true});
   assert.deepEqual(await readPostingContact('https://job-boards.greenhouse.io/maple/jobs/77',answer({id:78,content:'Reporting to the CTO'})),{contact:null,read:false});
 });
 
@@ -36,4 +36,14 @@ test('the stated person leads the searches',()=>{
   assert.equal(peopleSearches(job).length,3);
   const [first]=peopleSearches(job,{name:'',title:'Head of Quality'});
   assert.equal(first.label,'Head of Quality on LinkedIn');assert.equal(new URL(first.url).searchParams.get('keywords'),'"Birch Example" Head of Quality');
+});
+
+test('only contacts printed for applicants are shown, with their sentence',()=>{
+  const first=text=>{const [row]=publishedContacts(text);return row?[row.name,row.title,row.email]:null;};
+  assert.deepEqual(first('Recruiter: Sam Lee'),['Sam Lee','Recruiter','']);
+  assert.deepEqual(first('Your recruiter is Ana de Souza, ana@maple.example'),['Ana de Souza','Recruiter','ana@maple.example']);
+  assert.deepEqual(first('We are hiring.\nQuestions? Send your resume to Careers@maple.example today.'),['','','careers@maple.example']);
+  assert.equal(publishedContacts('Send your resume to jobs@maple.example.')[0].quote,'Send your resume to jobs@maple.example.');
+  for(const text of ['Need an accommodation? Contact access@maple.example.','Report recruitment fraud to safety@maple.example.','For privacy questions contact dpo@maple.example','Recruitment agencies: contact vendors@maple.example',
+    'Recruiter: the Talent Team','Contact: Human Resources','Our product sends mail from bot@maple.example.','',null]) assert.deepEqual(publishedContacts(text),[],String(text));
 });

@@ -1,8 +1,8 @@
 import {classifyLocation,matchesJob,matchesListing,postedTime,safeHttps} from './jobs.mjs';
 import {employmentOptions,employmentType} from './employment.mjs';
 import {readLocal,saveLocal} from './local.mjs';
-import {call,cloudTarget,pastJobs,readSetup,requestFor} from './one-tap.mjs';
-import {companyLimit,dailyChoices,defaultSkips} from '../../cloud/match.mjs';
+import {approvedText,call,cloudTarget,pastJobs,readSetup,requestFor} from './one-tap.mjs';
+import {companyLimit,dailyChoices,defaultSkips,matchChoices,modeChoices,workMode} from '../../cloud/match.mjs';
 import {validBoard} from '../../cloud/boards.mjs';
 
 // Companies with public boards that had Canadian software testing jobs on December 26 or 27, 2026.
@@ -88,19 +88,11 @@ export function boardGuesses(value) {
   return boards.flatMap(board => ['greenhouse','ashby'].map(provider => ({provider,board,name:input}))).filter(validBoard);
 }
 
-// Accept a stand-alone location tag, not an incidental word ("not remote").
-function boardMode(job) {
-  if (['remote','hybrid','onsite'].includes(job.workplace)) return job.workplace;
-  const tags = (job.location || '').split(/[,;|/()·]|\s[-–—]\s/).map(item=>item.trim().toLowerCase().replace(/^on[ -]site$/,'onsite'));
-  const modes = new Set(tags.filter(item=>['remote','hybrid','onsite'].includes(item)));
-  return modes.size===1 ? [...modes][0] : '';
-}
-
 export function boardListing(company,job,verified) {
   const {provider,name}=company, followedId=companyId(company);
   const form=safeHttps(job.form || job.url), readUrl=safeHttps(job.url), target=cloudTarget(form);
   const oneTap=!!target?.key.startsWith(followedId+':');
-  const location=job.location || '', workplace=boardMode(job);
+  const location=job.location || '', workplace=workMode(job);
   const countries=location && !/^(?:remote|hybrid|on[ -]?site|worldwide|remote[, -]+worldwide)$/i.test(location) ? classifyLocation(location) : [];
   const type=employmentType(job);
   const remoteEligibility=workplace!=='remote'?'unknown':/^(?:remote[, -]+)?worldwide$/i.test(job.location)?'worldwide'
@@ -195,16 +187,31 @@ export function markSeen(company, jobs) {
 const autoSaved = () => { const saved = readLocal('oneTapAuto',{}); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; };
 export const autoRules = () => {
   const saved = autoSaved(), list = (value,other) => Array.isArray(value) ? value.filter(word => typeof word === 'string') : other;
-  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3,ask:saved.ask !== false};
+  return {places:list(saved.places,[]),skip:list(saved.skip,defaultSkips),perDay:dailyChoices.includes(saved.perDay) ? saved.perDay : 3,ask:saved.ask !== false,
+    titles:list(saved.titles,[]),modes:list(saved.modes,[]).filter(mode => modeChoices.includes(mode)),types:list(saved.types,[]).filter(type => employmentOptions.includes(type)),
+    minPay:Number.isSafeInteger(saved.minPay) && saved.minPay > 0 ? saved.minPay : 0,minMatch:matchChoices.includes(saved.minMatch) ? saved.minMatch : 0};
+};
+// Companies where the applicant is already talking to someone. Another automatic
+// application there could get in the way.
+const talking = () => {
+  const rows = readLocal('tracker',[]);
+  return [...new Set((Array.isArray(rows) ? rows : []).filter(row => ['Assessment','Interview scheduled','Interview completed','Offer received'].includes(row?.status) && typeof row.company === 'string')
+    .map(row => row.company.replace(/[\p{Cc}\p{Cf}]+/gu,' ').trim().slice(0,120)).filter(Boolean))].slice(0,100);
+};
+// The text is needed only to compare the resume with a description.
+const matchText = ({minMatch}) => {
+  const text = approvedText();
+  if (minMatch && !text) throw new Error('Save your resume in Profile to use a lowest match.');
+  return text ? {text} : {};
 };
 const autoBody = rules => {
   const {person,facts,answers,resume} = requestFor({applyUrl:'https://job-boards.greenhouse.io/example/jobs/1',title:'x',company:'x'});
   const list = companies(), ids = new Set(list.map(companyId));
   const employers = Object.fromEntries(Object.entries(readSetup().employers ?? {}).filter(([id]) => ids.has(id)));
-  return {on:true,...rules,companies:list,person,facts,answers,resume,...(Object.keys(employers).length && {employers})};
+  return {on:true,...rules,hold:talking(),...matchText(rules),companies:list,person,facts,answers,resume,...(Object.keys(employers).length && {employers})};
 };
 export const autoStatus = () => call('GET','auto');
-export const autoPreview = rules => call('POST','auto/preview',{...rules,companies:companies()});
+export const autoPreview = rules => call('POST','auto/preview',{...rules,hold:talking(),...matchText(rules),companies:companies()});
 export const autoSkip = key => call('POST','auto/skip',{key});
 export async function autoStart(rules) {
   const status = await call('POST','auto',autoBody(rules));

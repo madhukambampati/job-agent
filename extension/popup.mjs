@@ -14,6 +14,8 @@ import { claimReview, exportOutcome, finishFill, jobPath, priorReview, recordOut
 import { siteOrigin } from './generated/site.js';
 import { applicationUrl, fieldPlan, fields, permitsScan, readSharedApplication, selectedJobText } from './lib.mjs';
 import { documentAttachment, readApplication } from './application.mjs';
+import { offerFill } from './fill-form.mjs';
+import { formSite } from './any-form.mjs';
 
 const find = id => document.getElementById(id);
 const status = message => { find('status').textContent = message; };
@@ -532,7 +534,7 @@ async function showAssistance() {
   await showCopyDetails(pinpoint && !manualLink?.form ? '' : url);
   const guidance = pinpoint ? pinpointGuidance(manualLink) : portalGuidance(url,'review');
   find('unsupported').textContent = guidance || (matches ? unsupportedText : wrongJob);
-  find('unsupported').hidden = !url || (!application && !guidance) || onCareerKit(url) || (matches && employerPermitted(url, [origin]));
+  find('unsupported').hidden = !url || Boolean(formSite(url)) || (!application && !guidance) || onCareerKit(url) || (matches && employerPermitted(url, [origin]));
   find('once-label').hidden = origins.includes(origin);
   find('once').checked = false;
   find('outcome').hidden = !outcome;
@@ -870,6 +872,7 @@ async function openTools() {
     offerPosting(active,resumes);
   }
   find('scan').hidden = paired;
+  await offerFill(paired ? null : active);
   find('extension-tools').hidden = false;
   await showAssistance();
   await showVerification();

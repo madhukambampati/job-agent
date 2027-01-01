@@ -53,9 +53,9 @@ test('reply alerts tell real replies from receipts, codes and unrelated mail',()
     ['Rejection','Update','We have decided to move forward with other candidates. We may schedule an interview for another role.'],
     ['Recruiter','Hello','I am a recruiter and would like to talk about your background.'],
     ['Reply','Re: QA role','Could you tell me more about your Playwright work?'],
-    ['','Thank you for applying','We received your application. If you are selected, we will schedule an interview with the team.'],
-    ['','Application received','Thanks for applying. Should your profile fit, a recruiter will contact you to arrange an interview.'],
-    ['','Your code','Your verification code is 123456 for the interview portal.'],
+    ['Applied','Thank you for applying','We received your application. If you are selected, we will schedule an interview with the team.'],
+    ['Applied','Application received','Thanks for applying. Should your profile fit, a recruiter will contact you to arrange an interview.'],
+    ['Verification','Your code','Your verification code is 123456 for the interview portal.'],
     ['','New jobs for you','12 new jobs match your search. Interview tips inside.'],
     ['Reply','Re: QA role','Thanks for the note.\n\nOn Mon, Dec 1 Alex wrote:\nCan we schedule an interview?'],
   ]) assert.equal(kind(subject,body,'Sam <sam@maple.example>'),expected,subject+' · '+body);
@@ -124,4 +124,27 @@ test('the script asks for reading and alerts only, and company names cannot chan
   const companies=appliedCompanies([{company:'$& "); stop(); ("',status:'Applied'},{company:'Maple Inc.',status:'Applied'},{company:'maple',status:'Applied'},{company:'Saved Co',status:'Saved'},{company:'',status:'Applied'}]);
   assert.equal(companies.length,2);
   const script=gmail([],{companies},()=>{});script.run('checkReplies');assert.equal(script.sent.length,0);
+});
+
+test('a receipt email confirms one uncertain application and a code is reported without its digits',async()=>{
+  const {call,data,queue}=service();queue.authorized=async()=>true;
+  const {key}=await call('POST','replies/key',{body:{}}),at=Date.now()-2*3600_000;
+  const job=(id,company,state,more={})=>data.set('job:'+id,{id,key:'greenhouse:'+id+':1',url:'https://job-boards.greenhouse.io/x/jobs/1',title:'QA',company,state,at,updated:at,...more});
+  job('a','Maple Soft Inc.','unconfirmed');job('b','Cedar','unconfirmed');job('c','Cedar','captcha');job('d','Birch','submitted');
+  const server=(url,options)=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify({companies:['Maple Soft Inc.','Cedar','Birch']}),options});
+  const reports=[],script=gmail([
+    mail('1','Maple Soft <no-reply@greenhouse-mail.io>','Thank you for applying to Maple Soft','We received your application.'),
+    mail('2','Cedar <no-reply@greenhouse-mail.io>','Thank you for applying to Cedar','We received your application.'),
+    mail('3','Birch <no-reply@greenhouse-mail.io>','Security code for your application to Birch','Your security code is 48213377.'),
+    mail('4','Unknown <no-reply@greenhouse-mail.io>','Thank you for applying','We received your application.'),
+  ],{key,companies:[]},(url,options)=>{if(options.payload)reports.push(options.payload);return server(url,options);});
+  script.run('checkReplies');
+  assert.equal(script.sent.length,0,'no second email for a receipt or a code');
+  assert.doesNotMatch(reports[0],/48213377|Security code/);
+  const replies=JSON.parse(reports[0]).replies;assert.deepEqual(replies.map(row=>row.kind+' '+row.company).sort(),['Applied Cedar','Applied Maple Soft Inc.','Verification Birch']);
+  let pushed=0;queue.alert=async()=>{pushed++;};
+  assert.equal((await call('POST','replies/report',{key,origin:'',body:{replies}})).status,200);assert.equal(pushed,1);
+  assert.ok(data.get('job:a').mailed>0);assert.equal(data.get('job:a').state,'unconfirmed','the record still says how the attempt ended');
+  assert.equal(data.get('job:b').mailed,undefined,'two possible applications stay as they are');assert.equal(data.get('job:d').mailed,undefined);
+  assert.deepEqual((await call('GET','replies')).replies.map(row=>row.kind),['Verification']);
 });

@@ -1,0 +1,113 @@
+// "Fill this form" from the real toolbar popup on synthetic employer pages.
+// No employer site is contacted and no application is sent.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {cp,mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {chromium} from 'playwright';
+
+const profile={givenName:'Synthetic',familyName:'Applicant',email:'fixture@example.invalid',tel:'+14165550101',city:'Toronto',country:'Canada',linkedin:'https://example.invalid/in/fixture',notice:'2 weeks'};
+const watch=`<script>window.sent=0;addEventListener('submit',e=>{e.preventDefault();sent++;},true);document.addEventListener('click',e=>{if(e.target.closest('[type=submit],.send'))sent++;},true);</script>`;
+const pages={
+  // Labels tied with for and id, a file button, a declaration and a prefilled field.
+  labels:['https://fixture.bamboohr.com/careers/12',`<header><form role="search"><input aria-label="Email" id="top"></form></header><form>
+    <label for="f">First Name *</label><input id="f" required><label for="l">Last Name *</label><input id="l" required>
+    <label for="e">Email *</label><input id="e" type="email" required><label for="c">City</label><input id="c" value="Ottawa">
+    <label for="co">Country</label><select id="co"><option value="">Select</option><option value="1">Canada</option><option value="2">France</option></select>
+    <fieldset><legend>Resume *</legend><label>Choose file<input id="r" type="file" accept=".pdf,.docx" required></label></fieldset>
+    <label for="a">Are you legally authorized to work in Canada? *</label><select id="a" required><option value="">Select</option><option>Yes</option><option>No</option></select>
+    <label for="ln">Legal first name</label><input id="ln"><label><input type="checkbox" id="ok" required> I agree to the privacy policy</label>
+    <label for="n">What is your notice period?</label><input id="n"><button type="submit">Submit</button></form>`],
+  // Questions named through aria-labelledby, without a form element.
+  aria:['https://apply.workable.com/fixture/j/ABC/apply/',`<main><span id="q1">First name *</span><input aria-labelledby="q1" id="f"><span id="q2">Email</span><input aria-labelledby="q2" id="e">
+    <span id="q3">Phone</span><input type="tel" aria-labelledby="q3" id="p"><div role="radiogroup" aria-labelledby="q4"><span id="q4">Do you have a car? *</span><label><input type="radio" name="x" required>Yes</label><label><input type="radio" name="x">No</label></div>
+    <button class="send">Submit application</button></main>`],
+  // Web components with an open shadow root.
+  shadow:['https://jobs.smartrecruiters.com/oneclick-ui/company/Fixture/publication/1',`<main><x-input label="First name *"></x-input><x-input label="Last name *"></x-input><x-input label="Email *"></x-input><button class="send">Next</button></main>
+    <script>customElements.define('x-input',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<input>';}});</script>`],
+  // The form sits in a same-site frame. Another site's frame is out of reach.
+  frame:['https://careers-fixture.icims.com/jobs/10/qa/candidate',`<input aria-label="Keyword"><iframe src="https://careers-fixture.icims.com/inner"></iframe><iframe src="https://elsewhere.example/widget"></iframe>`],
+  login:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply','<label>Email<input id="e"></label><label>Password<input type="password"></label>'],
+  identity:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_2/apply','<ul data-automation-id="progressBar"><li aria-current="step">Self Identify</li></ul><label>Name<input id="e"></label>'],
+  none:['https://fixture.bamboohr.com/careers','<h1>Jobs</h1>'],
+};
+const inner='<form><label>First name<input id="f"></label><label>Email<input id="e"></label><label>Why this job?<textarea required></textarea></label><button type="submit">Send</button></form>';
+const folder=await mkdtemp(join(tmpdir(),'afy-any-')),directory=join(folder,'extension');
+const id=createHash('sha256').update(directory).digest('hex').slice(0,32).replace(/./g,hex=>String.fromCharCode(97+parseInt(hex,16)));
+let context;
+try {
+  await cp(resolve('extension'),directory,{recursive:true});
+  await writeFile(join(directory,'generated/site.js'),"export const siteOrigin='http://127.0.0.1:4173';");
+  context=await chromium.launchPersistentContext(folder,{channel:'chromium',ignoreDefaultArgs:['--disable-extensions'],executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
+    args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--enable-unsafe-extension-debugging','--disable-extensions-except='+directory,'--load-extension='+directory]});
+  context.setDefaultTimeout(10_000);
+  const strange=[],errors=[];
+  await context.route(/^https?:/,route=>{
+    const request=route.request(),url=request.url(),body=Object.values(pages).find(page=>page[0]===url)?.[1]??(url.endsWith('/inner')?inner:url==='https://elsewhere.example/widget'?'<label>Email<input id="e"></label>':null);
+    if(request.method()!=='GET'||body===null){strange.push(url);return route.abort();}
+    return route.fulfill({contentType:'text/html',body:body+watch});
+  });
+  const settings=await context.newPage();settings.on('pageerror',error=>errors.push(error.message));
+  await settings.goto('chrome-extension://'+id+'/options.html');
+  await settings.evaluate(async profile=>{await chrome.storage.local.set({profile,resumes:[{id:'r1',name:'My resume.pdf',type:'pdf',bytes:btoa('synthetic file')}]});},profile);
+  const cdp=await context.browser().newBrowserCDPSession();
+  const open=async name=>{
+    const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+    await page.goto(pages[name][0]);await page.bringToFront();
+    await settings.evaluate(()=>chrome.extension.getViews({type:'popup'}).forEach(view=>view.close()));
+    await settings.waitForFunction(()=>!chrome.extension.getViews({type:'popup'}).length);
+    const {targetInfos}=await cdp.send('Target.getTargets',{filter:[{type:'tab'}]});
+    await cdp.send('Extensions.triggerAction',{id,targetId:targetInfos.find(item=>item.url===pages[name][0]).targetId});
+    await settings.waitForFunction(()=>chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#extension-tools')?.hidden===false);
+    const popup=await settings.evaluateHandle(()=>chrome.extension.getViews({type:'popup'})[0].document);
+    const wait=text=>settings.waitForFunction(([doc,text])=>doc.querySelector('#fill-form-status').textContent.includes(text),[popup,text]);
+    return {page,popup,wait,click:selector=>popup.evaluate((doc,selector)=>doc.querySelector(selector).click(),selector),
+      shown:()=>popup.evaluate(doc=>[...doc.querySelectorAll('#fill-form-list label')].map(el=>el.querySelector('b').textContent+': '+el.querySelector('span').lastChild.textContent)),
+      left:()=>popup.evaluate(doc=>[...doc.querySelectorAll('#fill-form-left li')].map(el=>el.textContent))};
+  };
+  const sent=page=>page.evaluate(()=>window.sent);
+
+  let t=await open('labels');
+  assert.deepEqual(await t.popup.evaluate(doc=>['fill-form','unsupported'].map(id=>doc.getElementById(id).hidden)),[false,true]);
+  assert.equal(await t.page.locator('#f').inputValue(),'','nothing is read or written before the click');
+  await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.deepEqual(await t.shown(),['First Name: Synthetic','Last Name: Applicant','Email: fixture@example.invalid','Country: Canada','Resume: My resume.pdf','What is your notice period?: 2 weeks']);
+  assert.deepEqual(await t.left(),['Are you legally authorized to work in Canada?','I agree to the privacy policy']);
+  assert.equal(await t.page.locator('#f').inputValue(),'','reading does not fill');
+  await t.popup.evaluate(doc=>{doc.querySelectorAll('#fill-form-list input')[1].checked=false;});
+  await t.click('#fill-form-go');await t.wait('Filled 5 of 5');
+  assert.deepEqual(await t.page.evaluate(()=>['top','f','l','e','c','co','a','ln','n'].map(id=>document.getElementById(id).value)),['','Synthetic','','fixture@example.invalid','Ottawa','1','','','2 weeks']);
+  assert.deepEqual(await t.page.evaluate(async()=>{const file=document.querySelector('#r').files[0];return [file.name,file.type,await file.text(),document.querySelector('#ok').checked];}),['My resume.pdf','application/pdf','synthetic file',false]);
+  assert.equal(await sent(t.page),0,'nothing is submitted');await t.page.close();
+
+  t=await open('aria');await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.deepEqual(await t.left(),['Do you have a car?']);
+  await t.click('#fill-form-go');await t.wait('Filled 3 of 3');
+  assert.deepEqual(await t.page.evaluate(()=>['f','e','p'].map(id=>document.getElementById(id).value)),['Synthetic','fixture@example.invalid','+14165550101']);
+  assert.equal(await sent(t.page),0);await t.page.close();
+
+  t=await open('shadow');await t.click('#fill-form-read');await t.wait('Check each value');
+  await t.click('#fill-form-go');await t.wait('Filled 3 of 3');
+  assert.deepEqual(await t.page.evaluate(()=>[...document.querySelectorAll('x-input')].map(el=>el.shadowRoot.querySelector('input').value)),['Synthetic','Applicant','fixture@example.invalid']);
+  assert.equal(await sent(t.page),0);await t.page.close();
+
+  t=await open('frame');await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.deepEqual(await t.left(),['Why this job?']);
+  await t.click('#fill-form-go');await t.wait('Filled 2 of 2');
+  const frame=address=>t.page.frames().find(item=>item.url()===address);
+  assert.equal(await frame('https://careers-fixture.icims.com/inner').locator('#e').inputValue(),'fixture@example.invalid');
+  assert.equal(await frame('https://elsewhere.example/widget').locator('#e').inputValue(),'','another site is never filled');await t.page.close();
+
+  // A control replaced after the review is not filled.
+  t=await open('labels');await t.click('#fill-form-read');await t.wait('Check each value');
+  await t.page.evaluate(()=>{const old=document.querySelector('#e'),copy=old.cloneNode();old.replaceWith(copy);});
+  await t.click('#fill-form-go');await t.wait('Filled 5 of 6');assert.equal(await t.page.locator('#e').inputValue(),'');assert.ok((await t.left()).includes('Email'));await t.page.close();
+
+  for(const [name,text] of [['login','Sign in on the page yourself'],['identity','Complete the other steps yourself'],['none','No form was found']]) {
+    t=await open(name);await t.click('#fill-form-read');await t.wait(text);
+    assert.deepEqual(await t.shown(),[],name);if(name!=='none')assert.equal(await t.page.locator('#e').inputValue(),'');await t.page.close();
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(strange,[]);
+  console.log('Fill this form: labelled, aria, web component and framed forms filled after review. Nothing submitted.');
+} finally { await context?.close();await rm(folder,{recursive:true,force:true}); }

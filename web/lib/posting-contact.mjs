@@ -31,6 +31,32 @@ export function postingContact(text) {
   return null;
 }
 
+// A recruiter or a contact address the employer printed in the posting, with the
+// sentence it came from. Addresses for other purposes are left out.
+const recruiterRole = /\b(?:recruiters?|recruitment|talent(?: acquisition)?|sourcer|hr|human resources|people (?:partner|operations))\b/i;
+const otherUse = /\b(?:accommodat\w*|accessib\w*|disab\w*|privacy|personal (?:data|information)|fraud\w*|scams?|phishing|suspicious|agenc\w*|legal|press|media|unsubscribe|equal opportunit\w*)\b/i;
+const email = /(?<![\w.+-])[a-z\d][\w.+-]{0,60}@(?:[a-z\d-]{1,60}\.){1,4}[a-z]{2,10}\b/i;
+export function publishedContacts(text) {
+  if (typeof text !== 'string') return [];
+  const found = [];
+  const add = item => { if (found.length < 3 && !found.some(old => old.name === item.name && old.email === item.email)) found.push(item); };
+  // A label may end a line, so sentences never cross lines.
+  for (const line of text.slice(0,60_000).split('\n')) {
+    for (const part of line.split(/(?<=[a-z\d)][.!?])\s+(?=\p{Lu})/u)) {
+      const quote = part.replace(/\s+/g,' ').trim();
+      if (!quote || quote.length > 400) continue;
+      const label = quote.match(/^(?:your |the |our )?((?:\w+ ){0,2}(?:recruiter|talent acquisition(?: (?:partner|specialist|manager))?|recruitment contact|contact(?: person)?))\s*(?::|is)\s*(.+)$/i);
+      const name = label ? tidy(label[2].split(/\s*[,|(<]\s*/)[0].replace(email,'')) : '';
+      const address = otherUse.test(line) ? '' : quote.match(email)?.[0].toLowerCase() ?? '';
+      const named = name && person.test(name) && !role.test(name) && !team.test(name) ? name : '';
+      const title = recruiterRole.test(label?.[1] ?? '') ? 'Recruiter' : '';
+      if (named || (address && (title || recruiterRole.test(quote) || /\b(?:careers?|jobs?|hiring|recruit\w*|talent|hr|resumes?|cv|appl(?:y|ication|ications)|questions?|contact)\b/i.test(quote))))
+        add({name:named,title,email:address,quote});
+    }
+  }
+  return found;
+}
+
 // Fixed public endpoints only. The saved link selects a board and a job.
 export function contactEndpoint(link) {
   const target = cloudTarget(link);
@@ -55,5 +81,7 @@ export async function readPostingContact(link,load = fetch) {
   const data = JSON.parse(text);
   const job = source.provider === 'ashby' ? data?.jobs?.find(item => item?.id === source.id) : String(data?.id) === source.id ? data : null;
   const html = source.provider === 'ashby' ? job?.descriptionHtml : job?.content;
-  return typeof html === 'string' ? {contact:postingContact(descriptionText(html)),read:true} : {contact:null,read:false};
+  if (typeof html !== 'string') return {contact:null,read:false};
+  const posting = descriptionText(html);
+  return {contact:postingContact(posting),people:publishedContacts(posting),text:posting.slice(0,60_000),read:true};
 }

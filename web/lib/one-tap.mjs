@@ -1,5 +1,5 @@
 import {documentBinding,rememberReview,pruneReviews,clearReviews,newestAnswers} from './reviewed-send.mjs';
-import {confirmedCloud,hasApplicationHistory} from './send-status.mjs';
+import {confirmedCloud,hasApplicationHistory,mailedReceipt} from './send-status.mjs';
 import {isFollowedOpening} from './followed-openings.mjs';
 import {readLocal,saveLocal,validateLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
@@ -125,6 +125,13 @@ export const readResume = () => {
   const file=readLocal('oneTapResume',null);
   return file?.name && file?.bytes ? file : null;
 };
+
+// The text of the resume version that was approved with the file, if it came from Profile.
+export function approvedText() {
+  const {binding}=savedSetup();
+  if (!binding || !setupBelongsToProfile()) return '';
+  return activeProfile(readProfiles()).resumes.find(item=>item.id===binding.resumeId)?.text ?? '';
+}
 
 // A file replacement must never inherit a previous approval if the second
 // storage write fails. Disarm first and restore the prior setup on failure.
@@ -331,7 +338,7 @@ async function sharePast() {
 }
 
 // What the owner has to do next, for the lists and the counts.
-export const groupOf = job => active(job.state) ? 'progress' : job.state === 'submitted' ? (job.laptop || confirmedCloud(job) ? 'applied':'needs')
+export const groupOf = job => active(job.state) ? 'progress' : mailedReceipt(job) ? 'applied' : job.state === 'submitted' ? (job.laptop || confirmedCloud(job) ? 'applied':'needs')
   : ['attachment','closed','unavailable','refused','expired'].includes(job.state) || (!job.laptop && ['changed','invalid'].includes(job.state)) ? 'failed' : 'needs';
 
 // Copy each final result into Tracker once, even when the site was closed.

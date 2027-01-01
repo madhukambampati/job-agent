@@ -10,7 +10,7 @@ const key='k'.repeat(43), at=Date.now()-3_600_000;
 const tracked={id:'a1',title:'QA Engineer',company:'Maple Example',country:'Canada',url:'',status:'Applied',date:'2026-12-01'};
 const job={id:'00000000-0000-4000-8000-000000000001',key:'greenhouse:maple:1',title:'Senior SDET',company:'Maple Example',url:'https://job-boards.greenhouse.io/maple/jobs/1',state:'submitted',evidence:'greenhouse-receipt',at,updated:at};
 const postingReads=[],named='7fd242fc-0000-4000-8000-277208aa5689',postings={'https://api.ashbyhq.com/posting-api/job-board/birch':{jobs:[
-  {id:named,title:'Staff SDET',descriptionHtml:'<p>Reports To: Robin Vale, Director, Engineering</p><p>Test the release.</p>'}]},
+  {id:named,title:'Staff SDET',descriptionHtml:'<p>Reports To: Robin Vale, Director, Engineering</p><p>Test the release.</p><p>Requirements: Playwright and SQL.</p><p>Recruiter: Sam Roe, careers@birch.example</p>'}]},
   'https://boards-api.greenhouse.io/v1/boards/maple/jobs/1':{id:1,title:'Senior SDET',content:'&lt;p&gt;Test the release with the team.&lt;/p&gt;'}};
 let browser;
 try {
@@ -68,6 +68,10 @@ try {
   await sheet.getByText('Robin Vale',{exact:true}).waitFor();assert.equal(postingReads.length,1);assert.deepEqual(postingReads[0].slice(1),['GET',undefined]);
   assert.equal(await sheet.getByLabel('Their name or profile link').inputValue(),'Robin Vale, Director, Engineering');
   assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi Robin,/);
+  await sheet.getByText('The job posting says: “Recruiter: Sam Roe, careers@birch.example”').waitFor();
+  const draft=new URL(await sheet.getByRole('link',{name:'Open an email draft'}).getAttribute('href'));
+  assert.equal(draft.protocol+draft.pathname,'mailto:careers@birch.example');assert.match(draft.searchParams.get('body'),/^Hi Sam,/);
+  assert.equal(await clipped(sheet),0);if(shots) await page.screenshot({path:shots+'/follow-up-person.png'});
   assert.match(new URL(await sheet.getByRole('link',{name:'Robin Vale on LinkedIn'}).getAttribute('href')).searchParams.get('keywords'),/^"Robin Vale" "Birch Example"$/);
   assert.equal(await clipped(sheet),0);assert.ok(await wide(page)<=0);if(shots) await page.screenshot({path:shots+'/stated.png'});
   await sheet.getByLabel('Their name or profile link').fill('');assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi there,/,'a cleared name stays cleared');
