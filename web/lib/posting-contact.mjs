@@ -71,17 +71,34 @@ export function contactEndpoint(link) {
 }
 
 const limit = 8_000_000;
-export async function readPostingContact(link,load = fetch) {
+async function readPosting(link,load) {
   const source = contactEndpoint(link);
-  if (!source) return {contact:null,read:false};
+  if (!source) return null;
   const response = await load(source.url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12_000)});
-  if (!response.ok || Number(response.headers.get('content-length')) > limit) return {contact:null,read:false};
+  if (!response.ok || Number(response.headers.get('content-length')) > limit) return null;
   const text = await response.text();
-  if (text.length > limit) return {contact:null,read:false};
+  if (text.length > limit) return null;
   const data = JSON.parse(text);
   const job = source.provider === 'ashby' ? data?.jobs?.find(item => item?.id === source.id) : String(data?.id) === source.id ? data : null;
   const html = source.provider === 'ashby' ? job?.descriptionHtml : job?.content;
-  if (typeof html !== 'string') return {contact:null,read:false};
-  const posting = descriptionText(html);
+  return typeof html === 'string' ? {job,posting:descriptionText(html)} : null;
+}
+
+// The title, employer and description of the one posting a pasted link names.
+// Ashby does not send the employer's name, so its board name is a first guess
+// the applicant can correct.
+export async function readPostingLink(link,load = fetch) {
+  const found = await readPosting(link,load);
+  const label = text => typeof text === 'string' && text.length <= 240 && !/[<>\p{Cc}\p{Cf}\ufffd]/u.test(text) ? text.replace(/\s+/g,' ').trim() : '';
+  const title = label(found?.job.title);
+  if (!title) return {read:false};
+  const board = contactEndpoint(link).provider === 'ashby' ? decodeURIComponent(new URL(link).pathname.split('/')[1]).replace(/[-_]+/g,' ').replace(/(^| )\p{L}/gu,letter => letter.toUpperCase()) : '';
+  return {read:true,title,company:label(found.job.company_name) || label(board),description:found.posting};
+}
+
+export async function readPostingContact(link,load = fetch) {
+  const found = await readPosting(link,load);
+  if (!found) return {contact:null,read:false};
+  const {posting} = found;
   return {contact:postingContact(posting),people:publishedContacts(posting),text:posting.slice(0,60_000),read:true};
 }

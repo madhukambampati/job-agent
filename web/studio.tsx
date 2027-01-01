@@ -7,7 +7,7 @@ import {savedResumeLabel} from '../extension/resume-name.mjs';
 import {download,readLocal} from './lib/local.mjs';
 import {renderApplicationDocx,renderApplicationPdf} from './lib/document-layout.mjs';
 import {splitResume,reorderResume} from './lib/resume-editor.mjs';
-import {scoreResume} from './lib/scoring.mjs';
+import {reviewMatch} from './lib/scoring.mjs';
 import {letterDate} from './lib/application.mjs';
 import {studioDraft,studioFilename,reviewClaims} from './lib/studio.mjs';
 import './studio.css';
@@ -131,7 +131,7 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [error,setError]=useState('');
-  const [report,setReport]=useState(()=>letters || !result.report ? result.report : scoreResume(generated,description,title));
+  const [report,setReport]=useState(()=>letters || !result.report ? result.report : reviewMatch(generated,description,title));
   const current=React.useDeferredValue(text);
   const warnings=useMemo(()=>reviewClaims(original,generated,current),[original,generated,current]);
   const canSave=approved && !!text.trim() && !busy && text===current;
@@ -208,7 +208,7 @@ function Review({letters,result,resumeName,edit}:{letters:boolean,result:Result,
         {!letters && <small>Original estimate · {result.report.score===null?'Unscored':result.report.score+'%'}</small>}
       </div>
       <MatchSummary report={report} excerpt={false}/>
-      {!report && <button onClick={()=>setReport(scoreResume(text,description,title))} disabled={!text.trim()}>Recalculate match</button>}
+      {!report && <button onClick={()=>setReport(reviewMatch(text,description,title))} disabled={!text.trim()}>Recalculate match</button>}
     </section>}
   </>;
 }

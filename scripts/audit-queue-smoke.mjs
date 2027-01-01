@@ -11,7 +11,7 @@ const now=Date.now(),stamp=new Date(now-60_000).toISOString();
 const detailPath=release+'/worldwide-1.json',index=release+'/worldwide-search.json';
 const marker='CK_QUEUE_PRIVATE_1206';
 const resume=marker+'\nQA Engineer\nSkills\nPython and Playwright\nExperience\n- Built Playwright checks using Python.';
-const description='Required Python and Playwright to test the workflow. PUBLIC_JOB_TEXT_1206.';
+const description='Required Python and Playwright to test the workflow. PUBLIC_JOB_TEXT_1206. You will join a small group that ships a planning product for local shops. The group meets each morning, agrees on the work for the day, and shares what it learned at the end of the week.';
 const direct=i=>({
   title:'QA Automation Engineer',company:'Fixture '+i,id:'role-'+i,location:'Toronto, Canada',sponsorship:{status:'unknown'},
   source:'StoreSignal fresh jobs sample',sourceId:'greenhouse:fixture'+i+':'+i,metadataOnly:true,directEmployer:true,

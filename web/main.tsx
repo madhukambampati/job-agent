@@ -26,7 +26,7 @@ import SourceHealth from './source-health';
 import {latestSourceAttempt} from './lib/source-health.mjs';
 import { employmentLabel, employmentType, employmentOptions } from './lib/employment.mjs';
 import { isTracked, trackJob } from './lib/track-job.mjs';
-import { indexMatcher, listingMatcher, scoreResume } from './lib/scoring.mjs';
+import { indexMatcher, listingMatcher, reviewMatch } from './lib/scoring.mjs';
 import { titleHint } from './lib/title-hint.mjs';
 import { clearCareerKit, download, pruneReceiptChecks, readLocal, saveLocal } from './lib/local.mjs';
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
@@ -700,7 +700,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   // older saved entries that predate compact public criteria.
   const report = React.useMemo(() => selectedResume?.text && highlighted?.description?.trim() &&
     !highlighted.metadataOnly && !highlighted.detailPath
-    ? scoreResume(selectedResume.text,highlighted.description,highlighted.title) : null,
+    ? reviewMatch(selectedResume.text,highlighted.description,highlighted.title) : null,
     [selectedResume?.text, highlighted?.description, highlighted?.title, highlighted?.metadataOnly, highlighted?.detailPath]);
   const selectedScore=report?.score ?? null;
   const similar = similarOpenings(highlighted,visible);

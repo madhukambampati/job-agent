@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, ChevronDown, Clock3, Download, FileText, Puzzle, Zap } from 'lucide-react';
 import {confirmSharedUpload,preferredResume,ResumeDrop,ResumeSave,useSharedDefault} from './resume-start';
 import {validateResumeText} from './lib/document-input.mjs';
@@ -17,6 +17,7 @@ import { activeProfile,readProfiles,saveActiveResumes } from './lib/profiles.mjs
 import {oneTapKey,pruneProfileSetup,watchDevice} from './lib/one-tap.mjs';
 import {JobAction} from './one-tap-button';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
+import {contactEndpoint} from './lib/posting-contact.mjs';
 import './apply-page.css';
 import { readSession } from './lib/auto-session';
 
@@ -135,12 +136,58 @@ function ProfilePreferences() {
   return <p className="muted apply-preferences"><a href="/profile/#preferences">Profile preferences</a> · {labels.filter(Boolean).join(' · ')}</p>;
 }
 
+// Reads one public posting after the applicant pastes its link. The isolated
+// worker can reach only the Greenhouse and Ashby public boards.
+type Posting={read:boolean,title?:string,company?:string,description?:string};
+function readLink(postingLink:string,done:(result:Posting)=>void) {
+  let worker:Worker|undefined;
+  const stop=()=>{window.clearTimeout(timer);worker?.terminate();worker=undefined;};
+  const finish=(result:Posting)=>{stop();done(result);};
+  const timer=window.setTimeout(()=>finish({read:false}),15000);
+  try {
+    worker=new Worker(new URL('./lib/greenhouse-worker.ts',import.meta.url),{type:'module'});
+    worker.onerror=event=>{event.preventDefault();finish({read:false});};
+    worker.onmessage=({data})=>finish(data?.read===true && ['title','company','description'].every(key=>typeof data[key]==='string') ? data : {read:false});
+    worker.postMessage({postingLink});
+  } catch {finish({read:false});}
+  return stop;
+}
+
 function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   const [title, setTitle] = useState('');
   const [company, setCompany] = useState('');
   const [description, setDescription] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
+  const [reading,setReading]=useState(false);
+  const [note,setNote]=useState('');
+  const link=contactEndpoint(url.trim()) ? url.trim() : '';
+  // Fields the page filled in. Typing in one makes it the applicant's own.
+  const filled=useRef({title:'',company:'',description:''});
+  useEffect(()=>{
+    const old=filled.current;
+    // With every field typed by the applicant there is nothing to read.
+    const typed=([[title,old.title],[company,old.company],[description,old.description]]).every(([now,before])=>now.trim() && now!==before);
+    setNote('');setReading(!!link && !typed);
+    // Another link is another job. Never leave the last one's details beside it.
+    if(url.trim()) {
+      filled.current={title:'',company:'',description:''};
+      setTitle(now=>now===old.title ? '' : now);setCompany(now=>now===old.company ? '' : now);setDescription(now=>now===old.description ? '' : now);
+    }
+    if(!link || typed) return;
+    let stop=()=>{};
+    const wait=window.setTimeout(()=>{stop=readLink(link,result=>{
+      setReading(false);
+      if(!result.read) {setNote('The posting could not be read. It may have closed. Paste the details below.');return;}
+      const {title='',company='',description=''}=result;
+      filled.current={title,company,description};
+      setTitle(now=>now.trim() ? now : title);
+      setCompany(now=>now.trim() ? now : company);
+      setDescription(now=>now.trim() ? now : description);
+      setError('');setNote('Filled in from the posting. Check the company name before you start.');
+    });},400);
+    return ()=>{window.clearTimeout(wait);stop();};
+  },[link]);
   function submit(event:React.FormEvent) {
     event.preventDefault();
     if (!title.trim() || !company.trim() || !description.trim()) {
@@ -156,14 +203,15 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
-    <p className="muted">Enter the title, company and description. For direct handoff, use a public Greenhouse, Lever, Ashby, Workday, SmartRecruiters or iCIMS posting. A public Pinpoint posting or form opens for manual application. Other links are kept for reference only.</p>
+    <p className="muted">Paste a Greenhouse or Ashby job link and the rest fills in. For any other site, paste the details yourself. Lever, Workday, SmartRecruiters, iCIMS and Pinpoint links still open the employer’s form after review.</p>
+    <label>Job link <small>(optional)</small><input type="url" maxLength={2048} placeholder="https://" value={url} onChange={e => { setUrl(e.target.value); setError(''); }}/></label>
+    {(reading || note) && <p role="status" className="muted">{reading ? 'Reading the posting…' : note}</p>}
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
       <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
     </div>
     <label>Job description<textarea required rows={7} maxLength={100000} placeholder="Paste the responsibilities and requirements from the posting"
       value={description} onChange={e => setDescription(e.target.value)}/></label>
-    <label>Job link <small>(optional)</small><input type="url" maxLength={2048} placeholder="https://" value={url} onChange={e => { setUrl(e.target.value); setError(''); }}/></label>
     {error && <p role="alert">{error}</p>}
     <button className="primary">Start application <ArrowRight size={16}/></button>
   </form>;

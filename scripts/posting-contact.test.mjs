@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {contactEndpoint,postingContact,publishedContacts,readPostingContact} from '../web/lib/posting-contact.mjs';
+import {contactEndpoint,postingContact,publishedContacts,readPostingContact,readPostingLink} from '../web/lib/posting-contact.mjs';
 import {peopleSearches} from '../web/lib/follow-up.mjs';
 
 test('only a person or title stated in the posting is returned',()=>{
@@ -46,4 +46,17 @@ test('only contacts printed for applicants are shown, with their sentence',()=>{
   assert.equal(publishedContacts('Send your resume to jobs@maple.example.')[0].quote,'Send your resume to jobs@maple.example.');
   for(const text of ['Need an accommodation? Contact access@maple.example.','Report recruitment fraud to safety@maple.example.','For privacy questions contact dpo@maple.example','Recruitment agencies: contact vendors@maple.example',
     'Recruiter: the Talent Team','Contact: Human Resources','Our product sends mail from bot@maple.example.','',null]) assert.deepEqual(publishedContacts(text),[],String(text));
+});
+
+test('a pasted public link gives the title, employer and description of that one posting',async()=>{
+  const id='7fd242fc-0000-4000-8000-277208aa5689',text='<p>Test the release with Playwright and SQL.</p>';
+  const answer=data=>async()=>new Response(JSON.stringify(data));
+  const green='https://job-boards.greenhouse.io/maple/jobs/77',ashby='https://jobs.ashbyhq.com/birch-labs/'+id;
+  assert.deepEqual(await readPostingLink(green,answer({id:77,title:'Senior  SDET',company_name:'Maple Example',content:text})),
+    {read:true,title:'Senior SDET',company:'Maple Example',description:'Test the release with Playwright and SQL.'});
+  const found=await readPostingLink(ashby,answer({jobs:[{id,title:'SDET',descriptionHtml:text}]}));
+  assert.equal(found.company,'Birch Labs');
+  assert.deepEqual(await readPostingLink(green,answer({id:77,title:'<b>SDET</b>',content:text})),{read:false});
+  assert.deepEqual(await readPostingLink(green,answer({id:78,title:'SDET',content:text})),{read:false});
+  assert.deepEqual(await readPostingLink('https://example.com/job',()=>{throw Error('no request');}),{read:false});
 });

@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.76 · January 2, 2027 UTC
+
+822/822 Node tests, type check, build and all 44 browser suites passed.
+
+- The AI testing agents posting from the QA report, with two versions of one real resume: the estimate moved from 62% and 56% to 78%. The "is wrong." row is gone, and the 5+ years and data validation rows quote the resume.
+- The public Greenhouse and Ashby addresses each returned one open posting's title, company and description.
+- No employer form was opened or sent for this release.
+
 ## 0.6.75 · January 1, 2027 UTC
 
 817/817 Node tests, type check, build and all 44 browser suites passed.

@@ -248,7 +248,7 @@ try {
   await myResume.click();
   await page.getByLabel('Job title',{exact:true}).fill('Sample Engineer');
   await page.getByLabel('Company',{exact:true}).fill('Test company');
-  await page.getByLabel('Job description',{exact:true}).fill('Required skills Python and SQL');
+  await page.getByLabel('Job description',{exact:true}).fill('Required skills Python and SQL. You will join a small group that ships a planning product for local shops. The group meets each morning, agrees on the work for the day, and shares what it learned at the end of the week.');
   const link = page.getByLabel('Job link');
   await link.fill('http://example.test/role');
   const start = page.getByRole('button',{name:'Start application'});

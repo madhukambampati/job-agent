@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.76
+
+Fixes from the fourth QA report.
+
+- **Paste a job link and the details fill in.** In Apply, a public Greenhouse or Ashby link loads the title, company and full description. What you typed yourself stays. Other sites still need the description pasted.
+- **Years of experience** now count for "test automation" when your title says automation, such as "QA Automation Engineer with 8 years".
+- **Data validation** is recognised when your resume says you validated data or a database, or did SQL or backend validation.
+- **No more half sentences** such as "is wrong." listed as a requirement when a posting breaks a line in the middle of a sentence.
+- **Very short descriptions** show the terms found and ask for the full posting. They no longer show a percentage.
+- **Aggressive tailoring** now says plainly when it moves summary sentences.
+
 ## 0.6.75
 
 Fixes from the third QA report.

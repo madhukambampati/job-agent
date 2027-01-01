@@ -2,7 +2,7 @@ import {prepareApplication, letterDate} from './application.mjs';
 import {validateResumeText} from './document-input.mjs';
 import {detectSkills} from './jobs.mjs';
 import {plainLabel} from './resume-tailoring.mjs';
-import {positiveClauses,scoreResume} from './scoring.mjs';
+import {positiveClauses,reviewMatch} from './scoring.mjs';
 
 export function studioDraft({resume,title,company,description,name,tone,length},letters) {
   const original=validateResumeText(resume);
@@ -19,7 +19,7 @@ export function studioDraft({resume,title,company,description,name,tone,length},
     draft.changes=[];
     draft.changeEvidence=[];
   }
-  const report=description.trim() ? scoreResume(original,description,title) : null;
+  const report=description.trim() ? reviewMatch(original,description,title) : null;
   return {original,draft,report,title,company,description,name};
 }
 

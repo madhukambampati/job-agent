@@ -148,6 +148,34 @@ try {
   script=await owner.page.evaluate(()=>window.copied);assert.match(script,new RegExp('"key": "r{43}"'));assert.doesNotMatch(script,/k{43}/,'the device key never leaves the browser');
   if(shots) await owner.page.locator('#reply-alerts').screenshot({path:shots+'/owner-alerts.png'});
   assert.ok(await wide(owner.page)<=0);
+  // A pasted public link fills the form. What the applicant typed stays.
+  const paste=await open(devices['Pixel 7'],{}), before=postingReads.length;
+  await paste.page.goto(base+'/apply/');
+  await paste.page.getByLabel('Job link').fill('https://jobs.ashbyhq.com/birch/'+named);
+  await paste.page.getByText('Filled in from the posting.').waitFor();
+  assert.equal(await paste.page.getByLabel('Job title',{exact:true}).inputValue(),'Staff SDET');
+  assert.equal(await paste.page.getByLabel('Company',{exact:true}).inputValue(),'Birch');
+  assert.match(await paste.page.getByRole('textbox',{name:/^Job description/}).inputValue(),/Requirements: Playwright and SQL\./);
+  await paste.page.getByLabel('Company',{exact:true}).fill('Birch Example');
+  await paste.page.getByLabel('Job link').fill('https://job-boards.greenhouse.io/maple/jobs/1');
+  await paste.page.waitForFunction(()=>document.querySelector('.add-job textarea').value.includes('with the team'));
+  assert.equal(await paste.page.getByLabel('Job title',{exact:true}).inputValue(),'Senior SDET');
+  assert.equal(await paste.page.getByLabel('Company',{exact:true}).inputValue(),'Birch Example');
+  await paste.page.getByLabel('Job link').fill('https://example.com/job');await paste.page.waitForTimeout(600);
+  assert.equal(await paste.page.getByLabel('Job title',{exact:true}).inputValue(),'','details of the last link never stay beside a new one');
+  assert.equal(await paste.page.getByLabel('Company',{exact:true}).inputValue(),'Birch Example');
+  assert.equal(postingReads.length,before+2,'only the two public boards are read');
+  for(const [,method,cookie] of postingReads.slice(before)){assert.equal(method,'GET');assert.equal(cookie,undefined);}
+  assert.ok(await wide(paste.page)<=0);
+  if(shots) await paste.page.screenshot({path:shots+'/paste-link.png',fullPage:true});
+  // Two lines of a posting show the terms found, never a percentage.
+  await paste.page.getByLabel('Job link').fill('');await paste.page.getByLabel('Job title',{exact:true}).fill('SDET');
+  await paste.page.getByRole('textbox',{name:/^Job description/}).fill('Test our app with Playwright.');
+  await paste.page.getByRole('button',{name:'Start application'}).click();
+  const editor=paste.page.getByRole('dialog');
+  await editor.locator('input[type="file"]').setInputFiles({name:'QA.txt',mimeType:'text/plain',buffer:Buffer.from('Alex Example\nQA Engineer\nExperience\nQA Engineer | Sample A | 2020 - Present\n• Built Playwright checks for the checkout page.\n• Ran the regression suite for every release.')});
+  await editor.locator('.match-panel').getByText('too short for a match score').waitFor();
+  assert.equal(await editor.locator('.proof-header strong').innerText(),'Unscored');
   assert.deepEqual(errors,[]);
   console.log('Follow-up passed. Hiring manager searches, message limits, Tracker save, reply alerts with and without a connection, and no outside requests.');
 } finally { await browser?.close(); preview.kill(); }

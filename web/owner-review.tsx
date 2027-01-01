@@ -8,7 +8,7 @@ import {getFeedFile} from './lib/public-feed';
 import {extractResume} from './lib/documents';
 import {ClaimCheck} from './review';
 import {prepareApplication,prepareRoleDraft,letterDate,exportApplicationDocx} from './lib/application.mjs';
-import {scoreResume} from './lib/scoring.mjs';
+import {reviewMatch} from './lib/scoring.mjs';
 import {savedAnswers} from './answer-bank';
 import {TailoringChoice,type Tailoring} from './tailoring-choice';
 
@@ -74,7 +74,7 @@ export default function OwnerReview({job,send,close,again}) {
       const source={resume:data.source,title:job.title,company:job.company,tailoring:mode,letterDate:letterDate(),links:data.setup.person,
         name:[data.setup.person.givenName,data.setup.person.familyName].join(' ')};
       const draft=description.trim() ? prepareApplication({...source,description}) : prepareRoleDraft(source);
-      return {draft,score:description.trim()?scoreResume(data.source,description,job.title).score:null};
+      return {draft,score:description.trim()?reviewMatch(data.source,description,job.title).score:null};
     } catch(reason) {return {error:reason.message};}
   },[data,description,mode]);
   const {draft,score}=result;

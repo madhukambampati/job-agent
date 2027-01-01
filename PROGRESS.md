@@ -2,6 +2,13 @@
 
 ## Current phase
 
+January 2, 2027 UTC · 0.6.76. Fourth QA report.
+
+- **Changed** job link intake in Apply, tenure and data validation matching, wrapped requirement lines, very short descriptions, and the Aggressive description.
+- **Limits** unchanged from 0.6.75. Link intake covers Greenhouse and Ashby only.
+
+## 0.6.75
+
 January 1, 2027 UTC · 0.6.75. Third QA report.
 
 - **Changed** letters for jobs outside the applicant's field, example choice, a weak match notice, skill recognition, requirement labels, and the message when a job is opened twice.

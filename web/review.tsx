@@ -7,7 +7,7 @@ import type { prepareApplication } from './lib/application.mjs';
 import { checkClaims } from './lib/fact-ledger.mjs';
 import './review.css';
 
-type Report = ReturnType<typeof scoreResume>;
+type Report = ReturnType<typeof scoreResume> & {thin?:boolean};
 type Draft = ReturnType<typeof prepareApplication>;
 
 export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolean}) {
@@ -27,7 +27,7 @@ export function MatchSummary({report,excerpt}:{report:Report|null,excerpt:boolea
         {report.score === null ? 'Unscored' : report.score + '%'}
       </strong></div>
     {excerpt && <p>Based on a posting excerpt. Use the full description to check all requirements.</p>}
-    {report.score === null && <p>No scorable criteria detected. Check the full posting manually.</p>}
+    {report.score === null && !report.thin && <p>No scorable criteria detected. Check the full posting manually.</p>}
     {!!required.length && <p><b>Required but unverified</b> · {required.map(item=>criterionLabel(item)).join(', ')}</p>}
     {report.total>0 && <p className="match-points">{report.earned} of {report.total} weighted points · {shared.length} of {report.breakdown.length} criteria supported</p>}
     {report.score!==null && report.score<50 && report.breakdown.length>2 && <p className="notice" role="status"><strong>Weak match</strong> · Your resume shows {shared.length} of the {report.breakdown.length} things this job asks for. The drafts can only use what your resume says, so they will read less relevant here. <a href="/jobs/matches/">See closer matches</a></p>}

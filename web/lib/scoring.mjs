@@ -148,9 +148,13 @@ const headings = [
   ['general', /^(?:additional information|about (?:you|the role)|responsibilities|job description|the role|what you(?: will|['’]ll) (?:be doing|do)|role overview|key responsibilities|duties|your (?:role|mission|responsibilities)(?: as .{2,70})?|(?:in this role,? )?you(?: will|['’]ll)(?: be (?:responsible for|expected to))?|success outcomes|role summary|job summary|highlights|current vacancy|what success looks like|next steps)$/i],
 ];
 
+// A posting can break a sentence across lines. "…when an agent\nis wrong."
+// is one requirement, not two. Short lower-case lists of tools stay apart.
+const unwrap = posting => posting.replace(/^(?=.{50})(.*[^\s.!?:;•])[ \t]*\r?\n(?=[a-z][^\n]*[ .])/gm,'$1 ');
+
 function* criteriaLines(posting) {
   let section = 'general';
-  for (let line of posting.split(/[\r\n;•]+|(?<=[.!?])(?<!\b(?:e\.g|i\.e|etc|incl|vs|approx)\.)\s+/i)) {
+  for (let line of unwrap(posting).split(/[\r\n;•]+|(?<=[.!?])(?<!\b(?:e\.g|i\.e|etc|incl|vs|approx)\.)\s+/i)) {
     line = line.replace(/\*\*|__/g,'').replace(/^\s*[-*–—●▪◦]\s*/,'').trim();
     if (!line) continue;
     const colon = line.indexOf(':');
@@ -274,6 +278,7 @@ function durations(line) {
     const focus = /^\s*(?:of (?:relevant |professional )?experience\s*)?[,/]/i.test(tail) ? '' :
       tenureScope(tail.split(/(?:[, ]+(?:and\s+)?(?:a |an )?(?:(?:bachelor|master|certif|degree|ISTQB|CTFL|CTAL|PMP)|\d)|\b(?:plus|as well as|required|preferred)\b|[.;])/i)[0]);
     const terms = durationTerms(focus);
+    let automation = false;
     // Include "Python: 5 years" without borrowing a technology from an
     // earlier, unrelated claim in the same sentence.
     const role = before.replace(/(?:,?\s+(?:with|offering|bringing|having|possessing|for)|:|,)\s*(?:(?:over|more than|at least) )?$/i,'');
@@ -287,11 +292,13 @@ function durations(line) {
       else if (/^(?:(?:in|of) )?(?:building|writing|creating|developing|designing|using|implementing|testing|automating|delivering|working on)\b/i.test(work)
         && !domains.some(([name])=>terms.includes(name))) {
         for (const [name] of domains) if (field.includes(name) && !terms.includes(name)) terms.push(name);
+        // The title itself says automation: "QA Automation Engineer with 8 years".
+        automation = field.includes('Test automation');
       }
     }
     const alternatives = /\bor\b|\//i.test(focus.replace(/(?:CI\/CD|TCP\/IP)/gi,''));
     const skill = count+'+ years' + (terms.length ? ' in '+terms.join(alternatives ? ' or ' : ' and ') : '');
-    result.push({skill, kind:'experience', count, terms, alternatives, start:hit.index, end, scopeEnd:end+focus.length});
+    result.push({skill, kind:'experience', count, terms, alternatives, automation, start:hit.index, end, scopeEnd:end+focus.length});
   }
   return result;
 }
@@ -300,7 +307,8 @@ const qaPractice = new Set(['Test automation','API testing','UI testing','Regres
   'Manual testing','Exploratory testing','Integration testing','End-to-end testing','Mobile testing','Cross-browser testing']);
 
 function durationMatches(target, claim) {
-  const overlaps = term => claim.terms.includes(term) || (term==='QA' && claim.terms.some(value=>qaPractice.has(value)));
+  const overlaps = term => claim.terms.includes(term) || (term==='QA' && claim.terms.some(value=>qaPractice.has(value)))
+    || (term==='Test automation' && claim.automation);
   return claim.count >= target.count && (!target.terms.length || (target.alternatives
     ? target.terms.some(overlaps) : target.terms.every(overlaps)));
 }
@@ -316,6 +324,7 @@ const resumeSigns = [
   ['Mobile testing', /\b(?:Appium|XCUITest|Espresso tests?|mobile (?:[\p{L}&/-]+ ){0,2}(?:testing|tests?|checks?|automation))\b/iu],
   ['REST API', /\b(?:REST(?:ful)?(?:(?: and|,|\/) ?\w+){0,2} (?:APIs?|services?)|REST ?Assured)\b/i],
   ['AI agents', /\bagentic\b/i],
+  ['Data validation', /\b(?:(?:data(?:base)?|SQL|back[- ]?end) (?:\w+ ){0,2}validation|validat(?:e|es|ed|ing) (?:(?:[\w-]+,? ){0,4})(?:data|databases?|SQL|back[- ]?ends?)\b)/i],
   ['Team leadership', /\b(?:(?:acted|served|worked) as (?:an? |the )?team lead|led (?:an? |the )?(?:\w+ ){0,2}team)\b/i],
 ];
 
@@ -569,6 +578,14 @@ export function scoreResume(resume, posting, title = '') {
   });
   const titleEvidence = title.trim().length > 3 ? proof.lines.find(line=>hasTerm(line,title.trim()))?.slice(0,280) : undefined;
   return { ...scoreTotals(breakdown), breakdown, qualifications, titleEvidence };
+}
+
+// A line or two of a posting cannot support a percentage either way. The
+// review keeps the terms it found and asks for the full posting instead.
+export function reviewMatch(resume, posting, title = '') {
+  const report = scoreResume(resume,posting,title);
+  const thin = report.breakdown.length > 0 && report.breakdown.length < 3 && (posting.match(/\S+/g)?.length ?? 0) < 40;
+  return thin ? {...report,thin,score:null,reasons:['This description is too short for a match score. Add the full posting to see one.']} : {...report,thin};
 }
 
 const stringList = list => Array.isArray(list) && list.length<=256 &&

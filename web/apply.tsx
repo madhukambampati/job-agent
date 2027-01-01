@@ -36,7 +36,7 @@ import { download, readLocal } from './lib/local.mjs';
 import { safeHttps, isExpired } from './lib/jobs.mjs';
 import LikelyQuestions from './likely-questions';
 import { DocumentReview, MatchSummary, useAccuracyCheck, type Template } from './review';
-import { scoreResume } from './lib/scoring.mjs';
+import { reviewMatch } from './lib/scoring.mjs';
 import { validateApplication } from '../extension/validation.mjs';
 import { partners, fixture } from '../extension/partners.mjs';
 import { validatePartners, contactProfile } from '../extension/employer-target.mjs';
@@ -214,12 +214,12 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   const [outcome,setOutcome] = useState('reviewing');
   const [reviewSaved,setReviewSaved] = useState(false);
   const [selfReported,setSelfReported] = useState(false);
-  const [report,setReport] = useState<ReturnType<typeof scoreResume> | null>(() =>
-    prepared?.draft ? scoreResume(input, description, job.title) : null);
+  const [report,setReport] = useState<ReturnType<typeof reviewMatch> | null>(() =>
+    prepared?.draft ? reviewMatch(input, description, job.title) : null);
   function currentScore() {
     if (!draft || !description.trim()) return null;
     if (report) return report.score;
-    const latest = scoreResume(draft.resumeText,description,job.title);
+    const latest = reviewMatch(draft.resumeText,description,job.title);
     setReport(latest);
     return latest.score;
   }
@@ -315,7 +315,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       const source={resume:text,title:job.title,company:employerName||job.company,name,tailoring:mode,letterDate:letterDate(),links:allDetails};
       const result = posting.trim() ? prepareApplication({...source,description:posting}) : prepareRoleDraft(source);
       setDraft(result); setGeneratedResume(result.resumeText); setDirty(false); setStep('match');
-      setReport(posting.trim() ? scoreResume(text,posting,job.title) : null);
+      setReport(posting.trim() ? reviewMatch(text,posting,job.title) : null);
       setBase({id, name:versions.find(v => v.id === id)?.name ?? fileName, text});
       if (dialog.current) dialog.current.scrollTop = 0;
     } catch (cause) { setDraft(null);setReport(null);setError(message(cause)); } finally {setGenerating(false);}
@@ -341,7 +341,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
       const next = prepareApplication({resume:input,description,title:job.title,company:pageCompany||job.company,name,tailoring,letterDate:letterDate(),links:allDetails},order);
       const unchanged = next.letterText === draft.letterText && next.resumeText === draft.resumeText;
       setDraft(next); setGeneratedResume(next.resumeText); setRanked(!ranked);
-      setReport(scoreResume(input,description,job.title));
+      setReport(reviewMatch(input,description,job.title));
       setRankingStatus(ranked ? 'Standard drafts restored.' : unchanged
         ? 'The on-device model chose the same examples. Your drafts are unchanged.'
         : 'On-device AI selected the work examples. Check the revised summary and letter.');
@@ -672,7 +672,7 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
         </details>}
         <div className="actions">
           {!prepared?.draft && <button disabled={busy||locked||readingJob||waiting} onClick={() => { if (confirmDiscard()) {revokeApproval();setDraft(null);setTransfer(null);setDirty(false);setStatus('');setError('');setCorrections({});setAnswers(withMissingQuestions(questions,bank.answers));} }}>Change resume or job description</button>}
-          {!roleOnly && <button disabled={busy} onClick={() => setReport(scoreResume(draft.resumeText, description, job.title))}>Recalculate match</button>}
+          {!roleOnly && <button disabled={busy} onClick={() => setReport(reviewMatch(draft.resumeText, description, job.title))}>Recalculate match</button>}
 
         </div>
         {country && !typed && (!prepared || prepared.onCapture) && !paused && !locked && !!destination && originalJob.metadataOnly && description.trim() && <details className="panel">

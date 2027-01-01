@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { prepareApplication } from '../web/lib/application.mjs';
 import { linkHeader } from '../web/lib/name-header.mjs';
 import { appliedBefore } from '../web/lib/track-job.mjs';
-import { matchNote, matchStatus, scoreResume } from '../web/lib/scoring.mjs';
+import { matchNote, matchStatus, reviewMatch, scoreResume } from '../web/lib/scoring.mjs';
 import { checkHandoff } from '../web/lib/handoff.mjs';
 import { stageReview } from '../web/lib/track-job.mjs';
 import { checkClaims } from '../web/lib/fact-ledger.mjs';
@@ -125,4 +125,30 @@ test('a job outside the applicant’s field gets examples and facts, not general
     assert.match(letterText,/Python/);
     assert.match(letterText,/reviewed merge requests/i);
   }
+});
+
+test('a sentence wrapped across lines is one requirement, and short lower-case lists stay apart', () => {
+  const rows = scoreResume('QA Engineer','Must have:\nHas built tools that test software, with sound judgment on what to check and when a tool\nis wrong.\nplaywright\nsql','QA Engineer').breakdown.map(row=>row.skill);
+  assert.ok(rows.every(row=>!/^is wrong/.test(row)),rows.join(' | '));
+  assert.ok(rows.includes('Playwright') && rows.includes('SQL'));
+});
+
+test('an automation title with enough years meets a test automation tenure, a manual or unrelated one does not', () => {
+  const asks = 'Required: 5+ years in test automation or software engineering.';
+  const find = text => scoreResume(text,asks,'SDET').breakdown.find(row=>/^5\+ years/.test(row.skill)).evidence;
+  assert.ok(find('QA Automation Engineer / SDET with 8 years of experience testing backend services and APIs.'));
+  for (const text of ['QA Automation Engineer with 3 years of experience testing backend services.','Accountant with 8 years of experience preparing tax returns.','Reported to a QA Automation Engineer with 8 years of experience testing services.','Manual QA Analyst with 8 years of experience writing reports.'])
+    assert.ok(!find(text),text);
+});
+
+test('checking data or a database with SQL counts as data validation, form checks do not', () => {
+  const find = text => scoreResume(text,'Required: SQL for data validation.','SDET').breakdown.find(row=>row.skill==='Data validation').evidence;
+  for (const text of ['• Tested orders with SQL database validation.','• Validated SQL Server and DB2 backends.','• Strong backend validation on SQL stores.']) assert.ok(find(text),text);
+  for (const text of ['• Validated checkout screens with users.','• Managed a database of suppliers.']) assert.ok(!find(text),text);
+});
+
+test('a line or two of a posting gets no percentage in review', () => {
+  const thin = reviewMatch('QA Engineer. Built Playwright tests.','Test our app with Playwright.');
+  assert.equal(thin.score,null); assert.match(thin.reasons[0],/too short/); assert.ok(thin.breakdown.length);
+  assert.ok(reviewMatch('QA Engineer. Built Playwright tests.','Required: Playwright, SQL, Docker, Jenkins, Python.').score>0);
 });
