@@ -102,20 +102,27 @@ export function decideAnswers(fields, data) {
     _systemfield_name:'name',_systemfield_email:'email',_systemfield_phone:'tel',_systemfield_location:'location',
     'candidate-location':'location',location:'location'};
   const labels = [
-    ['givenName',/^(?:first|given) name$|^prénom$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
+    ['givenName',/^(?:first|given) name$|^prénom(?: préféré)?$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
     ['givenName',/^(?:what is your )?preferred (?:first )?name$/],['familyName',/^(?:what is your )?preferred last name$/],
     ['name',/^(?:(?:preferred )?full name|name|your full name|first (?:and )?last name|name first (?:and )?last|nom complet)$/],
-    ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel)$/],['tel',/^(?:phone|telephone|(?:mobile|cell)(?: phone)?|téléphone)(?: number)?$/],
+    ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel|adresse e mail)$/],['tel',/^(?:phone|telephone|(?:mobile|cell)(?: phone)?|téléphone)(?: number)?$/],
     ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],
     ['street',/^(?:(?:home|mailing|current|street) )?address(?: line)?(?: 1| one)?$/],['postalCode',/^(?:postal|zip)(?: (?:postal|zip))?(?: code)?$/],
-    ['location',/^(?:current )?location(?: city)?$/],['city',/^(?:current )?city$/],
-    ['province',/^(?:state|province|state province|province state|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
+    ['location',/^(?:current )?location(?: city)?$/],['city',/^(?:current |place of residence )?city$|^ville$/],
+    ['province',/^(?:(?:place of residence )?(?:state|province|state province|province state)|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
     ['country',/^(?:(?:what is your )?(?:current )?country(?: of residence)?|(?:what|which) country (?:do|are) you (?:currently )?(?:live|living|reside|residing|based|located)(?: in)?)$/],
   ];
   // A bilingual contact label, such as "First name | Prénom", counts only when
   // both halves name the same detail.
+  const french = phrase => /^résidez vous au canada(?: ou aux états unis)?$/.test(phrase) ? 'livesCanada'
+    : /^comment avez vous entendu parler de (?:nous|cette offre|ce poste)$/.test(phrase) ? 'source'
+    : /^quelles sont vos attentes salariales$/.test(phrase) ? 'salary'
+    : /^êtes vous (?:légalement )?autorisé(?: e|e)? à travailler au canada$/.test(phrase) ? 'workCanada'
+    : data.canada !== true ? ''
+    : /^avez vous l'autorisation de travailler dans le pays où (?:le poste annoncé|ce poste|cet emploi) est offert$/.test(phrase) ? 'workCanada'
+    : /^(?:avez vous besoin d'un parrainage pour travailler (?:au canada|dans votre pays d'embauche)|dans l'avenir aurez vous besoin d'un parrainage de l'employeur pour travailler là où cet emploi est offert)$/.test(phrase) ? 'sponsorship' : '';
   const contact = label => {
     const keys = (label ?? '').split('|').map(part => labels.find(([,test]) => test.test(plain(part)))?.[0]);
     return keys.length <= 2 && keys.every(key => key === keys[0]) ? keys[0] : undefined;
@@ -143,24 +150,23 @@ export function decideAnswers(fields, data) {
     if (declaration.test(phrase.normalize('NFD').replace(/\p{M}/gu,''))) return '';
     const job = '(?:this |the )?(?:job|role|position)(?: you are applying (?:for|to))?';
     if (data.canada === true) phrase = phrase.replace(new RegExp('\\b(?:the|this) (?:country|region) (?:(?:in |for |to |where |in which |for which |to which |that )*you are applying(?: in| for| to)?|(?:where |in which |that )' + job + ' is (?:located|based)(?: in)?)(?= |$)'),'canada')
-      .replace(/\byour country of hire\b/,'canada');
+      .replace(/\byour country of hire\b/,'canada')
+      .replace(/\b(?:in the country (?:of application|you are apply to)|at the job's location|where (?:this|the) (?:job|role|position) is (?:located|based))(?= |$)/,'in canada');
     if (facts.livesCanada === 'Yes') phrase = phrase.replace(/\bthe country (?:where |in which |that )?you (?:are )?(?:currently )?(?:live|reside|based|located)(?: in)?(?= |$)/,'canada');
-    const time = '(?:(?:now|ever|currently|or|and|will you|do you|in the future|at any (?:time|point)(?: in the future)?|at a future date) )*';
-    if (new RegExp('^(?:do|will) you ' + time + '(?:require|need) (?:(?:any|an|company|employer|employment|immigration|visa|work permit|work authorization) )*sponsorship(?: now or in the future)?(?: for (?:employment|work authorization)| to (?:be able to )?(?:legally )?work)?( in canada)?$').test(phrase))
+    const time = '(?:(?:now|at any point(?: in the future)?|ever|currently|or|and|will you|do you|in the future|at any (?:time|point)(?: in the future)?|at a future date) )*';
+    if (new RegExp('^(?:do|will) you ' + time + '(?:require|need) (?:(?:any|an|company|employer|employment|immigration|visa|work permit|work authorization) )*sponsorship(?: now or in the future)?(?: for (?:employment(?: visa status)?|work authorization)| to (?:(?:be able to )?(?:legally )?work|maintain lawful employment))?( in canada)?$').test(phrase))
       return / in canada$/.test(phrase) || data.canada === true ? 'sponsorship' : '';
-    const may = '(?:are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled|permitted) to work(?: lawfully)?|do you (?:currently )?have (?:the (?:legal )?right|authori[sz]ation) to work) in canada';
+    const may = '(?:are you (?:currently )?(?:legally |lawfully )?(?:authori[sz]ed|eligible|entitled|permitted) to work(?: lawfully)?|do you (?:currently )?have (?:the (?:legal )?right|authori[sz]ation) to work) in canada';
     if (new RegExp('^' + may + ' for any employer$').test(phrase)) return 'anyEmployer';
     const both = facts.workCanada === 'Yes' && facts.sponsorship === 'No';
     if (new RegExp('^' + may + '$').test(phrase)) return !strict || both ? 'workCanada' : '';
-    if (both && new RegExp('^' + may + ' without (?:the need for |requiring |needing )?(?:employer sponsored work authori[sz]ation|(?:any |employer |visa )*sponsorship)$').test(phrase)) return 'workCanada';
+    if (both && new RegExp('^' + may + ' without (?:the need for |requiring |needing )?(?:employer sponsored work authori[sz]ation|(?:any |employer |visa |current or future )*sponsorship)$').test(phrase)) return 'workCanada';
     return '';
   };
-  const french = phrase => /^résidez vous au canada(?: ou aux états unis)?$/.test(phrase) ? 'livesCanada'
-    : data.canada === true && /^avez vous besoin d'un parrainage pour travailler (?:au canada|dans votre pays d'embauche)$/.test(phrase) ? 'sponsorship' : '';
   // An English and French pair counts only when both halves ask for the same fact.
   const factFor = label => {
     const [first,second,...more] = (label ?? '').split('|');
-    if (second === undefined) return factOf(label ?? '');
+    if (second === undefined) return factOf(label ?? '') || french(plain(label));
     const fact = more.length ? '' : factOf(first.trim());
     return fact && fact === french(plain(second)) ? fact : '';
   };
@@ -180,7 +186,7 @@ export function decideAnswers(fields, data) {
     if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' &&
       new RegExp(mayWork + 'in canada without (?:requiring |needing |the need for )(?:any )?sponsorship(?: or employment authorization(?: from)?)?$').test(here)) return 'workCanada';
     if (data.canada === true && /^(?:do|will) you (?:now (?:or )?|will you |at any time |in the future |or |currently )*(?:require|need) (?:sponsorship|(?:[a-z\d]+ ){1,4}to sponsor you for (?:work )?authorization to work in canada|(?:immigration |visa |employment )?sponsorship to work (?:at|for) [a-z\d]+(?: [a-z\d]+)? in canada)$/.test(here)) return 'sponsorship';
-    if (/^(?:(?:are|were) you|have you been) referred by (?:an? )?(?:(?:existing |current )?employee|(?:[a-z\d]+ )?team member|someone)(?: (?:of|at) [a-z\d ]{1,60})?$/.test(phrase)) return 'referred';
+    if (/^(?:(?:are|were) you|have you been) referred (?:to this (?:job|role|position) )?by (?:an? )?(?:(?:existing |current )?(?:[a-z\d]+ )?employee|(?:[a-z\d]+ )?team member|someone)(?: (?:of|at) [a-z\d ]{1,60})?$/.test(phrase)) return 'referred';
     if (/^(?:who is your current (?:or )?most recent employer|where have you most recently worked|(?:please provide the )?(?:name of your )?current or most recent (?:employer|company))(?: name)?$/.test(phrase)) return 'employer';
     // The right to work in Canada answers "in Canada or the US". Sponsorship in either country does not follow.
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
@@ -194,24 +200,24 @@ export function decideAnswers(fields, data) {
       /^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in canada(?: now(?: and| or)? in the future| now and in the future)? without (?:requiring |needing |the need for )?(?:any |employer |visa |company )*sponsorship(?:,? (?:either )?now (?:or|and) in the future)?\s*\?*\s*\*?$/i.test(label)) return 'workCanada';
     // Sponsorship for a Canadian posting that names no country means sponsorship in Canada.
     if (data.canada === true && !elsewhere.test(label) && !/\bH-?1B\b|\bcountry\b/i.test(label) &&
-      /^(?:do|will) you (?:now (?:or )?|will you |in the future |or |currently )*(?:require|need) (?:immigration |visa |work |employment )?sponsorship(?: to work (?:at|for) [a-z\d]+)?$/.test(plain(label))) return 'sponsorship';
+      /^(?:do|will) you (?:now (?:or )?|will you |in the future |or |currently )*(?:require|need) (?:immigration |visa |work |employment )?sponsorship(?: to work (?:at|for) (?!.*\b(?:and|or)\b)[a-z\d]+(?: [a-z\d]+){0,2})?$/.test(plain(label))) return 'sponsorship';
     // The remaining facts are not permission to answer a second question.
     if (/\b(?:and|permit\w*|visa\w*|authori[sz]\w*|eligib\w*|entitled|sponsor\w*|citizen\w*|immigration|legal\w*|right to work)\b/.test(phrase)) return '';
     const employment = phrase.replace(/^do you currently or have (?:you )?previously /,'have you previously ').replace(/ or any of our companies$/,'');
     if (/^(?:have you (?:previously|ever|formerly) (?:worked|been employed)|were you (?:previously|ever|formerly) employed|did you (?:previously|ever|formerly) work) (?:here|(?:at|for|by|with) .+)$/.test(employment) &&
       !/\b(?:or|competitor|government|public|agency|industry|remote|do|are|have|can|will|you)\b/.test(employment.slice(employment.indexOf('you ')+4))) return 'workedBefore';
     if (/^(?:do you (?:currently )?(?:reside|live)|are you (?:currently )?(?:based|located|living|residing)) in (?:(?:either )?(?:the )?canada(?: or (?:the )?(?:u\.?s\.?a?|united states))?|(?:the )?united states ?(?:or|\/) ?canada)\s*\?*$/i.test(label)) return 'livesCanada';
-    if (/^how did you (?:first |initially |originally )?(?:hear|learn|find)\b/.test(phrase)) return 'source';
-    if (/^are you (?:at least (?:18|eighteen)(?: years (?:old|of age))?|(?:18|eighteen)(?: years (?:old|of age))? or (?:older|over))$/.test(plain(label))) return 'adult';
+    if (/^how did you (?:first |initially |originally )?(?:hear|learn|find)\b|^where did you (?:first |initially |originally )?(?:hear|learn) about (?:this|the|our) (?:job|role|position|opportunity|opening)$/.test(phrase)) return 'source';
+    if (/^are you (?:at least (?:18|eighteen)(?: years (?:old|of age))?|(?:18|eighteen)(?: years(?: old| of age)?)? or (?:older|over))$/.test(plain(label))) return 'adult';
     // No implicit currency, hourly/annual conversion or weeks-to-days conversion.
     // Explicit units must appear in the approved text before we can reuse it.
     const unit = text => text.replace(/^(?:annual|annually|yearly)$/,'year').replace(/^(hour|month)ly$/,'$1');
     const units = plain(facts.salary).split(' ').map(unit);
     const pay = phrase.replace(/^please share (?=your )/,'').replace(/^what's /,'what is ').replace(/ for (?:(?:this|the|your next) (?:role|position)|the role you are applying for)$/,'').replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|yearly|monthly|hour|month|year)\b/g,
       text => units.includes(unit(text.split(' ').at(-1))) ? '' : text).replace(/\s+/g,' ').trim();
-    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:(?:range )?expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect|what are you looking for as a (?:base )?salary)$/.test(pay)) return 'salary';
+    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)(?: range)?|(?:base )?(?:salary|pay|compensation) (?:(?:range )?expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect|what are you looking for as a (?:base )?salary|what would you expect to be paid in this role)$/.test(pay)) return 'salary';
     const notice = phrase.replace(/ (?:in )?(days?|weeks?|months?)$/, (text,unit) => plain(facts.start).split(' ').includes(unit) ? '' : text);
-    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:(?:what|when) is )?(?:your )?earliest (?:available )?start date|available to start|(?:what is )?your availability to start(?: work)?|how much notice (?:would|do) you need to give(?: your current employer)?(?: before starting(?: in this role)?)?)$/.test(notice)) return 'start';
+    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to|would you be available to) start(?: work)?|(?:if selected for (?:this|the) (?:job|role|position) )when would you be available to start|(?:(?:what|when) is )?(?:your )?earliest (?:available )?start date|available to start|(?:what is )?your availability to start(?: work)?|how much notice (?:would|do) you need to give(?: your current employer)?(?: before starting(?: in this role)?)?)$/.test(notice)) return 'start';
     return '';
   };
   const consent = label => /^(?:i (?:agree to|acknowledge|accept) (?:the )?(?:candidate |applicant )?privacy (?:policy|notice)|i (?:certify|confirm) (?:that )?(?:my answers|the information i provided) (?:are|is) (?:true and )?accurate)$/.test(plain(label));
@@ -223,6 +229,16 @@ export function decideAnswers(fields, data) {
     const exact = same.filter(([o]) => o === wanted);
     return exact.length === 1 ? exact[0][1] : -1;
   };
+  // A French list says Oui and Non. A bilingual list can pair both names of a province.
+  const same = (options,answer,key) => {
+    const index = choose(options,answer);
+    if (index >= 0) return index;
+    const word = {yes:'Oui',no:'Non'}[plain(answer)];
+    if (word && options.length === 2 && options.every(option => ['oui','non'].includes(plain(option)))) return choose(options,word);
+    if (key !== 'province') return -1;
+    const pairs = options.flatMap((option,i) => option.split(' / ').length === 2 && option.split(' / ').some(half => plain(half) === plain(answer)) ? [i] : []);
+    return pairs.length === 1 ? pairs[0] : -1;
+  };
   const actions = [], missing = [], used = new Set();
   let unread = false;
   const ask = field => missing.push({question:field.label || 'Unlabelled question',
@@ -230,7 +246,7 @@ export function decideAnswers(fields, data) {
     ...(field.options && {options:field.options.slice(0,80)})});
   for (const field of fields) {
     const label = plain(field.label), exact = saved.get(label);
-    const key = contact(field.label) ??
+    const key = contact(field.label) ?? (label === 'nom' && fields.some(other => plain(other.label) === 'prénom') ? 'familyName' : undefined) ??
       (Object.hasOwn(named,field.name) && !label ? named[field.name] : '');
     // An option such as "Yes" is not a question. Saving an answer to it would leak into other forms.
     if (field.kind === 'radio' && !label) { unread ||= field.required; continue; }
@@ -271,7 +287,7 @@ export function decideAnswers(fields, data) {
         if (field.required && ((facts.consent === true && consent(field.label)) || (facts.dataConsent === true && dataConsent(field.label))) &&
             (option===label || ['yes','i agree','i consent','i acknowledge','i accept'].includes(option))) value = field.options[0];
       }
-      const list = (Array.isArray(value) ? value : value === undefined || value === '' ? [] : [value]).map(item => choose(field.options,item));
+      const list = (Array.isArray(value) ? value : value === undefined || value === '' ? [] : [value]).map(item => same(field.options,item,key));
       if (list.length && !list.includes(-1) && (field.kind === 'checkbox' || list.length === 1))
         actions.push({n:field.n,kind:field.kind === 'buttons' ? 'button' : 'choice',picks:[...new Set(list)]});
       // An employer's preselected answer is not the applicant's consent.
@@ -285,12 +301,12 @@ export function decideAnswers(fields, data) {
       continue;
     }
     if (field.kind === 'select') {
-      const index = choose(field.options,value);
+      const index = same(field.options,value,key);
       if (index >= 0) actions.push({n:field.n,kind:'select',value:field.options[index]});
       else if (field.required) ask(field);
       continue;
     }
-    actions.push({n:field.n,kind:field.kind === 'combo' ? wherePlace || ['location','city'].includes(key) ? 'place' : 'combo' : 'text',value:value.trim(),
+    actions.push({n:field.n,kind:field.kind === 'combo' ? wherePlace || ['location','city'].includes(key) ? 'place' : 'combo' : 'text',value:value.trim(),...(key === 'province' && {pair:true}),
       label:field.label,required:field.required,...(/\b(?:salary|compensation|pay|wages?|salaire)\b/i.test(label)&&{checkPay:true})});
   }
   // An employer who asks about automated applications gets a person, not a script.

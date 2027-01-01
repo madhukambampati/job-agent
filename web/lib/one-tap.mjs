@@ -57,7 +57,7 @@ const answersFor = saved => Array.isArray(saved.answers) ? saved.answers.filter(
 // Kept apart from reusable answers, so a declaration made to one employer never reaches another.
 const employersOf = saved => Object.keys(object(saved.employers)).length ? {employers:saved.employers} : {};
 const fields = (source,keys) => Object.fromEntries(keys.flatMap(key => source[key] ? [[key,source[key]]] : []));
-const contacts = bank => fields(bank,['givenName','familyName','email','tel','linkedin','github','portfolio','city','province','country']);
+const contacts = bank => fields(bank,['givenName','familyName','email','tel','linkedin','github','portfolio','street','postalCode','city','province','country']);
 
 // Detect edits to a saved version without retaining a second copy of the
 // resume text or work permit notes. This checksum only detects changes

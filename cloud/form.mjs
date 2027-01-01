@@ -228,10 +228,10 @@ export async function prepareForm(page, data, {scanForm,decideAnswers,interrupti
           await options.first().waitFor({timeout:5000}); await page.waitForTimeout(700);
           found = (await options.allTextContents()).map(value => value.trim());
           const words = wanted.split(' ').filter(word => word.length > 1);
-          const matching = found.map((value,i) => [plain(value),i]).filter(([value]) =>
+          const matching = found.map((value,i) => [plain(value),i]).filter(([value,i]) =>
             action.kind === 'place' ? value.startsWith(plain(search)) && words.every(word => value.split(' ').includes(word))
             : action.kind === 'dial' ? value.replace(/[\d+ ]+$/,'').trim() === wanted
-            : value === wanted);
+            : value === wanted || (action.pair && found[i].split(' / ').length === 2 && found[i].split(' / ').some(half => plain(half) === wanted)));
           if (action.kind === 'place' ? matching.length : matching.length === 1) pick = matching[0][1];
         } catch { /* No menu opened. */ }
         if (pick < 0) {

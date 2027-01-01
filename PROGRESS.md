@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.73. Employer form coverage.
+
+- **Changed** French questions, more wordings of approved facts, lists in two languages, and an optional address on employer forms.
+- **Verified** against the public question lists of 314 open Canadian Greenhouse postings, with made-up answers. Nothing was filled in or sent.
+- **Limits** most required questions on those forms are still specific to one job or employer, and the applicant answers them.
+
+## 0.6.72
+
 January 1, 2027 UTC · 0.6.72. Phases 2 to 5 of the phased brief, as far as they go without accounts.
 
 - **Changed** the claim check, draft answers, match results, application limits, steps of each application, mail rules, follow-up record, device removal and release safety checks. See [the changelog](CHANGELOG.md).

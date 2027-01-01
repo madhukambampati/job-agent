@@ -190,3 +190,34 @@ test('a reviewed job loads one exact public description and nothing else',async(
   assert.equal(await fetchPosting(green,async()=>new Response('',{status:404})),null);
   await assert.rejects(fetchPosting(green,get({...post,content:'short'})));
 });
+
+test('French and bilingual forms use the same approved facts',()=>{
+  const facts={workCanada:'Yes',sponsorship:'No',salary:'100000',source:'Company website',adult:'Yes'},person={givenName:'Alex',familyName:'Sample',email:'a@example.com',province:'Ontario',city:'Toronto'};
+  const run=(label,{options,canada=true,drop,kind=options?'radio':'text',extra=[]}={})=>{const plan=decideAnswers([{n:0,kind,label,name:'q',required:true,...(options&&{options})},...extra],{person,answers:[],facts:{...facts,[drop]:undefined},canada});
+    const action=plan.actions.find(item=>item.n===0);return action?action.value??options[action.picks[0]]:'ask';};
+  const yes=['Yes','No'],oui=['Oui','Non'],offered='Avez-vous l’autorisation de travailler dans le pays où le poste annoncé est offert ?';
+  for(const options of [yes,oui]) {
+    assert.equal(run(offered,{options}),options[0]);assert.equal(run('Êtes-vous légalement autorisé(e) à travailler au Canada ?',{options}),options[0]);
+    assert.equal(run("Dans l'avenir, aurez-vous besoin d'un parrainage de l'employeur pour travailler là où cet emploi est offert?",{options}),options[1]);
+  }
+  assert.equal(run(offered,{options:oui,canada:false}),'ask');assert.equal(run(offered,{options:oui,drop:'workCanada'}),'ask');
+  assert.equal(run('Êtes-vous autorisé à travailler aux États-Unis ?',{options:oui}),'ask');assert.equal(run('Avez-vous un casier judiciaire ?',{options:oui}),'ask');
+  assert.equal(run('Comment avez-vous entendu parler de nous ?'),'Company website');assert.equal(run('Quelles sont vos attentes salariales ?'),'100000');
+  // "Nom" can mean a full name unless the form also asks for "Prénom".
+  assert.equal(run('Nom'),'ask');assert.equal(run('Nom',{extra:[{n:1,kind:'text',label:'Prénom',name:'p',required:true}]}),'Sample');assert.equal(run('Adresse e-mail'),'a@example.com');
+  const pairs=['Alberta / Alberta','Ontario / Ontario','Colombie-Britannique / British Columbia'];
+  assert.equal(run('Place of residence province/state',{options:pairs,kind:'select'}),'Ontario / Ontario');
+  assert.equal(run('Place of residence province/state',{options:['Ontario / East','Ontario / West'],kind:'select'}),'ask');
+});
+test('more employer wordings match, and a different question is still asked',()=>{
+  const facts={workCanada:'Yes',sponsorship:'No',salary:'100000',source:'Company website',adult:'Yes',referred:'No',start:'2 weeks',workedBefore:'No'};
+  const run=(label,canada=true)=>{const plan=decideAnswers([{n:0,kind:'text',label,name:'q',required:true}],{person:{},answers:[],facts,canada});return plan.actions[0]?.value??'ask';};
+  for(const label of ['Are you lawfully authorized to work in the country where this job is located?','Are you legally entitled to work in the country of application ?',"Are you authorized to work at the job's location?",
+    'Are you legally authorized to work in the country where this role is located without the need for current or future visa sponsorship?']){assert.equal(run(label),'Yes',label);assert.equal(run(label,false),'ask',label);}
+  for(const label of ['Will you now or at any point in the future require sponsorship to maintain lawful employment in the country where this job is located?','Will you in the future require employer sponsorship to work where this job is located?',
+    'Will you now or in the future require sponsorship for employment visa status?','Will you now or in the future require sponsorship to work at Sample Canada?']){assert.equal(run(label),'No',label);assert.equal(run(label,false),'ask',label);}
+  for(const [label,value] of [['Are you 18 years or older?','Yes'],['Were you referred to this position by an existing Sample employee?','No'],['Where did you initially hear about the job?','Company website'],
+    ['What is your desired salary range for this role?','100000'],['What would you expect to be paid in this role?','100000'],['If selected for the position, when would you be available to start?','2 weeks']]) assert.equal(run(label),value,label);
+  for(const label of ['Will you now or in the future require sponsorship for employment visa status (e.g., H-1B visa status)?','Will you require sponsorship to work at Sample and relocation support?','Are you lawfully authorized to work in the United States?',
+    'What is your desired salary range (including base salary and bonus)?','Are you 18 years or older and do you hold a licence?','If you were referred by a Sample employee, please list their name:','Current Company']) assert.equal(run(label),'ask',label);
+});

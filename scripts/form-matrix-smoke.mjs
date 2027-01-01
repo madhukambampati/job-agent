@@ -3,13 +3,14 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {browserScript} from '../cloud/form.mjs';
 import {validateRequest} from '../cloud/request.mjs';
-import {ashby,combo,entry,facts as savedFacts,greenhouse,person,resume,text} from './cloud-fixtures.mjs';
+import {ashby,combo,entry,facts as savedFacts,greenhouse,person as contact,resume,text} from './cloud-fixtures.mjs';
 import {leverForm,leverUrl,question,radios} from './laptop-fixtures.mjs';
 
-// Thirty made-up forms, ten for each system, and one more for each with a
+// Thirty-three made-up forms, eleven for each system, and one more for each with a
 // question that has no approved answer. Each form asks for the same approved
 // facts in other words, controls and order. Counts required fields that end up
 // with the approved value.
+const person={...contact,street:'1 Test Street',postalCode:'M5V 0A1'};
 const facts={...savedFacts,workedBefore:'No',adult:'Yes',livesCanada:'Yes',source:'Company website',start:'2 weeks',employer:'Fixture Labs'};
 const answers=[{question:'Are you legally authorized to work in Canada for any employer (on a full-time basis)?',answer:'Yes'}];
 const unanswered='Describe a project you are proud of.';
@@ -24,6 +25,10 @@ const wordings=[
   {work:'Are you currently eligible to work in Canada?',sponsor:'Do you require work permit sponsorship in Canada?',more:[],typed:[['How did you hear about this job?','Company website'],['Current or most recent employer','Fixture Labs']]},
   {work:'Are you currently legally authorized to work in Canada?',sponsor:'Will you require immigration sponsorship to work in Canada?',more:[['Have you formerly worked for Fixture Co?','No'],['Are you based in Canada?','Yes']],typed:[['When can you start?','2 weeks']]},
   {work:'Are you currently entitled to work in Canada?',sponsor:'Will you require visa sponsorship to work in Canada?',more:[['Did you previously work for Fixture Co?','No'],['Are you currently located in Canada?','Yes']]},
+  // A French form with an address and a province list in both languages.
+  {work:'Êtes-vous légalement autorisé(e) à travailler au Canada ?',sponsor:"Dans l'avenir, aurez-vous besoin d'un parrainage de l'employeur pour travailler là où cet emploi est offert?",
+    more:[['Place of residence province/state','Ontario / Ontario',['Alberta / Alberta','Colombie-Britannique / British Columbia','Ontario / Ontario']]],
+    typed:[['Street Address','1 Test Street'],['Postal Code','M5V 0A1'],['Comment avez-vous entendu parler de nous ?','Company website']]},
   {work:'Are you legally authorized to work in Canada?',sponsor:'Will you require sponsorship to work in Canada?',more:[],open:true},
 ];
 const same=(found,wanted)=>String(found??'').trim()===wanted;
@@ -33,7 +38,7 @@ const order=n=>n%2?['No','Yes']:['Yes','No'];
 
 const systems={
   Greenhouse(n,row) {
-    const extra=row.more.map(([label],i)=>combo('extra_'+i,label,order(n))).join('')+(row.typed??[]).map(([label],i)=>text('typed_'+i,label)).join('')+(row.open?text('open',unanswered):'');
+    const extra=row.more.map(([label,,options],i)=>combo('extra_'+i,label,options??order(n))).join('')+(row.typed??[]).map(([label],i)=>text('typed_'+i,label)).join('')+(row.open?text('open',unanswered):'');
     const html=swap(greenhouse.html({extra}),[['Are you legally authorized to work in Canada?',row.work],['Will you require sponsorship to work in Canada?',row.sponsor]]);
     return {url:greenhouse.url,html,wanted:{first_name:person.givenName,last_name:person.familyName,email:person.email,phone:person.tel,country:'Canada +1',resume:resume.name,question_1:'Yes',question_2:'No','question_3[]':'on',
       ...Object.fromEntries(row.more.map(([,answer],i)=>['extra_'+i,answer])),...Object.fromEntries((row.typed??[]).map(([,answer],i)=>['typed_'+i,answer]))},
@@ -41,16 +46,18 @@ const systems={
   },
   Ashby(n,row) {
     const buttons=answers=>'<div>'+answers.map(answer=>'<button type="button">'+answer+'</button>').join('')+'<input type="checkbox" tabindex="-1"></div>';
-    const extra=entry(row.work,buttons(order(n)))+row.more.map(([label])=>entry(label,buttons(order(n+1)))).join('')+(row.typed??[]).map(([label],i)=>entry(label,'<input name="typed_'+i+'" type="text" required>')).join('')+(row.open?entry(unanswered,'<input name="open" type="text" required>'):'');
+    // Ashby shows two answers as buttons and a longer list as radio buttons.
+    const choices=(label,name,options)=>'<div data-field-path="'+name+'"><fieldset><label class="ashby-application-form-question-title _required_x" for="'+name+'">'+label+'</label>'+options.map((option,i)=>'<div><input type="radio" id="'+name+i+'" name="'+name+'"><label for="'+name+i+'">'+option+'</label></div>').join('')+'</fieldset></div>';
+    const extra=entry(row.work,buttons(order(n)))+row.more.map(([label,,options],i)=>options?choices(label,'choice_'+i,options):entry(label,buttons(order(n+1)))).join('')+(row.typed??[]).map(([label],i)=>entry(label,'<input name="typed_'+i+'" type="text" required>')).join('')+(row.open?entry(unanswered,'<input name="open" type="text" required>'):'');
     const html=swap(ashby.html(),[['Do you require sponsorship to work in Canada?',row.sponsor],['  </div><button class="ashby-application-form-submit-button"',extra+'</div><button class="ashby-application-form-submit-button"'],
       ['Do you have any impediments to travelling internationally?','Have you ever been employed by Fixture Co?'],["b.onclick=()=>{answer=b.textContent;}","b.onclick=()=>{b.closest('.ashby-application-form-field-entry').dataset.picked=b.textContent;}"]]);
     return {url:ashby.url,html,wanted:{Name:person.name,Email:person.email,Phone:person.tel,Resume:resume.name,Location:'Toronto, Ontario, Canada','Have you ever been employed by Fixture Co?':'No',[row.sponsor]:'No',[row.work]:'Yes',
-      ...Object.fromEntries(row.more),...Object.fromEntries(row.typed??[])},
+      ...Object.fromEntries(row.more.map(([label,answer])=>[label,answer])),...Object.fromEntries(row.typed??[])},
       read:()=>Object.fromEntries([...document.querySelectorAll('.ashby-application-form-question-title')].map(title=>{const box=title.closest('.ashby-application-form-field-entry')??title.closest('fieldset'),file=box.querySelector('[type=file]'),radio=[...box.querySelectorAll('[type=radio]')];
         return [title.textContent,file?file.files[0]?.name:radio.length?radio.find(el=>el.checked)?.parentElement.textContent:box.dataset.picked??box.querySelector('input')?.value];}))};
   },
   Lever(n,row) {
-    const extra=row.more.map(([label],i)=>question(label,true,i%2||n%3===0?'<select name="extra_'+i+'" required><option value="">Select...</option>'+order(n).map(answer=>'<option>'+answer+'</option>').join('')+'</select>':radios('extra_'+i,order(n)))).join('')+
+    const extra=row.more.map(([label,,options],i)=>question(label,true,options||i%2||n%3===0?'<select name="extra_'+i+'" required><option value="">Select...</option>'+(options??order(n)).map(answer=>'<option>'+answer+'</option>').join('')+'</select>':radios('extra_'+i,order(n)))).join('')+
       (row.typed??[]).map(([label],i)=>question(label,true,'<input type="text" name="typed_'+i+'" required>')).join('')+(row.open?question(unanswered,true,'<textarea name="open" required></textarea>'):'');
     const html=swap(leverForm(),[['Are you legally authorized to work in Canada for any employer (on a full-time basis)?',row.work],['Do you require work permit sponsorship in Canada?',row.sponsor],['</ul></div>\n<div data-qa="consent-section">',extra+'</ul></div>\n<div data-qa="consent-section">']]);
     return {url:leverUrl('11111111-2222-4333-8444-0000000000'+String(n).padStart(2,'0'))+'/apply',html,wanted:{name:person.name,email:person.email,resume:resume.name,'cards[1][field0]':'Yes','cards[1][field1]':'No',

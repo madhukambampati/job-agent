@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.73
+
+- **French forms.** Your approved answers now fill French questions about name, email, work permit, sponsorship, salary and where you heard about the job. Lists in French and English work too.
+- **More question wordings** for work permit, sponsorship, age, referral, salary and start date. A question that adds another condition still comes to you.
+- **Street address and postal code** are optional in Apply, Settings and in Profile. They go only to employer forms that ask for them.
+
 ## 0.6.72
 
 - **Claim check.** Before you download or send, each resume and letter is compared with your resume. Any skill, number, employer or date that is not in it is named.

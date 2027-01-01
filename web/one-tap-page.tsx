@@ -33,7 +33,7 @@ import './dashboard.css';
 import './one-tap.css';
 
 const contact=[['givenName','First name','given-name'],['familyName','Last name','family-name'],['email','Email','email'],['tel','Phone','tel'],
-  ['city','City','address-level2'],['province','Province','address-level1'],['country','Country','country-name'],
+  ['street','Street address (optional)','address-line1'],['postalCode','Postal code (optional)','postal-code'],['city','City','address-level2'],['province','Province','address-level1'],['country','Country','country-name'],
   ['linkedin','LinkedIn URL (optional)','url'],['github','GitHub URL (optional)','url'],['portfolio','Portfolio URL (optional)','url']];
 const help={
   captcha:'The employer site showed a human check. Open the form and finish it yourself.',

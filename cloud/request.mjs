@@ -59,7 +59,7 @@ export {laptopTarget};
 
 const line = (value,max) => typeof value === 'string' && value.length <= max && !/[\p{Cc}\p{Cf}]/u.test(value);
 const prose = (value,max) => typeof value === 'string' && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
-const personKeys = ['givenName','familyName','name','email','tel','linkedin','github','portfolio','city','province','country','location'];
+const personKeys = ['givenName','familyName','name','email','tel','linkedin','github','portfolio','street','postalCode','city','province','country','location'];
 const factKeys = {workCanada:['Yes'],sponsorship:['No'],workedBefore:['No'],adult:['Yes'],livesCanada:['Yes'],anyEmployer:['Yes'],referred:['No'],employer:null,source:null,salary:null,start:null,consent:[true],dataConsent:[true]};
 const only = (value,keys) => value && Object.getPrototypeOf(value) === Object.prototype && Object.keys(value).every(key => keys.includes(key));
 const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';

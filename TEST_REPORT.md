@@ -1,5 +1,14 @@
 # AspirantsForYou · Application verification
 
+## 0.6.73 · January 1, 2027 UTC
+
+807/807 Node tests, type check, build and all 44 browser suites passed.
+
+- Public question lists of 314 open Canadian Greenhouse postings, 3,486 required questions. With made-up approved facts and no saved answers, 1,361 stay for the applicant. Version 0.6.72 left 1,446 on the same lists. Forms with nothing left went from 29 to 33. An address accounts for part of the change.
+- Each newly answered wording was read one by one. All matched the approved fact.
+- 33 made-up forms, three of them in French: all 302 required fields held the approved value. Nothing was sent.
+- No real employer form was opened or sent for this release.
+
 ## 0.6.72 · January 1, 2027 UTC
 
 805/805 Node tests, type check, build and all 44 browser suites passed. Two suites are new: 33 made-up employer forms, and hostile text in saved records and links.

@@ -405,7 +405,7 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
             {field('country')}
           </div>
           <details><summary>Address for employer forms</summary>
-            <p>Optional. Kept in this browser. The desktop extension can use it on forms that ask for an address.</p>
+            <p>Optional. Used only on employer forms that ask for an address. It is sent with the applications you approve.</p>
             <div className="columns">{field('street')}{field('postalCode')}</div>
           </details>
           <details><summary>Profile links and full name</summary>
