@@ -1,6 +1,6 @@
 import { clearAllSiteData, collectSiteData, createBackup, getKV, inspectBackup, readBackup, restoreSiteData, validateBackupData, type BackupData } from "@platform/storage";
 import { clearHandoff } from "@platform/core";
-import { analyticsChoice, analyticsOptOutKey, setUsageConsent, usageConsentKey } from "./analytics-choice";
+import { analyticsChoice, analyticsOptOutKey, setUsageConsent, usageConsentKey, usageDeclined } from "./analytics-choice";
 import { careerKitLive } from "./products";
 import { tNow } from "@/i18n";
 import { getState, isEmptyWorkspace, serialize } from "./store";
@@ -39,8 +39,10 @@ export async function applyBackup(source: string | BackupData, passphrase?: stri
   try {
     const kv = await getKV();
     // Neither imported preferences nor the recovery journal can opt in.
+    const declinedHere = localStorage.getItem(usageConsentKey) === usageDeclined;
     setUsageConsent(false);
     delete data.localStorage[usageConsentKey];
+    if (declinedHere) data.localStorage[usageConsentKey] = usageDeclined;
     delete data.localStorage[analyticsOptOutKey];
     if (analyticsChoice() !== "default") data.localStorage[analyticsOptOutKey] = "1";
     await restoreSiteData(data, kv);

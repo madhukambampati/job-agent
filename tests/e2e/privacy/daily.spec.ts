@@ -89,6 +89,78 @@ async function edit(page: Page, value: string) {
   await page.locator("#main textarea").first().fill(value);
 }
 
+test("first visit lets the tool run before consent and counts only subsequent results", async ({ page, daily }) => {
+  await page.goto(daily.origin + "/json-formatter");
+  const prompt = page.getByTestId("usage-prompt");
+  await expect(prompt).toBeVisible();
+  await expect(prompt.getByRole("link")).toHaveAttribute("href", /\/privacy#analytics$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(prompt).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(prompt).toBeVisible();
+  const input = page.locator("#main textarea").first();
+  await input.click();
+  await input.fill(JSON.stringify({ before: secret }));
+  await expect(page.locator("#main textarea[readonly]").first()).toHaveValue(/"before"/);
+  await expect(prompt).toBeVisible();
+  expect(daily.events).toEqual([]);
+  await prompt.getByRole("button", { name: "Allow counts", exact: true }).click();
+  await expect(prompt).toBeHidden();
+  // A pending result produced before consent cannot become eligible during its debounce.
+  await page.waitForTimeout(1650);
+  expect(daily.events).toEqual([]);
+  await edit(page, JSON.stringify({ after: secret }));
+  await expect.poll(() => daily.events).toEqual(["json-formatter success"]);
+  await page.reload();
+  await expect(input).toBeVisible();
+  await expect(prompt).toBeHidden();
+  await page.goto(daily.origin + "/settings");
+  await expect(page.locator("#usage-opt-in")).toBeChecked();
+  expect(daily.events).toEqual(["json-formatter success"]);
+});
+
+test("No thanks persists across tabs and visits until changed in Settings", async ({ page, context, daily }) => {
+  await page.goto(daily.origin + "/");
+  const prompt = page.getByTestId("usage-prompt");
+  await expect(prompt).toBeVisible();
+  const tool = await context.newPage();
+  await tool.goto(daily.origin + "/json-formatter");
+  await expect(tool.getByTestId("usage-prompt")).toBeVisible();
+  await page.bringToFront();
+  await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
+  await expect(prompt).toBeHidden();
+  await tool.bringToFront();
+  await expect(tool.getByTestId("usage-prompt")).toBeHidden();
+  await tool.reload();
+  await edit(tool, JSON.stringify({ private: secret }));
+  await expect(tool.locator("#main textarea[readonly]").first()).toHaveValue(/"private"/);
+  await tool.waitForTimeout(1650);
+  await expect(tool.getByTestId("usage-prompt")).toBeHidden();
+  expect(daily.events).toEqual([]);
+  await optIn(tool, daily);
+  await tool.goto(daily.origin + "/json-formatter");
+  await edit(tool, '{"next":1}');
+  await expect.poll(() => daily.events).toEqual(["json-formatter success"]);
+  await expect(tool.getByTestId("usage-prompt")).toBeHidden();
+});
+
+for (const signal of ["globalPrivacyControl", "doNotTrack"]) {
+  test("first visit respects " + signal + " without asking to share", async ({ page, daily }) => {
+    await page.addInitScript(key => {
+      Object.defineProperty(navigator, key, { get: () => key === "doNotTrack" ? "1" : true });
+    }, signal);
+    await page.goto(daily.origin + "/json-formatter");
+    await edit(page, '{"count":0}');
+    await expect(page.locator("#main textarea[readonly]").first()).toHaveValue(/"count"/);
+    await page.waitForTimeout(1650);
+    await expect(page.getByTestId("usage-prompt")).toBeHidden();
+    await page.goto(daily.origin + "/settings");
+    await expect(page.locator("#usage-opt-in")).toBeDisabled();
+    expect(daily.events).toEqual([]);
+  });
+}
+
 test("D1 is off initially, counts settled outcomes once and stops after a same-tab withdrawal", async ({ page, daily }) => {
   const { origin, events } = daily;
   await page.goto(origin + "/json-formatter");
