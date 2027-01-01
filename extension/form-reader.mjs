@@ -101,15 +101,15 @@ export function decideAnswers(fields, data) {
     'candidate-location':'location',location:'location'};
   const labels = [
     ['givenName',/^(?:first|given) name$|^prénom$/],['familyName',/^(?:last|family) name$|^surname$|^nom de famille$/],
-    ['givenName',/^preferred (?:first )?name$/],
-    ['name',/^(?:(?:preferred )?full name|name|your full name|first (?:and )?last name|nom complet)$/],
+    ['givenName',/^(?:what is your )?preferred (?:first )?name$/],['familyName',/^(?:what is your )?preferred last name$/],
+    ['name',/^(?:(?:preferred )?full name|name|your full name|first (?:and )?last name|name first (?:and )?last|nom complet)$/],
     ['email',/^(?:(?:personal )?(?:email|e mail)(?: address)?|(?:adresse )?courriel)$/],['tel',/^(?:phone|telephone|mobile|cell|téléphone)(?: number)?$/],
     ['linkedin',/^(?:(?:link|url) to (?:your )?)?(?:your )?linkedin(?: profile)?(?: url| link)?(?: n a if not available)?$/],
     ['github',/^(?:your )?github(?: profile)?(?: url| link)?$/],
     ['portfolio',/^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/],
     ['location',/^(?:current )?location(?: city)?$/],['city',/^(?:current )?city$/],
     ['province',/^(?:state|province|state province|province state|which (?:u\.? ?s\.? )?state or canadian province do you (?:currently )?(?:reside|live) in)$/],
-    ['country',/^(?:what is your )?(?:current )?country(?: of residence)?$/],
+    ['country',/^(?:(?:what is your )?(?:current )?country(?: of residence)?|(?:what|which) country (?:do|are) you (?:currently )?(?:live|living|reside|residing|based|located)(?: in)?)$/],
   ];
   // A bilingual contact label, such as "First name | Prénom", counts only when
   // both halves name the same detail.
@@ -122,7 +122,48 @@ export function decideAnswers(fields, data) {
   // A composite declaration is never covered by a standalone fact or
   // blanket consent, even when a different clause looks familiar.
   const declaration = /\b(?:non ?(?:compete|competition|solicit\w*|concurrence)|restrictive covenants?|relatives?|related|family|spouses?|relationship|parents?|siblings?|brothers?|sisters?|mother|father|child(?:ren)?|licen[cs]\w*|criminal|crimes?|charge[sd]?|convict\w*|offen[sc]es?|felon(?:y|ies)|background|bilingual|fluency|fluent|languages?|french|english|speak|judiciaires?|casier|criminel\w*|infractions?|condamn\w*|permis|famille|proches?|conjoint\w*|freres?|s(?:oe|œ)urs?|enfants?|bilingues?|langues?|anglais|francais)\b/i;
+  // The same permit questions come in many wordings. Each pattern covers the
+  // whole question, so an extra clause still goes to the applicant. "The country
+  // where this job is based" means Canada only for a posting in Canada alone.
+  const permitFact = label => {
+    if (label.length > 400) return '';
+    let text = label, strict = false;
+    text = text.replace(/\(([^()]*)\)/g,(whole,note) => {
+      const words = plain(note);
+      if (/^(?:e g|i e|such as) (?:(?:work permits?|pr|lmia|based|sponsorship|visas?|etc) ?)+$/.test(words)) return ' ';
+      // "Sponsorship is not available" makes the question one about both facts.
+      if (/^(?:please )?note (?:at this time )?[^.]{0,60}\b(?:sponsorship[^.]{0,30} not available|unable to offer (?:support )?sponsorship[^.]{0,40})$/.test(words)) { strict = true; return ' '; }
+      return whole;
+    });
+    if (elsewhere.test(text) || /\bH-?1-?B\b/i.test(text)) return '';
+    let phrase = plain(text);
+    if (declaration.test(phrase.normalize('NFD').replace(/\p{M}/gu,''))) return '';
+    const job = '(?:this |the )?(?:job|role|position)(?: you are applying (?:for|to))?';
+    if (data.canada === true) phrase = phrase.replace(new RegExp('\\b(?:the|this) (?:country|region) (?:(?:in |for |to |where |in which |for which |to which |that )*you are applying(?: in| for| to)?|(?:where |in which |that )' + job + ' is (?:located|based)(?: in)?)(?= |$)'),'canada')
+      .replace(/\byour country of hire\b/,'canada');
+    if (facts.livesCanada === 'Yes') phrase = phrase.replace(/\bthe country (?:where |in which |that )?you (?:are )?(?:currently )?(?:live|reside|based|located)(?: in)?(?= |$)/,'canada');
+    const time = '(?:(?:now|ever|currently|or|and|will you|do you|in the future|at any (?:time|point)(?: in the future)?|at a future date) )*';
+    if (new RegExp('^(?:do|will) you ' + time + '(?:require|need) (?:(?:any|an|company|employer|employment|immigration|visa|work permit|work authorization) )*sponsorship(?: now or in the future)?(?: for (?:employment|work authorization)| to (?:be able to )?(?:legally )?work)?( in canada)?$').test(phrase))
+      return / in canada$/.test(phrase) || data.canada === true ? 'sponsorship' : '';
+    const may = '(?:are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled|permitted) to work(?: lawfully)?|do you (?:currently )?have (?:the (?:legal )?right|authori[sz]ation) to work) in canada';
+    if (new RegExp('^' + may + ' for any employer$').test(phrase)) return 'anyEmployer';
+    const both = facts.workCanada === 'Yes' && facts.sponsorship === 'No';
+    if (new RegExp('^' + may + '$').test(phrase)) return !strict || both ? 'workCanada' : '';
+    if (both && new RegExp('^' + may + ' without (?:the need for |requiring |needing )?(?:employer sponsored work authori[sz]ation|(?:any |employer |visa )*sponsorship)$').test(phrase)) return 'workCanada';
+    return '';
+  };
+  const french = phrase => /^résidez vous au canada(?: ou aux états unis)?$/.test(phrase) ? 'livesCanada'
+    : data.canada === true && /^avez vous besoin d'un parrainage pour travailler (?:au canada|dans votre pays d'embauche)$/.test(phrase) ? 'sponsorship' : '';
+  // An English and French pair counts only when both halves ask for the same fact.
   const factFor = label => {
+    const [first,second,...more] = (label ?? '').split('|');
+    if (second === undefined) return factOf(label ?? '');
+    const fact = more.length ? '' : factOf(first.trim());
+    return fact && fact === french(plain(second)) ? fact : '';
+  };
+  const factOf = label => {
+    const permit = permitFact(label);
+    if (permit) return permit;
     const phrase = plain(label);
     if (label.length > 400 || declaration.test(phrase.normalize('NFD').replace(/\p{M}/gu,''))) return '';
     // A Canadian posting that says "the country you are applying in" means Canada.
@@ -136,8 +177,8 @@ export function decideAnswers(fields, data) {
     if (facts.workCanada === 'Yes' && facts.sponsorship === 'No' &&
       new RegExp(mayWork + 'in canada without (?:requiring |needing |the need for )(?:any )?sponsorship(?: or employment authorization(?: from)?)?$').test(here)) return 'workCanada';
     if (data.canada === true && /^(?:do|will) you (?:now (?:or )?|will you |at any time |in the future |or |currently )*(?:require|need) (?:sponsorship|(?:[a-z\d]+ ){1,4}to sponsor you for (?:work )?authorization to work in canada|(?:immigration |visa |employment )?sponsorship to work (?:at|for) [a-z\d]+(?: [a-z\d]+)? in canada)$/.test(here)) return 'sponsorship';
-    if (/^(?:(?:are|were) you|have you been) referred by (?:an? )?(?:(?:existing |current )?employee|someone)(?: (?:of|at) [a-z\d ]{1,60})?$/.test(phrase)) return 'referred';
-    if (/^(?:who is your current or most recent employer|(?:please provide the )?(?:name of your )?current or most recent (?:employer|company))(?: name)?$/.test(phrase)) return 'employer';
+    if (/^(?:(?:are|were) you|have you been) referred by (?:an? )?(?:(?:existing |current )?employee|(?:[a-z\d]+ )?team member|someone)(?: (?:of|at) [a-z\d ]{1,60})?$/.test(phrase)) return 'referred';
+    if (/^(?:who is your current (?:or )?most recent employer|where have you most recently worked|(?:please provide the )?(?:name of your )?current or most recent (?:employer|company))(?: name)?$/.test(phrase)) return 'employer';
     // The right to work in Canada answers "in Canada or the US". Sponsorship in either country does not follow.
     if (/^are you (?:currently )?(?:legally )?(?:authori[sz]ed|eligible|entitled) to work in (?:canada or (?:the )?(?:u\.?s\.?a?|united states)|(?:the )?(?:u\.?s\.?a?|united states) or canada)\s*\??\s*\*?$/i.test(label)) return 'workCanada';
     // A restricted Canadian permit is not evidence of the right to work
@@ -156,18 +197,18 @@ export function decideAnswers(fields, data) {
     const employment = phrase.replace(/^do you currently or have (?:you )?previously /,'have you previously ').replace(/ or any of our companies$/,'');
     if (/^(?:have you (?:previously|ever|formerly) (?:worked|been employed)|were you (?:previously|ever|formerly) employed|did you (?:previously|ever|formerly) work) (?:here|(?:at|for|by|with) .+)$/.test(employment) &&
       !/\b(?:or|competitor|government|public|agency|industry|remote|do|are|have|can|will|you)\b/.test(employment.slice(employment.indexOf('you ')+4))) return 'workedBefore';
-    if (/^(?:do you (?:currently )?(?:reside|live)|are you (?:currently )?(?:based|located|living|residing)) in (?:the )?canada(?: or (?:the )?(?:u\.?s\.?a?|united states))?\s*\?*$/i.test(label)) return 'livesCanada';
+    if (/^(?:do you (?:currently )?(?:reside|live)|are you (?:currently )?(?:based|located|living|residing)) in (?:(?:either )?(?:the )?canada(?: or (?:the )?(?:u\.?s\.?a?|united states))?|(?:the )?united states ?(?:or|\/) ?canada)\s*\?*$/i.test(label)) return 'livesCanada';
     if (/^how did you (?:first |initially |originally )?(?:hear|learn|find)\b/.test(phrase)) return 'source';
     if (/^are you (?:at least (?:18|eighteen)(?: years (?:old|of age))?|(?:18|eighteen)(?: years (?:old|of age))? or (?:older|over))$/.test(plain(label))) return 'adult';
     // No implicit currency, hourly/annual conversion or weeks-to-days conversion.
     // Explicit units must appear in the approved text before we can reuse it.
     const unit = text => text.replace(/^(?:annual|annually|yearly)$/,'year').replace(/^(hour|month)ly$/,'$1');
     const units = plain(facts.salary).split(' ').map(unit);
-    const pay = phrase.replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|yearly|monthly|hour|month|year)\b/g,
+    const pay = phrase.replace(/^please share (?=your )/,'').replace(/^what's /,'what is ').replace(/ for (?:(?:this|the|your next) (?:role|position)|the role you are applying for)$/,'').replace(/\b(?:in |per )?(?:cad|usd|eur|gbp|hourly|annually|annual|yearly|monthly|hour|month|year)\b/g,
       text => units.includes(unit(text.split(' ').at(-1))) ? '' : text).replace(/\s+/g,' ').trim();
-    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect|what are you looking for as a (?:base )?salary)$/.test(pay)) return 'salary';
+    if (!/[$€£]/.test(label) && /^(?:(?:what (?:is|are) )?(?:your )?(?:(?:expected|desired|target) (?:base )?(?:salary|pay|compensation)|(?:base )?(?:salary|pay|compensation) (?:(?:range )?expectations?|requirements?|target))|what (?:salary|pay|compensation) do you expect|what are you looking for as a (?:base )?salary)$/.test(pay)) return 'salary';
     const notice = phrase.replace(/ (?:in )?(days?|weeks?|months?)$/, (text,unit) => plain(facts.start).split(' ').includes(unit) ? '' : text);
-    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:what is )?(?:your )?earliest (?:available )?start date|available to start|(?:what is )?your availability to start(?: work)?|how much notice (?:would|do) you need to give(?: your current employer)?(?: before starting(?: in this role)?)?)$/.test(notice)) return 'start';
+    if (/^(?:(?:what is )?(?:your )?(?:current )?notice period|when (?:can you|could you|are you available to) start(?: work)?|(?:(?:what|when) is )?(?:your )?earliest (?:available )?start date|available to start|(?:what is )?your availability to start(?: work)?|how much notice (?:would|do) you need to give(?: your current employer)?(?: before starting(?: in this role)?)?)$/.test(notice)) return 'start';
     return '';
   };
   const consent = label => /^(?:i (?:agree to|acknowledge|accept) (?:the )?(?:candidate |applicant )?privacy (?:policy|notice)|i (?:certify|confirm) (?:that )?(?:my answers|the information i provided) (?:are|is) (?:true and )?accurate)$/.test(plain(label));
@@ -207,7 +248,7 @@ export function decideAnswers(fields, data) {
     const typed = key && person[key] && ['text','textarea','number'].includes(field.kind);
     // A typed "where are you" question takes the saved place. A fixed list still goes to the applicant.
     const where = !key && exact === undefined && ['text','textarea'].includes(field.kind) &&
-      /^(?:where are you (?:currently )?(?:located|based|living)|(?:what|which|in what|in which) city(?: (?:and )?(?:country|province|state))? (?:are you|do you) (?:currently )?(?:located|based|living|live|reside)(?: in)?)$/.test(label);
+      /^(?:where are you (?:currently )?(?:located|based|living)|city country in which you are (?:currently )?(?:located|based|living)|(?:what|which|in what|in which) city(?: (?:and )?(?:country|province|state))? (?:are you|do you) (?:currently )?(?:located|based|living|live|reside)(?: in)?)$/.test(label);
     const wherePlace = where || (!key && exact === undefined && ['text','textarea','combo'].includes(field.kind) &&
       /^city (?:and )?(?:province|state|province state|state province) (?:and )?country$/.test(label) && person.city && person.province && person.country);
     let value = wherePlace ? person.location : typed ? person[key] : exact ?? (key ? person[key] : fact ? facts[fact] : undefined);

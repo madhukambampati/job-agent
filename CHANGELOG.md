@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.63
+
+- Apply asks fewer repeat questions. Your approved answers about the right to work in Canada, sponsorship, where you live, pay, start date, employer and name now cover more wordings, including some English and French pairs.
+- A question with an extra condition is still yours to answer. So are legal names, work status in another country, subsidiaries, relatives, background checks and non-compete terms.
+
 ## 0.6.62
 
 - Jobs from employers that show Greenhouse openings on their own site are now in the list, such as Okta, Konrad, T2 Systems, Stripe and Dropbox. They work with one-tap Apply. Greenhouse and Ashby jobs in Canada go from 818 to 990, and testing roles among them from 37 to 49.

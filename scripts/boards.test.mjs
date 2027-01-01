@@ -61,6 +61,44 @@ test('home, place and unnamed-country sponsorship answers stay narrow',()=>{
   for(const label of ['Where are you currently located?','What city/country are you currently located?']) assert.equal(run(label,'text'),'Toronto, Ontario, Canada');
   assert.equal(run('Where are you currently located?','combo'),'ask');
 });
+test('other wordings of an approved fact are answered, and a changed or added question is not',()=>{
+  const all={workCanada:'Yes',anyEmployer:'Yes',sponsorship:'No',livesCanada:'Yes',workedBefore:'No',referred:'No',salary:'100000 CAD per year',start:'2 weeks',employer:'Sample Co'};
+  const person={givenName:'Alex',familyName:'Sample',name:'Alex Sample',country:'Canada',location:'Toronto, Ontario, Canada'};
+  const run=(label,kind='radio',{canada=true,facts=all}={})=>{const plan=decideAnswers([{n:0,kind,label,name:'q',required:true,...(kind==='radio'&&{options:['Yes','No']})}],{person,answers:[],facts,canada});
+    return plan.missing.length?'ask':plan.actions[0].value??plan.actions[0].picks[0];};
+  const only=(drop)=>({facts:{...all,[drop]:undefined}});
+  for(const label of ['Will you now or in the future require visa sponsorship for employment?','Do you require sponsorship now or in the future?',
+    'Do you now, or will you ever, require employment sponsorship to work in the country where this job is located?','Do you now or at a future date require visa sponsorship to work in Canada?',
+    'Will you now or at any point in the future require visa sponsorship to work in the country for which you are applying?',
+    'Will you now, or in the future, require sponsorship to legally work in Canada (e.g., work permit, LMIA-based sponsorship, etc.)?',
+    'Do you require sponsorship to work in your country of hire? | Avez-vous besoin d\'un parrainage pour travailler dans votre pays d\'embauche?']) {
+    assert.equal(run(label),1,label);assert.equal(run(label,'radio',only('sponsorship')),'ask',label);
+  }
+  for(const label of ['Are you legally authorized to work in the country that this role is based?','Are you legally authorized to work in the region in which the position you are applying for is located?',
+    'Do you currently have authorization to work in Canada?','Are you legally authorized to work in the country where you are currently based?']) {
+    assert.equal(run(label),0,label);assert.equal(run(label,'radio',only('workCanada')),'ask',label);
+  }
+  for(const label of ['Are you legally eligible to work in Canada? (Note: sponsorship by Sample not available)',
+    'Are you legally authorized to work in the country where this position is located, without the need for employer-sponsored work authorization?']) {
+    assert.equal(run(label),0,label);assert.equal(run(label,'radio',only('sponsorship')),'ask',label);assert.equal(run(label,'radio',only('workCanada')),'ask',label);
+  }
+  assert.equal(run('Are you authorized to work lawfully in Canada for any employer?'),0);
+  assert.equal(run('Are you authorized to work lawfully in Canada for any employer?','radio',only('anyEmployer')),'ask');
+  for(const label of ['Are you located in the United States/Canada?','Are you located in either Canada or the United States? | Résidez-vous au Canada ou aux États-Unis?']) assert.equal(run(label),0,label);
+  // A posting that is not in Canada alone gives "this country" no meaning.
+  for(const label of ['Do you require sponsorship now or in the future?','Are you legally authorized to work in the country that this role is based?']) assert.equal(run(label,'radio',{canada:false}),'ask',label);
+  for(const label of ['Will you now or in the future require sponsorship for employment in the United States?','Will you now or in the future require sponsorship for employment visa status (e.g., H1B)?',
+    'Will you now or in the future require sponsorship for a visa to remain in your current location?','Do you need any immigration-related support or sponsorship from Sample to begin employment?',
+    'Do you require sponsorship to work in Canada and a licence?','Are you legally authorized to work in Canada without restrictions based on your citizenship?',
+    'Are you legally authorized to work in Canada (citizen or permanent resident)?','Do you require sponsorship now or in the future? | Avez-vous un casier judiciaire?',
+    'Are you located in either Canada or the United States? | Êtes-vous bilingue?','Have you been employed by Sample or any of its subsidiaries in the past?']) assert.equal(run(label),'ask',label);
+  for(const [label,value] of [['What are your salary expectations for the role?',all.salary],['What is your base salary range expectation for this position?',all.salary],
+    ["What's your desired salary?",all.salary],['Please share your base salary expectations',all.salary],['When is your earliest available start date?',all.start],
+    ['Who is your current/most recent employer?','Sample Co'],['Which country do you currently reside in?','Canada'],['City & Country in which you are currently located',person.location],
+    ['Name (first & last)','Alex Sample'],['What is your Preferred Last Name?','Sample']]) assert.equal(run(label,'text'),value,label);
+  for(const label of ['Our base salary range for this role is $120,000 to $170,000 CAD. What base salary are you looking for?','What are your salary expectations in USD?',
+    'What is your Legal Last Name?','What country are you a citizen of?']) assert.equal(run(label,'text'),'ask',label);
+});
 test('a Canadian work right answers a Canada or US question only',()=>{
   const ask=label=>decideAnswers([{n:0,kind:'radio',label,name:'q',required:true,options:['Yes','No']}],{person:{},answers:[],facts:{workCanada:'Yes',sponsorship:'No'},canada:true});
   assert.deepEqual(ask('Are you legally entitled to work in Canada or the US?').actions[0].picks,[0]);

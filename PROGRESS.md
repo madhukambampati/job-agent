@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.63. Fewer repeat questions on employer forms.
+
+- **Changed** `decideAnswers` in `extension/form-reader.mjs`, shared by the private service and the extension.
+- **Verified** as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner connects a phone, imports the private application list and tries one real application.
+
+## 0.6.62
+
 January 1, 2027 UTC · 0.6.62. Greenhouse jobs shown on an employer's own site.
 
 - **Changed** `greenhouseLink` in `scripts/open-apply-collector.mjs`. The published address is the existing Greenhouse form, so the apply service did not change.

@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.63 · January 1, 2027 UTC
+
+748/748 Node tests, type check, build and all 40 browser suites passed.
+
+- The questions on 72 public Greenhouse and Ashby forms, one per employer, were read once with synthetic details. Nothing was typed, uploaded or sent. The same saved fields were then decided by the old and new versions. Required questions left for the applicant went from 318 to 280. Each new answer was read by hand and matched its approved fact. One existing answer was unchanged and only moved in the list.
+- Most forms still ask something. 4 of the 72 needed nothing more in both versions.
+- **No real application is confirmed as received.**
+
 ## 0.6.62 · January 1, 2027 UTC
 
 747/747 Node tests, type check, build and all 40 browser suites passed.
