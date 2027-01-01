@@ -491,6 +491,8 @@ try {
   assert.equal(submits.length,5,'a job was submitted with no tap and no open page');
   await page.goto(base+'/one-tap/#applications');await page.getByRole('heading',{name:'Submitted (5)'}).waitFor();
   await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply'}).waitFor();
+  for(const [name,job] of data) if(name.startsWith('job:')&&job.auto) data.set(name,{...job,match:82});
+  await page.reload();await page.locator('article[data-state=submitted]').filter({hasText:'Auto-apply · 82% match'}).waitFor();
   // A job stopped by the owner must say so, and never blame the employer's form.
   const stoppedJob={...[...data].find(([key,job])=>key.startsWith('job:')&&job.auto)[1],id:'stopped-fixture',title:'Stopped Role',state:'manual',stopped:true};
   data.set('job:stopped-fixture',stoppedJob);await page.reload();

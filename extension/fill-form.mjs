@@ -81,13 +81,14 @@ export async function offerFill(tab) {
         const picked = boxes.filter(item => item.box.checked).map(item => item.choice);
         if (!picked.length) { say('Choose at least one value.'); return; }
         find('fill-form-go').disabled = true;
+        say('Filling the form…');
         try {
           const upload = !picked.some(item => item.kind === 'file') ? null : file ? {name:resume.name,type:fileType(file.type),bytes:file.bytes}
             : await documentAttachment(reviewed.resumeText,'resume',reviewed.template).then(made => ({...made,type:fileType(made.type)}));
           const halt = await stopped();
           if (halt) { say(pauses[halt]); return; }
           if (!await same()) { say('The page changed. Reopen the extension on the form.'); return; }
-          const [{result}] = await inForm(page.documentId,fillAny,picked.map(({n,kind,value,picks}) => ({n,kind,...(value && {value}),...(picks && {picks})})),upload);
+          const [{result}] = await inForm(page.documentId,fillAny,picked.map(({n,kind,value,picks,also,place}) => ({n,kind,...(value && {value}),...(picks && {picks}),...(also && {also}),...(place && {place})})),upload);
           find('fill-form-review').hidden = true;
           if (result?.changed !== undefined) { say('The form changed. Read it again.'); return; }
           rest([...new Set([...plan.left,...plan.choices.filter(item => !result.filled.includes(item.n)).map(item => item.label)])]);

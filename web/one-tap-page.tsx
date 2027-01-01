@@ -91,7 +91,7 @@ function Applications({results}) {
     {error&&<p role="alert">{error}</p>}
     {!jobs.length&&<p>Nothing yet. Open <a href="#jobs">Jobs</a> and tap <b>Apply</b>.</p>}
     {groups.map(([title,id,rows])=>!!rows.length&&<div key={id} id={id}><h3>{title} ({rows.length})</h3>{rows.map(job=><article key={job.id} data-state={job.state}>
-      <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
+      <strong>{job.title}</strong><span>{job.company} · {job.laptop&&job.state==='queued'?'Waiting for your laptop':sendStatus(job)}{job.auto?' · Auto-apply':''}{job.match!=null?' · '+job.match+'% match':''} · {new Date(job.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
       {humanCheck(job)?<FinishByHand job={job}/>:note(job)&&<p>{note(job)}</p>}
       {job.state==='questions'&&<Questions record={job} done={again}/>}
       {job.state==='review'&&<CompletedForm record={job} done={again}/>}

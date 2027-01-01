@@ -2,6 +2,14 @@
 
 ## Current phase
 
+January 1, 2027 UTC · 0.6.69. Lists drawn by employer sites in **Fill this form**.
+
+- **Changed** `scanAny` reads list buttons and comboboxes. `fillAny` opens a list, clicks only an exact option or one unambiguous place, checks that the page shows it and otherwise closes the list. It refuses a button that could send its form.
+- **Verified** with synthetic data only, as recorded in [the test report](TEST_REPORT.md).
+- **Next** the owner tries **Fill this form** on a real Workday or BambooHR form.
+
+## 0.6.68
+
 January 1, 2027 UTC · 0.6.68. One profile for the site and the extension, address fields, and a record of forms the applicant submits.
 
 - **Changed** `extension/site-profile.mjs` reads the active profile from the site's own tab after a click and checks each value. `extension/form-log.mjs` keeps up to 200 filled forms by address. `planAny` writes the province as each form asks. Tracker accepts `careerkit-form-record` only as a draft.

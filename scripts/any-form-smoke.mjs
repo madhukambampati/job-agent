@@ -30,6 +30,23 @@ const pages={
   frame:['https://careers-fixture.icims.com/jobs/10/qa/candidate',`<input aria-label="Keyword"><iframe src="https://careers-fixture.icims.com/inner"></iframe><iframe src="https://elsewhere.example/widget"></iframe>`],
   login:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply','<label>Email<input id="e"></label><label>Password<input type="password"></label>'],
   identity:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_2/apply','<ul data-automation-id="progressBar"><li aria-current="step">Self Identify</li></ul><label>Name<input id="e"></label>'],
+  // Lists drawn by the site: a button, a typed search, a place search and a
+  // personal question. Submit-like buttons count as a send.
+  lists:['https://fixture.bamboohr.com/careers/13',`<form><label for="co">Country *</label><button type="button" id="co" aria-haspopup="listbox" aria-expanded="false">Select One</button>
+    <label for="pr">Province *</label><div class="box"><span id="prv"></span><input id="pr" role="combobox" aria-expanded="false" autocomplete="off"></div>
+    <label for="ci">City *</label><input id="ci" role="combobox" aria-controls="cil"><div id="cil" role="listbox"></div>
+    <span id="gl">Gender</span><div id="ge" role="combobox" tabindex="0" aria-labelledby="gl ge">Select</div>
+    <label for="ph">Phone Type *</label><button type="button" id="ph" aria-haspopup="listbox">Mobile</button>
+    <label for="no">Notice period</label><button type="button" id="no" aria-haspopup="listbox">Select One</button>
+    <label for="bad">LinkedIn</label><button id="bad" aria-haspopup="listbox">Select</button>
+    <button type="submit">Submit</button></form><div id="pop"></div><script>
+    const $=id=>document.getElementById(id),menu=(host,names,pick)=>{host.innerHTML='<ul role="listbox">'+names.map(name=>'<li role="option">'+name+'</li>').join('')+'</ul>';
+      for(const li of host.querySelectorAll('li'))li.onclick=()=>{host.innerHTML='';pick(li.textContent);};};window.opened=[];
+    for(const [id,names] of [['co',['Canada (French)','Canada','Cameroon']],['no',['1 month','3 months']],['ge',['X','Y']],['bad',['a']]])$(id).addEventListener('click',()=>{opened.push(id);
+      if($('pop').innerHTML){$('pop').innerHTML='';$(id).setAttribute('aria-expanded','false');return;}
+      $(id).setAttribute('aria-expanded','true');setTimeout(()=>menu($('pop'),names,name=>{$(id).textContent=name;$(id).setAttribute('aria-expanded','false');}),150);});
+    $('pr').addEventListener('input',()=>{const found=['Ontario','Quebec'].filter(name=>name.toLowerCase().startsWith($('pr').value.toLowerCase()));if($('pr').value)menu($('pop'),found,name=>{$('prv').textContent=name;$('pr').value='';});else $('pop').innerHTML='';});
+    $('ci').addEventListener('input',()=>{if($('ci').value)setTimeout(()=>menu($('cil'),['Toronto, Ohio, United States','Toronto, Ontario, Canada'],name=>{$('ci').value=name;}),300);else $('cil').innerHTML='';});</script>`],
   none:['https://fixture.bamboohr.com/careers','<h1>Jobs</h1>'],
   // The website with a saved profile, and a stand-in for its Tracker page.
   site:['http://127.0.0.1:4173/profile/',`<h1>Profile</h1><script>
@@ -110,6 +127,17 @@ try {
   const frame=address=>t.page.frames().find(item=>item.url()===address);
   assert.equal(await frame('https://careers-fixture.icims.com/inner').locator('#e').inputValue(),'fixture@example.invalid');
   assert.equal(await frame('https://elsewhere.example/widget').locator('#e').inputValue(),'','another site is never filled');await t.page.close();
+
+  // A drawn list gets only an exact option. Unknown, personal and answered ones stay.
+  await settings.evaluate(()=>chrome.storage.local.set({formExtras:{province:'ON'}}));
+  t=await open('lists');await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.deepEqual(await t.shown(),['Country: Canada','Province: Ontario','City: Toronto','Notice period: 2 weeks','LinkedIn: https://example.invalid/in/fixture']);
+  assert.deepEqual(await t.page.evaluate(()=>opened),[],'reading opens nothing');
+  await t.click('#fill-form-go');await t.wait('Filled 3 of 5');
+  assert.deepEqual(await t.page.evaluate(()=>[$('co').textContent,$('prv').textContent,$('pr').value,$('ci').value,$('ge').textContent,$('ph').textContent,$('no').textContent,$('no').getAttribute('aria-expanded'),$('pop').innerHTML,opened]),
+    ['Canada','Ontario','','Toronto, Ontario, Canada','Select','Mobile','Select One','false','',['co','no','no']]);
+  assert.deepEqual(await t.left(),['Notice period','LinkedIn']);assert.equal(await sent(t.page),0);await t.page.close();
+  await settings.evaluate(()=>chrome.storage.local.remove('formExtras'));
 
   // A control replaced after the review is not filled.
   t=await open('labels');await t.click('#fill-form-read');await t.wait('Check each value');

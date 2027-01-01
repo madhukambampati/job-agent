@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.69
+
+- **Lists on employer forms.** The desktop extension can now choose your saved country, province, city and answers from lists that open when clicked. It chooses only an option that matches your saved value. Anything else is listed for you to finish.
+- **Match shown.** Applications that Auto-apply chose now show how well the job matched your resume.
+
 ## 0.6.68
 
 - **Copy my profile.** Open the desktop extension on this site and it can copy your saved details, answers and approved resume file, so you no longer type them twice. You see the list before you save it. Work permit, legal and identity answers are not copied.

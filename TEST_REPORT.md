@@ -1,5 +1,13 @@
 # AspirantsForYou · Application verification
 
+## 0.6.69 · January 1, 2027 UTC
+
+772/772 Node tests, type check, build and all 42 browser suites passed.
+
+- From the real toolbar popup on a made-up form, the extension chose Canada, Ontario and one Toronto from lists. It left a missing option, a personal question, an answered list and a button that could send the form alone. Reading the form opened nothing.
+- Outside the repository, the same code ran on list components from react-select, MUI, Headless UI, Downshift and Radix, eight in all. It chose the right option in all eight and chose nothing when the saved value was missing. The lists closed afterwards.
+- Lists on real Workday, BambooHR, SmartRecruiters and iCIMS forms are still not checked. **No real application is confirmed as received.**
+
 ## 0.6.68 · January 1, 2027 UTC
 
 771/771 Node tests, type check, build and all 42 browser suites passed.

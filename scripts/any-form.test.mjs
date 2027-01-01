@@ -15,8 +15,8 @@ test('only saved details are proposed and personal questions always stay with th
   const {choices,left}=planAny([field(0,'Full name'),field(1,'Email'),field(2,'Salary expectations'),field(3,'Years with Playwright?'),field(4,'Are you authorized to work in Canada?',yesNo),
     field(5,'Gender',yesNo),field(6,'Legal first name'),field(7,'City',{has:true}),field(8,'Resume',{kind:'file',accept:'.pdf'}),field(9,'I agree to the terms',{kind:'checkbox',options:['I agree to the terms'],checked:false}),field(10,'City',{kind:'combo'}),field(11,'',{})],
   {profile,resume:{name:'Resume.pdf',type:'pdf'},answers:[{question:'Years with Playwright?',value:'4'},{question:'Are you authorized to work in Canada?',value:'Yes'},{question:'Gender',value:'No'}]});
-  assert.deepEqual(choices.map(item=>[item.n,item.text]),[[0,'Synthetic Applicant'],[1,'fixture@example.invalid'],[2,'85000'],[3,'4'],[8,'Resume.pdf']]);
-  assert.deepEqual(left.sort(),['Are you authorized to work in Canada?','City','Gender','I agree to the terms','Legal first name','Unlabelled question']);
+  assert.deepEqual(choices.map(item=>[item.n,item.text]),[[0,'Synthetic Applicant'],[1,'fixture@example.invalid'],[2,'85000'],[3,'4'],[8,'Resume.pdf'],[10,'Toronto']]);
+  assert.deepEqual(left.sort(),['Are you authorized to work in Canada?','Gender','I agree to the terms','Legal first name','Unlabelled question']);
 });
 test('labels read from real Workable and Jobvite forms are recognised',()=>{
   const person={...profile,tel:'+14165550101'};
@@ -61,4 +61,12 @@ test('a form keeps one address across its steps and only submitted ones are offe
   assert.equal(formAddress('http://fixture.bamboohr.com/1'),'');assert.equal(formAddress(''),'');
   const at='2026-12-30T10:00:00.000Z',rows=formChoices([{id:'a',url:first,title:'QA',at},{id:'b',url:first+'2',title:'SDET',at,sent:at}]);
   assert.deepEqual(rows.map(row=>row.id),['b']);assert.deepEqual(JSON.parse(rows[0].receipt),{version:1,kind:'careerkit-form-record',title:'SDET',url:first+'2',at});
+});
+test('a list drawn by the site gets the saved value and the ways it may be written',()=>{
+  const combo={kind:'combo'};
+  const {choices,left}=planAny([field(0,'Country',combo),field(1,'Province',combo),field(2,'City',combo),field(3,'Gender',combo),field(4,'Citizenship Status',combo),field(5,'Country',{...combo,has:true}),field(6,'Phone Device Type',combo)],
+    {profile,extras:{province:'ON'},answers:[{question:'Gender',value:'X'},{question:'Citizenship Status',value:'Y'}]});
+  assert.deepEqual(choices.map(({n,value,also,place})=>[n,value,also,place]),[[0,'Canada',undefined,undefined],[1,'Ontario',['ON','Ontario'],undefined],[2,'Toronto',undefined,['Canada','Ontario']]]);
+  assert.deepEqual(left.sort(),['Citizenship Status','Gender','Phone Device Type']);
+  assert.deepEqual(planAny([field(0,'Province',combo)],{profile}).left,['Province'],'nothing is guessed');
 });
