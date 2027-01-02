@@ -1,6 +1,6 @@
 import { withinPublicationWindow } from '../web/lib/publication-window.mjs';
 import { compileMatchCriteria } from '../web/lib/scoring.mjs';
-import { buildSourceHealth, failureReason } from './source-health.mjs';
+import { buildSourceHealth, failureReason, checkResponse } from './source-health.mjs';
 import { collectJobtech } from './jobtech.mjs';
 import { collectStoresignal } from './storesignal.mjs';
 import { collectEdmonton } from './edmonton.mjs';
@@ -547,12 +547,13 @@ export async function reindexLegacy(folder, now = Date.now()) {
   return manifest;
 }
 
-function retryTime(value, now) {
-  if (!value) return;
-  const time = /^\d+$/.test(value) ? now + Number(value) * 1000 : Date.parse(value);
-  if (time > now && time < 8.64e15) return new Date(time).toISOString();
-}
-
+const remoteFailure = new Map([
+  ['Remote OK API notice changed and needs review','notice'],
+  ['Invalid or stale Remote OK timestamp','snapshot-time'],
+  ['Remote OK snapshot moved backwards','snapshot-rollback'],
+  ['Remote OK returned too many invalid listings','invalid-rows'],
+  ['Remote OK returned an invalid listing collection','format'],
+]);
 async function collect(source, fetcher, now, previous, pause, deadline, report) {
   const rss = source.id === 'wwr';
   const maxPages = source.maxPages ?? 1;
@@ -566,12 +567,8 @@ async function collect(source, fetcher, now, previous, pause, deadline, report) 
     const response = await fetcher(endpoint, { redirect:'error', signal:AbortSignal.timeout(Math.min(remaining, 20_000)),
       headers:{ Accept:rss ? 'application/rss+xml, application/xml' : textOnly ? 'text/plain' : 'application/json',
         ...(source.fields ? {'X-Fields':source.fields} : {}) } });
-    if (!response.ok) {
-      const failure = new Error(source.name + ' returned HTTP ' + response.status);
-      failure.status = response.status;
-      failure.retryAt = retryTime(response.headers.get('Retry-After'), Date.parse(now));
-      throw failure;
-    }
+    checkResponse(response, source.name, now);
+    if (!response.ok) throw new Error('Unexpected response status');
     return rss || textOnly ? boundedText(response, 4_000_000) : JSON.parse(await boundedText(response));
   }
   const active = job => !isExpired(job, Date.parse(now)) && !(postedTime(job.posted) > Date.parse(now));
@@ -624,6 +621,11 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [], failures = {};
   const time = Date.parse(now);
   const rejected = {};
+  // The three datasets use one public Hub quota. Don't make two more
+  // requests after throttling, or invent attempts for skipped datasets.
+  const hub = source => ['cleanfeeds','storesignal','open-apply'].includes(source.id);
+  let resumeHub = Math.max(0,...sourceSet.filter(hub).map(({name}) =>
+    old.sourceHealth?.[name]?.reason === 'rate-limit' ? Date.parse(old.retryAfter?.[name]) || 0 : 0));
   let successes = 0, attempts = 0;
   for (const source of sourceSet) {
     const name = source.name;
@@ -634,6 +636,14 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     const last = old.sourceChecks?.[name] ?? cached[0]?.verified;
     const attempt = old.sourceAttempts?.[name] ?? last;
     if (last) sourceChecks[name] = last;
+    if (scheduled && hub(source) && time < resumeHub) {
+      if (attempt) sourceAttempts[name] = attempt;
+      retryAfter[name] = new Date(Math.max(resumeHub,Date.parse(old.retryAfter?.[name]) || 0)).toISOString();
+      failedSources.push(name);
+      failures[name] = old.sourceHealth?.[name]?.reason === 'rate-limit' ? 'rate-limit' : 'hub-pause';
+      collected.push(...cached);
+      continue;
+    }
     if (scheduled && (time - Date.parse(attempt) < source.minMinutes * 60_000 || time < Date.parse(old.retryAfter?.[name]))) {
       sourceAttempts[name] = attempt;
       if (old.retryAfter?.[name]) retryAfter[name] = old.retryAfter[name];
@@ -653,6 +663,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     } catch (error) {
       if (!scheduled) throw error;
       failures[name] = failureReason(error);
+      if (source.id==='remote-ok' && failures[name]==='validation') {
+        const code=remoteFailure.get(error.message);
+        if (code) failures[name]=code;
+      }
       console.warn('Unable to refresh ' + name + ' (' + failures[name] + '). Preserving eligible cached jobs.');
       // An earliest retry time is useful even when the server sends no
       // Retry-After. Never make a second request during the current pass.
@@ -660,6 +674,7 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
       if (Number.isFinite(earliest)) {
         retryAfter[name] = new Date(Math.max(earliest,Date.parse(error.retryAt) || 0)).toISOString();
       } else if (error.retryAt) retryAfter[name] = error.retryAt;
+      if (hub(source) && error.status === 429) resumeHub = Date.parse(retryAfter[name]);
       failedSources.push(name);
       collected.push(...cached);
     }

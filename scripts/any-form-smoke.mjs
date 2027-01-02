@@ -28,6 +28,11 @@ const pages={
     <script>customElements.define('x-input',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<input>';}});</script>`],
   // The form sits in a same-site frame. Another site's frame is out of reach.
   frame:['https://careers-fixture.icims.com/jobs/10/qa/candidate',`<input aria-label="Keyword"><iframe src="https://careers-fixture.icims.com/inner"></iframe><iframe src="https://elsewhere.example/widget"></iframe>`],
+  information:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_3/apply',`<div data-automation-id="progressBarActiveStep">My Information</div>
+    <form><label>First name (required)<input id="first"></label><label>Confirm email address<input id="again"></label>
+    <label>City / Town<input id="city"></label><label>Country / Region<select id="country"><option>France</option><option>Canada</option></select></label>
+    <label for="countryPicker">Country</label><button type="button" id="countryPicker" aria-haspopup="listbox" onclick="document.querySelector('#unsafe').hidden=false">Select</button>
+    <button type="submit" role="option" hidden id="unsafe">Canada</button></form>`],
   login:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_1/apply','<label>Email<input id="e"></label><label>Password<input type="password"></label>'],
   identity:['https://fixture.wd3.myworkdayjobs.com/en-US/careers/job/Toronto/QA_2/apply','<ul data-automation-id="progressBar"><li aria-current="step">Self Identify</li></ul><label>Name<input id="e"></label>'],
   // Lists drawn by the site: a button, a typed search, a place search and a
@@ -97,7 +102,18 @@ try {
   };
   const sent=page=>page.evaluate(()=>window.sent);
 
-  let t=await open('labels');
+  let t=await open('information');
+  await t.click('#fill-form-read');await t.wait('Check each value');
+  assert.equal((await t.shown()).length,4);
+  await t.page.locator('#city').evaluate(el=>el.labels[0].firstChild.data='Government identifier');
+  await t.click('#fill-form-go');await t.wait('Filled 2 of 4');
+  assert.equal(await t.page.locator('#first').inputValue(),profile.givenName);
+  assert.equal(await t.page.locator('#again').inputValue(),profile.email);
+  assert.equal(await t.page.locator('#city').inputValue(),'');
+  assert.equal(await t.page.locator('#country').inputValue(),'France');
+  assert.equal(await sent(t.page),0);await t.page.close();
+
+  t=await open('labels');
   assert.deepEqual(await t.popup.evaluate(doc=>['fill-form','unsupported'].map(id=>doc.getElementById(id).hidden)),[false,true]);
   assert.equal(await t.page.locator('#f').inputValue(),'','nothing is read or written before the click');
   await t.click('#fill-form-read');await t.wait('Check each value');

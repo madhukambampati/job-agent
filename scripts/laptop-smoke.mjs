@@ -28,7 +28,7 @@ const server=createServer(async(request,response)=>{
 await new Promise((done,fail)=>server.on('error',fail).listen(4173,'127.0.0.1',done));
 const folder=await mkdtemp(join(tmpdir(),'afy-laptop-')),directory=join(folder,'extension');
 let context;
-const until=async(check,message)=>{for(let i=0;i<100;i++){if(await check())return;await new Promise(done=>setTimeout(done,200));}throw Error('Timed out: '+message+' '+JSON.stringify([...data].filter(([k])=>k.startsWith('job:'))));};
+const until=async(check,message)=>{for(let i=0;i<100;i++){if(await check())return;await new Promise(done=>setTimeout(done,200));}throw Error('Timed out: '+message+' '+JSON.stringify([...data].filter(([k])=>k.startsWith('job:')).map(([,job])=>job.state)));};
 try {
   const zip=unzipSync(await readFile('dist/aspirantsforyou-extension.zip'));
   assert.ok(new TextDecoder().decode(zip['generated/site.js']).includes(base),'Use the locally paired ZIP');
@@ -56,7 +56,13 @@ try {
   });
   const service=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
   const extension=new URL(service.url()).host;
-  const fire=()=>service.evaluate(()=>chrome.alarms.create('laptop-queue',{when:Date.now()}));
+  // The fixture sees the last job state before tab cleanup releases
+  // laptop-work. A single alarm fired during cleanup is intentionally ignored
+  // by the worker. Synchronize the fixture, without retrying a queued job.
+  const fire=()=>service.evaluate(async()=>{
+    await navigator.locks.request('laptop-work',{signal:AbortSignal.timeout(10000)},()=>{});
+    await chrome.alarms.create('laptop-queue',{when:Date.now()});
+  });
   const api=async(method,path,body,key)=>{const text=body===undefined?undefined:JSON.stringify(body);
     const answer=await worker.fetch(new Request(base+path,{method,headers:{origin:base,...(text&&{'content-length':String(text.length)}),...(key&&{authorization:'Bearer '+key})},...(text&&{body:text})}),env);
     return {status:answer.status,...await answer.json()};};

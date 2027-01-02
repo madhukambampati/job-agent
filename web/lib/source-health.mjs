@@ -4,6 +4,9 @@ const record = value => value && typeof value==='object' && !Array.isArray(value
 const list = value => Array.isArray(value) ? value : [];
 const date = value => Number.isFinite(postedTime(value)) ? value : null;
 const labels = new Map([
+  ['hub-pause','Check paused because the shared provider reached its request limit'],
+  ['snapshot-time','Invalid or outdated snapshot time'], ['snapshot-rollback','Snapshot older than the previous one'],
+  ['notice','Source terms need review'], ['format','Unexpected listing format'], ['invalid-rows','Too many invalid listings'],
   ['rate-limit','Request limit reached'], ['access','Access refused'],
   ['http','Source returned an error'], ['timeout','Request timed out'],
   ['request','Connection failed'], ['validation','Response could not be verified'],
@@ -54,7 +57,8 @@ export function sourceHealthRows(manifest, now = Date.now()) {
     rows.push({name,lastSuccess,lastAttempt,status,count,cached,
       ...(unavailable && postedTime(retryAfter)>now && {retryAfter}),
       ...(Number.isInteger(row.rejected) && row.rejected>0 && row.rejected<=6000 && {rejected:row.rejected}),
-      reason:unavailable ? labels.get(row.reason) : undefined,
+      ...(date(row.oldestVerified) && postedTime(row.oldestVerified)<=now && {oldestVerified:row.oldestVerified}),
+      reason:unavailable ? (labels.get(row.detail) ?? labels.get(row.reason)) : undefined,
       legacy:!Object.hasOwn(health,name)});
   }
   return rows;

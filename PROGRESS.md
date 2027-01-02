@@ -1,5 +1,11 @@
 # Progress
 
+## 0.6.77 · Local applicant QA and fixes · January 2, 2027 UTC
+
+Starting point f2fc868 on careerkit/migration. Reviewed live 0.6.76 without an owner session. Isolated changes cover collection cooldown and snapshot transparency, direct discovery, pasted links, match evidence, screening examples, extension safety, the first resume step and scheduled follow-ups. Typecheck, build, 831 Node tests and all 44 browser workflows passed locally after retries. See TEST_REPORT.md for failure details and coverage limits. There was no publication or change to delivery permissions.
+
+For the next review, watch a normal scheduled refresh for the precise Remote OK validation code and the shared throttle outcome. Lever imports require authorization. Public delivery, live employer validation and mailbox access remain outside this patch. Do not infer these from fixture receipts or reply tests.
+
 ## Current phase
 
 January 2, 2027 UTC · 0.6.76. Fourth QA report.

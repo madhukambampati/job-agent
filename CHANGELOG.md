@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.77 · Local candidate
+
+- Keep eligible cached jobs, show source snapshot age when supplied and distinguish validation failures from a shared provider cooldown. A 429 on a file request also suspends scheduled reads on the same provider.
+- Employer links only shows jobs with missing hours or workplace information below confirmed matches. Remove the unconfirmed filter to require stated terms. Known conflicts stay excluded.
+- Apply keeps typed values, clears imported values when the link is cleared, and explains manual entry for unsupported links.
+- Short generic descriptions can stay unscored even with several keywords. Match database validation examples and wrapped criteria. Screen out unverified and third-party examples when drafting. Optional saved employment examples show the source text and line.
+- The extension recognizes more contact labels, rechecks fields at fill time and avoids submit controls in custom lists. Applicants still submit on the employer site.
+- Start with the resume picker on Jobs. Tracker surfaces the next action and explicit follow-up dates.
+
 ## 0.6.76
 
 Fixes from the fourth QA report.

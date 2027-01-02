@@ -13,7 +13,7 @@ const adjacentSkills = new Map([
   ['MongoDB', ['DynamoDB','Redis','Elasticsearch']], ['Data validation', ['Data quality','Test data management']],
 ]);
 
-export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
+export const uncertain = /\b(?:no|none|not|never|without|lack(?:s|ed|ing)?|unable to|zero experience|unfamiliar|cannot|(?<!machine |deep |reinforcement )learning|training only|interested in|aspiring|hoping to|plan(?:ning)? to|seeking|(?:can|haven|hasn|don|doesn|didn|isn|wasn|won)['’]t|would like to|in progress|studying|pursuing|expected|pending|expired|preparing for|working toward(?:s)?|not yet|want to|aim to|intend to|would love to|wish to|willing to learn)\b|@|:\/\//i;
 
 // Remove only the contact token, preserving the neighboring claim. Never
 // accept a keyword from an address, profile handle or a URL as evidence.
@@ -53,8 +53,11 @@ export function describesExistingTests(line) {
   const clause = line.slice(start[0].length).split(/\b(?:and|then)\s+(?=reduced|saved|improved|cut|increased|eliminated|detected|found)/i,1)[0];
   return /\b(?:is|are|was|were|have|has|had|failed|passed|caught|detected|found|revealed|exposed|existed|ran|(?<!to |that |which )run|took|covered|required|remain(?:ed)?|written by|owned by|maintained by|created by|developed by|designed by)\b/i.test(clause);
 }
+// A topic label may name another person's work or a future requirement.
+// Check it before stripping bullet labels or converting examples to "I ...".
+export const attributedElsewhere = /^(?:[\s•*▪–—-]*)(?:(?:my|our|the|a) )?(?:teams?|groups?|managers?|supervisors?|colleagues?|others?|responsibilities|goals?|objectives?|requirements?|training|targets?|plans?|planned|proposed|future|learning|to[ -]?do)\s*:/i;
 function ambiguous(line) {
-  return describesExistingTests(line) || uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
+  return attributedElsewhere.test(line) || describesExistingTests(line) || uncertain.test(line.replace(/\b(?:not only|(?:without|no|zero) (?:any )?(?:downtime|incidents|regressions|outages|disruption|defects))\b/gi,''));
 }
 export const positiveClauses = resume => resumeClauses(resume).filter(line=>!ambiguous(line));
 
@@ -150,7 +153,10 @@ const headings = [
 
 // A posting can break a sentence across lines. "…when an agent\nis wrong."
 // is one requirement, not two. Short lower-case lists of tools stay apart.
-const unwrap = posting => posting.replace(/^(?=.{50})(.*[^\s.!?:;•])[ \t]*\r?\n(?=[a-z][^\n]*[ .])/gm,'$1 ');
+const unwrap = posting => posting
+  .replace(/\b(in|with|using|including|between|and|or|for|to)[ \t]*\r?\n[ \t]*(?=[a-zA-Z])/g,'$1 ')
+  .replace(/([^\s.!?:;•])[ \t]*\r?\n[ \t]*(?=(?:is|are|when|where|that|which|who|whether|while)\s)/g,'$1 ')
+  .replace(/^(?=.{50})(.*[^\s.!?:;•])[ \t]*\r?\n(?=[a-z][^\n]*[ .])/gm,'$1 ');
 
 function* criteriaLines(posting) {
   let section = 'general';
@@ -324,7 +330,8 @@ const resumeSigns = [
   ['Mobile testing', /\b(?:Appium|XCUITest|Espresso tests?|mobile (?:[\p{L}&/-]+ ){0,2}(?:testing|tests?|checks?|automation))\b/iu],
   ['REST API', /\b(?:REST(?:ful)?(?:(?: and|,|\/) ?\w+){0,2} (?:APIs?|services?)|REST ?Assured)\b/i],
   ['AI agents', /\bagentic\b/i],
-  ['Data validation', /\b(?:(?:data(?:base)?|SQL|back[- ]?end) (?:\w+ ){0,2}validation|validat(?:e|es|ed|ing) (?:(?:[\w-]+,? ){0,4})(?:data|databases?|SQL|back[- ]?ends?)\b)/i],
+  ['Data validation', /\b(?:(?:data(?:base)?|SQL|back[- ]?end) (?:(?:quality|integrity|record|results?|query|data) ){0,2}validation|validat(?:e|es|ed|ing) (?:[\w-]+,? ){0,4}(?:data|databases?|SQL(?! injection)|back[- ]?ends?))\b/i],
+  ['Data validation', /\b(?:(?:SQL|PostgreSQL|MySQL|databases?) (?:[\w-]+ ){0,4}(?:validat(?:e|ed|ing)|verif(?:y|ied|ying)|reconcil(?:e|ed|ing)) (?:[\w-]+ ){0,3}(?:data|records?|rows?|totals?|values?|balances?)|(?:validated|verified|reconciled) (?:[\w-]+ ){0,3}(?:records?|rows?|totals?|values?|balances?) (?:in|using|with|against) (?:a |the )?(?:SQL|PostgreSQL|MySQL|databases?))\b/i],
   ['Team leadership', /\b(?:(?:acted|served|worked) as (?:an? |the )?team lead|led (?:an? |the )?(?:\w+ ){0,2}team)\b/i],
 ];
 
@@ -584,7 +591,10 @@ export function scoreResume(resume, posting, title = '') {
 // review keeps the terms it found and asks for the full posting instead.
 export function reviewMatch(resume, posting, title = '') {
   const report = scoreResume(resume,posting,title);
-  const thin = report.breakdown.length > 0 && report.breakdown.length < 3 && (posting.match(/\S+/g)?.length ?? 0) < 40;
+  const text=posting.trim();
+  const snippet=!/[\r\n]/.test(text) && !/^(?:required|requirements|qualifications|must have|skills)\s*:/i.test(text) &&
+    !/[.!?]\s+\S/.test(text) && text.split(/\s+/).length < 18;
+  const thin = report.breakdown.length > 0 && (snippet || report.breakdown.length < 3 && (text.match(/\S+/g)?.length ?? 0) < 40);
   return thin ? {...report,thin,score:null,reasons:['This description is too short for a match score. Add the full posting to see one.']} : {...report,thin};
 }
 

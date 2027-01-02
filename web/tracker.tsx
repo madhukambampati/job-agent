@@ -26,7 +26,7 @@ import {forgetLookup} from './lib/single-delivery.mjs';
 import './tracker.css';
 import ApplicationInbox,{useInbox} from './inbox';
 import {FollowUp} from './follow-up';
-import {suggestedFollowUp} from './lib/follow-up.mjs';
+import {followUpAgenda,suggestedFollowUp} from './lib/follow-up.mjs';
 
 const registry=validatePartners(partners,fixture);
 
@@ -42,8 +42,8 @@ type Pack = NonNullable<ReturnType<typeof validatePack>>;
 type Application = typeof blank & {id:string, pack?:Pack, timeline?:ReturnType<typeof validateTimeline>};
 type Field = keyof typeof blank;
 const trackerFields = Object.keys(blank) as Field[];
-const essential:Field[] = ['title','company','status','date'];
-const recovery:Field[] = ['failureReason','nextAction'];
+const essential:Field[] = ['title','company','status','date','followup','nextAction'];
+const recovery:Field[] = ['failureReason'];
 const extra = trackerFields.filter(field => !essential.includes(field) && !recovery.includes(field) && field !== 'notes');
 const savedName = () => {const p=readLocal('profile',{}) as Record<string,string>;return p.name || [p.givenName,p.familyName].filter(Boolean).join(' ');};
 const readApplications = ():Application[] => readLocal('tracker',[]).map(item => ({...blank,...item,timeline:readTimeline(item.timeline)}));
@@ -453,7 +453,10 @@ export default function Tracker() {
     [item.title,item.company,item.country,item.source,item.nextAction,item.receipt].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const calendar = visible.flatMap(item => [['Interview',item.interview],['Follow-up',item.followup]]
     .filter(([,date]) => date).map(([kind,date]) => ({kind,date,item}))).sort((a,b) => a.date.localeCompare(b.date));
-  const due = calendar.filter(event => event.date === todayKey);
+  const reminders=followUpAgenda(calendar,todayKey);
+  const due=[...calendar.filter(event=>event.kind==='Interview' && event.date===todayKey),
+    ...reminders.filter(event=>event.when==='Today')];
+  const pending=reminders.filter(event=>event.when!=='Today');
   const agenda = calendar.filter(event => month.days.some(day => day?.date === event.date));
 
   return <section className="wrap tracker">
@@ -500,7 +503,16 @@ export default function Tracker() {
       <select aria-label="Filter status" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select>
       <button className="primary" onClick={() => editor()}><Plus size={18}/> Add application</button>
     </div>
-    {!!due.length && <aside className="tr-due"><strong>Due today</strong>{due.map(({kind,item}) => <button key={kind+item.id} onClick={() => editor(item)}>{kind} · {item.title}</button>)}</aside>}
+    {!!due.length && <aside className="tr-due"><strong>Due today</strong>{due.map(({kind,item}) => <button key={kind+item.id} onClick={() => editor(item)}>{kind} · {item.company} · {item.title}{item.nextAction && ' · '+item.nextAction}</button>)}</aside>}
+    {!!pending.length && <aside className="tr-due tr-reminders" aria-label="Follow-up reminders">
+      <strong>Follow-ups ({pending.length})</strong>
+      {pending.slice(0,3).map(({when,date,item})=><button key={item.id} onClick={()=>editor(item)}>
+        <b>{when} · <time dateTime={date}>{shortDate(date)}</time></b>
+        <span>{item.company} · {item.title}</span>
+        <span>{item.nextAction || 'Review follow-up'}</span>
+      </button>)}
+      {pending.length>3 && <button onClick={()=>setView('Calendar')}>See calendar</button>}
+    </aside>}
     {!visible.length && (records.length>0 || !activity.length) && view !== 'Calendar' && <div className="tr-empty"><ClipboardList size={30}/>
       {records.length ? <><h2>No matching applications</h2><button onClick={resetFilters}>Clear filters</button></>
        : <><h2>No applications yet</h2><p>Add an application here or track a role from Jobs.</p>

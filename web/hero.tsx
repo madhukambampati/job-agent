@@ -43,7 +43,7 @@ export default function Hero() {
             <path className="plane-trail" d={flight.path} mask="url(#hero-trail)"/></>}
           <g className="plane" style={flight.path?{offsetPath:`path('${flight.path}')`}:undefined}>{plane}</g>
         </svg></span></span></h1>
-      <p>Search open roles, fit your resume to each one and keep track of every reply. Free, with no account.</p>
+      <p>Add your resume once. Choose a role, review your drafts and submit on the employer’s site. Free, with no account.</p>
     </div>
     <div key={flight.run} className={'hero-pass'+state} aria-hidden="true" onPointerEnter={()=>landed&&fly()}>
       <div><b>QA Engineer</b><small>Example job in Toronto</small>

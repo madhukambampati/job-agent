@@ -356,3 +356,10 @@ export function discoveryMetadata(job, sourceText = job.description) {
   }
   return { workplace, discovery, discoveryEvidence };
 }
+
+// This is a browsing default only. Saved searches, the review queue and
+// eligibility checks must not inherit an implied acceptance of unknown terms.
+export function employerBrowseFilter(filter, confirmedOnly=false) {
+  return filter.destination==='direct' && !confirmedOnly && (filter.workplace || filter.type)
+    ? {...filter,includeUnknown:'yes'} : filter;
+}

@@ -17,12 +17,13 @@ export default function SourceHealth({manifest}:{manifest:any}) {
     <h2>Source health</h2>
     <p>Worldwide jobs after duplicates and known expirations are removed. Status reflects the last check. Cached jobs come from an earlier check.</p>
     <ul>
-      {rows.map(({name,status,count,cached,lastSuccess,lastAttempt,legacy,reason,retryAfter,rejected}) =>
+      {rows.map(({name,status,count,cached,lastSuccess,lastAttempt,legacy,reason,retryAfter,rejected,oldestVerified}) =>
         <li key={name}>
           <div className="source-name"><b>{name}</b><span>{status}</span></div>
           <div>{count===null ? 'Job count unknown' : count.toLocaleString() + (count===1 ? ' job' : ' jobs')}
             {' · '}{cached===null ? 'Cache unknown' : cached ? 'Cached jobs shown' : 'No cached jobs'}</div>
           {rejected && <div>{rejected} {rejected===1?'listing':'listings'} excluded after validation.</div>}
+          {oldestVerified && <div>Oldest provider snapshot <CheckTime value={oldestVerified}/></div>}
           {reason && <div>{reason}</div>}
           {retryAfter && <div>Next permitted retry after <CheckTime value={retryAfter}/></div>}
           {legacy && lastSuccess

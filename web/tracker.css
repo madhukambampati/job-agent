@@ -141,3 +141,8 @@ body:has(.tr-editor[open]){overflow:hidden}
   .tr-month time{width:26px;height:26px;font-size:.90rem}
 }
 .tr-posting{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:650;text-decoration:underline;overflow-wrap:anywhere}
+
+.tr-due button { white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+.tr-reminders button { display:grid; gap:3px; justify-items:start; height:auto; text-align:left; font-weight:400; }
+.tr-reminders button span:last-child { font-weight:650; }
+@media(max-width:640px) { .tr-reminders button {width:100%} }

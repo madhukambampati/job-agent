@@ -160,7 +160,7 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
     labels.portfolio = /^(?:portfolio(?: website)?|(?:personal |other )?website)(?: url| link)?$/;
     labels.name = /^(?:full name|name|first and last name|your full name)$/;
     labels.city = /^(?:(?:current )?city|(?:current )?location(?: \(city\))?)$/;
-    labels.tel = /^(?:phone|telephone|mobile|cell)(?: number)?(?: \(optional\))?$/;
+    labels.tel = /^(?:phone|telephone|(?:mobile|cell)(?: phone)?)(?: number)?(?: \(optional\))?$/;
     labels.notice = /^(?:notice period|what is your notice period\?)$/;
     labels.salary = /^(?:salary expectations?|expected salary|desired salary|what are your salary expectations\?)$/;
     labels.letter = /^(?:(?:attach|upload|paste) (?:your )?)?cover letter(?: \(optional\))?$/;
@@ -242,10 +242,10 @@ export function fieldPlan(values, expectedUrl, portal = null, checkOnly = false)
   const sensitive = [
     codeLabel, /captcha|two[ -]factor|multi[ -]factor|\bmfa\b|\b2fa\b/i,
     /gender|disab|veteran|\brace\b|racial|ethnic|nationality|religio|marital|demograph|sexual|\bsex\b|politic|protected|military|indigenous|pronoun|identity|\bage\b|birth|\bdei\b|\beeo\b|affirmative action/i,
-    /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|allowed to work/i,
+    /citizen|passport|authori[sz]|sponsor|work.?permit|lawful|visa|eligible|eligibility|right to work|immigration|residency|lmia|permitted to work|entitled to work|allowed to work/i,
     /declar|consent|password|securit|signature|ssn|tax.?id|legal|certify|agree|terms|privacy|criminal|clearance|background check|\bsin\b|attest|convict|passcode|driv(?:ing|er).?licen|social insurance|data protection/i,
     /autoris(?:é|ation|er)|permis de (?:travail|conduire)|parrain|citoyen|immigra|droit de travailler|légalement|résident|genre|sexe|handicap|autochtone|minorité|ethni|combattant|condamn|judiciaire|antécédents|consen|j.accepte|confidentialité|naissance|certifi|attest|accommodement|santé/i,
-    /\b(?:non ?(?:compete|competition|solicitation)|restrictive covenants?|relatives?|spouses?|bilingual|licen[cs]es?)\b/i,
+    /\b(?:non ?(?:compete|competition|solicitation)|restrictive covenants?|relatives?|family members?|spouses?|bilingual|licen[cs]es?)\b/i,
     /bank|credit card|insurance number|current salary|salary history|previous salary|pay history|compensation history|vaccine|health|medical|accommodation/i,
   ];
   const risky = value => sensitive.some(pattern => pattern.test(value.replace(/[_-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2')));

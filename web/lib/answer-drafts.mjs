@@ -1,4 +1,4 @@
-import {resumeLines} from './answer-hints.mjs';
+import {evidenceLines} from './answer-hints.mjs';
 import {scoreResume,skillClaims} from './scoring.mjs';
 import {doneBefore,doneNow,isLead} from './resume-tailoring.mjs';
 
@@ -20,22 +20,22 @@ export function firstPerson(line) {
   }).join('; ') + '.';
 }
 
-const same = (a,b) => a.replace(/\W+/g,'').toLowerCase().includes(b.replace(/\W+/g,'').toLowerCase().slice(0,60));
-
 /**
  * Up to five questions with an answer and the resume text behind it. Returns
  * fewer when the resume does not support more.
- * @param {{resume:string,title?:string,description?:string}} input
+ * @param {{resume:string,title?:string,description?:string,employment?:string}} input
  */
-export function draftAnswers({resume,title = '',description = ''}) {
-  const source = resume.split(/\r\n?|\n/), lines = resumeLines(resume), work = lines.filter(firstPerson), used = new Set(), rows = [];
+export function draftAnswers({resume,title = '',description = '',employment = ''}) {
+  const source=evidenceLines(resume), profile=evidenceLines(employment);
+  const work=[...new Set([...source.keys(),...profile.keys()])].filter(firstPerson), used=new Set(), rows=[];
   const claims = new Map(work.map(line => [line,new Set(skillClaims(line).map(hit => hit.skill))]));
-  const wanted = description.trim() ? scoreResume(resume,description,title).breakdown.filter(row => row.evidence && row.kind === 'skill').sort((a,b) => b.weight-a.weight).map(row => row.matchedChoice ?? row.skill) : [];
-  const line = text => 1 + source.findIndex(raw => raw.trim().length > 20 && (same(text,raw) || same(raw,text)));
+  const wanted = description.trim() ? scoreResume([resume,employment].join('\n'),description,title).breakdown.filter(row => row.evidence && row.kind === 'skill').sort((a,b) => b.weight-a.weight).map(row => row.matchedChoice ?? row.skill) : [];
   const add = (question,picked) => {
     if (!picked.length || rows.length >= 5 || rows.some(row => row.question === question)) return;
     picked.forEach(text => used.add(text));
-    rows.push({question,answer:picked.map(firstPerson).join(' '),sources:picked.map(text => ({line:line(text),text}))});
+    rows.push({question,answer:picked.map(firstPerson).join(' '),sources:picked.map(text => ({
+      line:source.get(text) ?? profile.get(text), text, origin:source.has(text)?'Resume':'Profile employment'
+    }))});
   };
   const score = text => wanted.filter(skill => claims.get(text).has(skill)).length;
   const free = list => list.filter(text => !used.has(text));

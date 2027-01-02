@@ -179,3 +179,15 @@ test('Open-Apply is registered, credited with its own license, and names only re
   for (const [slug,name] of all) assert.ok(name===name.trim() && name.length<=80 && !/[<>@|]|linkedin|recruiting portal|job board|not found|\berror\b|\b404\b/i.test(name),slug);
   assert.ok(!all.some(([slug])=>/jobgether|usasurveyjob/i.test(slug)));
 });
+
+test('Open-Apply preserves the HTTP cooldown on HEAD and on a signed byte range',async()=>{
+  for (const at of [1,2]) {
+    let calls=0;
+    const fetcher=async()=>++calls===at ? new Response(null,{status:429,headers:{'Retry-After':'86400'}}) :
+      new Response(null,{status:302,headers:{location:'https://cdn.hf.co/fixture','x-linked-size':'50000'}});
+    await assert.rejects(collectOpenApply({source,now,previous:new Map(),read:async()=>meta,
+      normalize:normalizeRemotive,fetcher,deadline:Date.now()+5000}),error=>
+      error.status===429 && Date.parse(error.retryAt)===Date.parse(now)+86400000 && !error.message.includes('https:'));
+    assert.equal(calls,at);
+  }
+});

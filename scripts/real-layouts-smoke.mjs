@@ -54,6 +54,8 @@ const layouts=[
       <div class="grecaptcha-badge" style="visibility:hidden">${passive('badge')}</div>`,
     keys:['name','givenName','familyName','email','tel','resume','linkedin'],manual:['Location','Are you authorized to work here?']},
 ];
+const lever=layouts.find(row=>row.name==='lever');
+layouts.push({...lever,url:lever.url.replace(id,'11111111-2222-4333-8444-555555555555'),body:lever.body.replace('Phone ','Mobile phone number ')});
 const style='<style>.hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}</style>';
 const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM || undefined,args:['--no-proxy-server','--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND']});
 const errors=[];

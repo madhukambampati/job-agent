@@ -162,25 +162,22 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   const [reading,setReading]=useState(false);
   const [note,setNote]=useState('');
   const link=contactEndpoint(url.trim()) ? url.trim() : '';
-  // Fields the page filled in. Typing in one makes it the applicant's own.
-  const filled=useRef({title:'',company:'',description:''});
+  // Track ownership independently of the value. A user can type the same
+  // company as the posting before or during the read, or edit an import.
+  const manual=useRef({title:false,company:false,description:false});
   useEffect(()=>{
-    const old=filled.current;
-    // With every field typed by the applicant there is nothing to read.
-    const typed=([[title,old.title],[company,old.company],[description,old.description]]).every(([now,before])=>now.trim() && now!==before);
+    const keep=manual.current;
+    const typed=keep.title && keep.company && keep.description;
     setNote('');setReading(!!link && !typed);
-    // Another link is another job. Never leave the last one's details beside it.
-    if(url.trim()) {
-      filled.current={title:'',company:'',description:''};
-      setTitle(now=>now===old.title ? '' : now);setCompany(now=>now===old.company ? '' : now);setDescription(now=>now===old.description ? '' : now);
-    }
+    if(!keep.title) setTitle('');
+    if(!keep.company) setCompany('');
+    if(!keep.description) setDescription('');
     if(!link || typed) return;
     let stop=()=>{};
     const wait=window.setTimeout(()=>{stop=readLink(link,result=>{
       setReading(false);
       if(!result.read) {setNote('The posting could not be read. It may have closed. Paste the details below.');return;}
       const {title='',company='',description=''}=result;
-      filled.current={title,company,description};
       setTitle(now=>now.trim() ? now : title);
       setCompany(now=>now.trim() ? now : company);
       setDescription(now=>now.trim() ? now : description);
@@ -203,15 +200,18 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
-    <p className="muted">Paste a Greenhouse or Ashby job link and the rest fills in. For any other site, paste the details yourself. Lever, Workday, SmartRecruiters, iCIMS and Pinpoint links still open the employer’s form after review.</p>
+    <p className="muted">Paste a Greenhouse or Ashby job link to fill the details. For other sites, copy the posting below.</p>
     <label>Job link <small>(optional)</small><input type="url" maxLength={2048} placeholder="https://" value={url} onChange={e => { setUrl(e.target.value); setError(''); }}/></label>
+    {url.trim() && !link && <p role="status" className="muted">{/^https:\/\/jobs(?:\.eu)?\.lever\.co\//i.test(url.trim())
+      ? 'Lever restricts website imports. Copy the title, company and description from the posting.'
+      : 'This link cannot fill job details here. Enter the title, company and description below.'}</p>}
     {(reading || note) && <p role="status" className="muted">{reading ? 'Reading the posting…' : note}</p>}
     <div className="columns">
-      <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => setTitle(e.target.value)}/></label>
-      <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => setCompany(e.target.value)}/></label>
+      <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => { manual.current.title=!!e.target.value.trim(); setTitle(e.target.value); }}/></label>
+      <label>Company<input required maxLength={240} placeholder="Company name" value={company} onChange={e => { manual.current.company=!!e.target.value.trim(); setCompany(e.target.value); }}/></label>
     </div>
     <label>Job description<textarea required rows={7} maxLength={100000} placeholder="Paste the responsibilities and requirements from the posting"
-      value={description} onChange={e => setDescription(e.target.value)}/></label>
+      value={description} onChange={e => { manual.current.description=!!e.target.value.trim(); setDescription(e.target.value); }}/></label>
     {error && <p role="alert">{error}</p>}
     <button className="primary">Start application <ArrowRight size={16}/></button>
   </form>;
@@ -283,7 +283,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     {!auto && <>
     <div className="sky-banner compact apply-banner">
       <h1>Apply</h1>
-      <p>Start with Apply on a job. Check your documents and answers, then submit on the employer’s form. Review queue only prepares drafts.</p>
+      <p>Choose a job or paste a link below. Review your drafts here and submit on the employer’s form. The review queue only prepares drafts.</p>
     </div>
     <div className="pilot-summary">{modes}</div>
     <ProfilePreferences/>

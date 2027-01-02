@@ -58,11 +58,19 @@ export function scanAny() {
     const now = native(el) ? '' : clean(el.textContent);
     return /[\p{L}\p{N}]/u.test(now) && !/^(?:[-\s]*)(?:please )?(?:select|choose|pick|search|none selected|sélectionne|choisi)/iu.test(now);
   };
+  // A framework can reuse an input for a different question without
+  // replacing the node. Recheck the question, group and input kind at fill.
+  const signatures=new WeakMap();
+  const signature=el=>JSON.stringify([el.name,el.type,el.accept,el.placeholder,own(el),heading(el),el.getAttribute('role'),el.form?.action]);
+  const unchanged=el=>el.isConnected && !el.disabled && el.getAttribute('aria-disabled')!=='true' &&
+    (!el.readOnly || listed(el)) && shown(el) && signatures.get(el)===signature(el);
   const fields = [], kept = [], groups = new Map();
   for (const el of controls) {
     if ((native(el) && ['hidden','submit','button','reset','image','search','password'].includes(el.type)) || el.disabled || el.getAttribute('aria-disabled') === 'true' || (el.readOnly && !listed(el)) || !shown(el)) continue;
     if (el.tabIndex < 0 && el.getAttribute('aria-hidden') === 'true') continue;
     if (outer(el,'[role=search],header,nav,footer')) continue;
+    if (/\b(?:legal name|declaration|demographic|self.identification|work authorization|consent)\b/i.test(heading(el))) continue;
+    signatures.set(el,signature(el));
     const box = ['radio','checkbox'].includes(el.type);
     // A file button often says only "Browse", with the real name on its group.
     const label = own(el), raw = box ? heading(el) || (el.type === 'checkbox' ? label : '') : el.type === 'file' ? heading(el) || label : label || el.placeholder;
@@ -82,13 +90,13 @@ export function scanAny() {
     const list = listed(el), kind = el.type === 'file' ? 'file' : el instanceof HTMLSelectElement ? 'select' : list ? 'combo'
       : el instanceof HTMLTextAreaElement ? 'textarea' : ['number','date'].includes(el.type) ? el.type : 'text';
     fields.push({label:clean(raw).slice(0,1000),name:'',required,n:kept.length,kind,
-      has:Boolean(list ? picked(el) : el.type === 'file' ? el.files.length : el instanceof HTMLSelectElement ? el.value && el.selectedIndex > 0 : el.value),
+      has:Boolean(list ? picked(el) : el.type === 'file' ? el.files.length : el.value),
       ...(kind === 'select' && {options:[...el.options].filter(o => o.value && !o.disabled).map(o => clean(o.label))}),
       ...(kind === 'number' && {minimum:el.min,maximum:el.max}),
       ...(kind === 'file' && {accept:el.accept.slice(0,300)}),...(el.maxLength > 0 && {max:el.maxLength})});
     kept.push([el]);
   }
-  globalThis[Symbol.for('afy.any')] = {url:location.href,kept,until:Date.now() + 10 * 60_000};
+  globalThis[Symbol.for('afy.any')] = {url:location.href,kept,unchanged,until:Date.now() + 10 * 60_000};
   return fields.length ? {fields} : {error:'form'};
 }
 
@@ -102,10 +110,19 @@ export async function fillAny(actions, file) {
   const tell = (el,...names) => { for (const name of names) el.dispatchEvent(new Event(name,{bubbles:true,composed:true})); };
   const pause = ms => new Promise(done => setTimeout(done,ms));
   const visible = el => Boolean(el.getClientRects().length && el.checkVisibility({checkVisibilityCSS:true}));
+  const safeTarget = el => {
+    for(let node=el;node;node=node.getRootNode().host) {
+      if(node.closest('a[href],input[type=submit],input[type=image],input[type=reset],[formaction],[role=link]')) return false;
+      const button=node.closest('button');
+      if(button && button.type!=='button') return false;
+    }
+    return el.isConnected;
+  };
   const press = el => {
+    if (!safeTarget(el)) return;
     for (const [Kind,name] of [[PointerEvent,'pointerdown'],[MouseEvent,'mousedown'],[PointerEvent,'pointerup'],[MouseEvent,'mouseup']])
       el.dispatchEvent(new Kind(name,{bubbles:true,cancelable:true,composed:true,button:0,view:window}));
-    el.click();
+    if (safeTarget(el)) el.click();
   };
   const choose = async (el,action) => {
     // A button without type="button" could send its form.
@@ -154,7 +171,7 @@ export async function fillAny(actions, file) {
       const rest = options()[0];
       if (rest && !el.closest('[role=dialog],dialog')) (rest.closest('[role=listbox]') ?? rest).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',keyCode:27,bubbles:true,cancelable:true}));
     };
-    if (!option || !el.isConnected) { await close(); return false; }
+    if (!option || !safeTarget(option) || !plan.unchanged(el)) { await close(); return false; }
     const label = plain(option.textContent);
     press(option);
     for (const end = Date.now() + 1000; Date.now() < end;) {
@@ -168,7 +185,7 @@ export async function fillAny(actions, file) {
   for (const action of actions) {
     try {
       const els = plan.kept[action.n] ?? [], el = els[0];
-      if (!el?.isConnected || el.disabled) continue;
+      if (!el || location.href!==plan.url || !els.every(plan.unchanged)) continue;
       if (action.kind === 'file') {
         if (!file || el.files.length) continue;
         const bytes = Uint8Array.from(atob(file.bytes),letter => letter.charCodeAt(0)), transfer = new DataTransfer();
@@ -181,15 +198,15 @@ export async function fillAny(actions, file) {
         if (!await choose(el,action)) continue;
       } else if (action.kind === 'choice') {
         if (els.some(box => box.checked)) continue;
-        for (const pick of action.picks) if (els[pick]?.isConnected && !els[pick].checked) els[pick].click();
+        for (const pick of action.picks) if (els[pick] && plan.unchanged(els[pick]) && !els[pick].checked) els[pick].click();
         if (!action.picks.every(pick => els[pick]?.checked)) continue;
       } else {
         const select = el instanceof HTMLSelectElement, type = select ? HTMLSelectElement : el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
-        if (select ? el.value && el.selectedIndex > 0 : el.value) continue;
+        if (el.value) continue;
         const option = select && [...el.options].find(item => !item.disabled && plain(item.label) === plain(action.value));
         if (select && !option) continue;
         const value = select ? option.value : action.value, set = Object.getOwnPropertyDescriptor(type.prototype,'value').set;
-        el.focus({preventScroll:true}); set.call(el,value); tell(el,'input','change','blur');
+        el.focus({preventScroll:true}); if (!plan.unchanged(el) || el.value) continue; set.call(el,value); tell(el,'input','change','blur');
         if (select || !plain(action.value) ? el.value !== value : !plain(el.value)) continue;
       }
       filled.push(action.n);
@@ -226,7 +243,17 @@ export function planAny(fields, {profile = {}, extras = {}, answers = [], resume
     location:[profile.city,profile.country].filter(Boolean).join(', ')};
   const facts = {...(profile.salary && {salary:profile.salary}),...(profile.notice && {start:profile.notice})};
   // Some portals put the button's words in the name: "Resume Choose file".
-  const named = field => ({...field,label:field.kind === 'file' ? field.label.replace(/^\*\s*/,'').replace(/(\S)\s+(?:choose|select|upload|browse|attach|drag|drop)\b.*$/i,'$1') : field.label.replace(/^\*\s*/,'')});
+  const named = field => {
+    let label=field.label.replace(/^\*\s*/,'');
+    const original=label;
+    if (field.kind==='file') label=label.replace(/(\S)\s+(?:choose|select|upload|browse|attach|drag|drop)\b.*$/i,'$1');
+    else if (['text','combo','select'].includes(field.kind)) {
+      label=label.replace(/^((?:(?:first|last|full) name|(?:confirm |re-enter )?e-?mail(?: address)?|phone|(?:mobile|cell) phone(?: number)?|country\s*\/\s*region|city\s*\/\s*town))\s*\((?:required|optional)\)$/i,'$1')
+        .replace(/^(?:confirm|re-enter) e-?mail(?: address)?$/i,'Email')
+        .replace(/^country\s*\/\s*region$/i,'Country').replace(/^city\s*\/\s*town$/i,'City');
+    }
+    return {...field,label,reviewLabel:field.kind==='file'?label:original};
+  };
   const open = fields.filter(field => !field.has && !(field.checked && field.kind !== 'checkbox')).map(named);
   // Province lists differ, so each field gets the saved province in its own wording.
   const local = open.filter(field => extras.province && isProvince(field.label) && ['text','select','combo'].includes(field.kind) &&
@@ -238,7 +265,7 @@ export function planAny(fields, {profile = {}, extras = {}, answers = [], resume
   for (const action of actions.sort((a,b) => a.n - b.n)) {
     // A place list shows more than the city, so the region has to match too.
     if (action.kind === 'place') Object.assign(action,{kind:'combo',value:profile.city ?? '',place:[profile.country,...provinceNames(extras.province)].filter(name => name?.length > 2)});
-    const field = of(action.n), label = field.label || (action.kind === 'file' ? 'Resume' : '');
+    const field = of(action.n), label = field.reviewLabel || field.label || (action.kind === 'file' ? 'Resume' : '');
     if (!['text','select','choice','file','combo'].includes(action.kind) || (action.kind === 'combo' && !action.value) || !label || own(label) || (action.kind === 'file' && !accepts(field.accept,resume.type))) {
       if (field.required || action.kind === 'file') left.add(label || 'Unlabelled question');
       continue;

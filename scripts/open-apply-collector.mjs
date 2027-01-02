@@ -1,5 +1,6 @@
 // Reads only the columns needed from the compressed daily files, through
 // byte ranges. Descriptions are never downloaded or republished.
+import { checkResponse } from './source-health.mjs';
 import { zstdDecompressSync } from 'node:zlib';
 import { parquetMetadataAsync, parquetReadObjects } from 'hyparquet';
 import { classifyLocation, countries, matchesJob, postedTime, roleOptions } from '../web/lib/jobs.mjs';
@@ -134,7 +135,11 @@ export async function collectOpenApply({source, now, previous, read, normalize, 
   check(stamp <= current && current-stamp < 2*day);
   for (const job of previous?.values() ?? []) if (job.source === source.name) check(!(postedTime(job.sourceSnapshot) > stamp));
 
-  const budget = { bytes:0, requests:0, deadline, fetcher };
+  const budget = { bytes:0, requests:0, deadline, async fetcher(url,init) {
+    const response = await fetcher(url,init);
+    checkResponse(response,source.name,now);
+    return response;
+  } };
   const rows = [], ids = new Set();
   for (const platform of platforms) {
     const file = files.get(date+'/'+platform);

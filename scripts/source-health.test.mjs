@@ -185,6 +185,8 @@ test('Remote OK isolates a single malformed listing, reports it through an outag
   assert.equal(outage.release,initial.release);
   assert.equal(outage.sourceHealth[remote.name].rejected,1);
   assert.equal(outage.sourceHealth[remote.name].reason,'validation');
+  assert.equal(outage.sourceHealth[remote.name].detail,"invalid-rows");
+  assert.equal(outage.sourceHealth[remote.name].oldestVerified,iso(0));
   assert.equal(outage.retryAfter[remote.name],new Date(ts(3)+remote.minMinutes*60_000).toISOString());
   const during=await run(4,async()=>assert.fail('must wait until allowed'));
   assert.ok(during.unchanged);
@@ -208,4 +210,20 @@ test('Remote OK does not treat old, future or rolled-back public snapshots as ne
     assert.equal(report.sourceHealth[remote.name].reason,'validation');
     assert.equal(report.sourceChecks[remote.name],prior.sourceChecks[remote.name]);
   }
+});
+
+test('one Hub 429 pauses the other datasets without claiming they were requested',async t=>{
+  const {folder,read}=await setup(t);
+  const hubs=sources.filter(s=>['cleanfeeds','storesignal','open-apply'].includes(s.id));
+  assert.equal(hubs.length,3);
+  let requests=0;
+  const run=hour=>refresh({folder,sourceSet:[remotive,...hubs],scheduled:true,now:iso(hour),
+    fetcher:async url=>url===remotive.endpoint?success(url):(++requests,limited())});
+  await run(1);
+  await run(3);
+  const manifest=await read();
+  assert.equal(requests,1);
+  assert.equal(manifest.sourceHealth[hubs[1].name].reason,'hub-pause');
+  assert.equal(manifest.sourceHealth[hubs[1].name].lastAttempt,null);
+  assert.equal(manifest.retryAfter[hubs[1].name],manifest.retryAfter[hubs[0].name]);
 });

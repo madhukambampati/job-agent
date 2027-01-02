@@ -12,7 +12,7 @@ import Hero from './hero';
 import {currentOpenings,enrichOpening,hideBoardCopies,isFollowedOpening,mergeOpenings,refreshBookmark} from './lib/followed-openings.mjs';
 import {useFollowedOpenings} from './use-followed-openings';
 import {FirstSteps} from './first-steps';
-import {discoveryDefaults,rankListings,similarOpenings,hasDescription,postingAge} from './lib/discovery.mjs';
+import {employerBrowseFilter,discoveryDefaults,rankListings,similarOpenings,hasDescription,postingAge} from './lib/discovery.mjs';
 import {withinPublicationWindow} from './lib/publication-window.mjs';
 import DiscoveryFields,{SupportCoverage,SupportDetails} from './discovery-fields';
 import {suggestQuery} from './lib/suggest.mjs';
@@ -147,6 +147,8 @@ function JobMeta({job,filter}) {
     {canadaEligibility(job) && <span>{canadaEligibility(job)}</span>}
     {['entry','experienced','senior','leadership'].includes(job.level) && <span>{job.level==='entry'?'Entry level':employmentLabel(job.level)}</span>}
     {Number.isFinite(job.discovery?.experience) && <span>{job.discovery.experience}+ years</span>}
+    {!!filter.includeUnknown && (filter.type && !type || filter.workplace && !job.workplace) &&
+      <span className="unknown-terms">Unconfirmed · {[filter.type && !type && 'employment type',filter.workplace && !job.workplace && 'workplace'].filter(Boolean).join(', ')}</span>}
     {paySignal(job,filter) && <span>{paySignal(job,filter)}</span>}
     {type && <span><BriefcaseBusiness size={14}/>{employmentLabel(type)}{hourlySchedule && ' schedule'}</span>}
   </div>;
@@ -386,7 +388,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     segment!=='remote' && segment!=='sponsorship';
   const directFiles=employerFiles(manifest,key);
   const employerDefault = preferEmployers && directFiles.length>0;
-  const filter = employerDefault ? {...chosenFilter,destination:'direct'} : chosenFilter;
+  const [confirmedOnly,setConfirmedOnly]=useState(false);
+  const selectedFilter = employerDefault ? {...chosenFilter,destination:'direct'} : chosenFilter;
+  const filter = list==='feed' ? employerBrowseFilter(selectedFilter,confirmedOnly) : selectedFilter;
   const status=useConnection();
   const [hidden,setHidden]=useState(getHidden);
   const [comparisons,setComparisons]=useState<any[]>([]);
@@ -491,7 +495,9 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   function set(name:string, value:string|boolean) {
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
     setError(''); setExplore(null);
+    if (name==='includeUnknown') setConfirmedOnly(!value);
     if (name==='destination') {
+      setConfirmedOnly(false);
       setDefaultSite(false);
       setIncludeLinks(!value && !!directFiles.length);
     }
@@ -508,12 +514,13 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     setCount(batch);
   }
   function reset(keepSearch=false,clearRemembered=false) {
+    setConfirmedOnly(false);
     if(clearRemembered) remember(keepSearch?country:initialCountry,defaults);
     detailRequest.current?.abort(); setOpening(''); setSelection(null);
     if (!keepSearch) { setCountry(initialCountry); countrySelected.current=true; }
     setStarter(false);
     setDefaultSite(true); setIncludeLinks(null); setSort('');
-    setExplore(null); setError(''); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
+    setExplore(null); setError(''); setConfirmedOnly(false); updateFilter(keepSearch ? {...defaults,query:filter.query} : defaults);
     setExcluded(''); setMinMatch(''); setCount(batch);
   }
   const check = React.useCallback(async (manual = false) => {
@@ -628,6 +635,10 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
       // A high score on a month-old posting cannot displace a fresh match.
       const stale=new Set(ranked.filter(job=>['old','older'].includes(postingAge(job,now))));
       ranked.sort((a,b)=>Number(stale.has(a))-Number(stale.has(b)));
+    }
+    if (filter.destination==='direct' && filter.includeUnknown) {
+      const missing=(job:any)=>Number(Boolean(filter.type && !employmentType(job) || filter.workplace && !job.workplace));
+      ranked.sort((a,b)=>missing(a)-missing(b));
     }
     return ranked;
   };
@@ -926,7 +937,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   const advancedCount = Object.keys(defaults).filter(field =>
     !['role','days','query'].includes(field) && chosenFilter[field] !== defaults[field]).length + Number(!!excluded) + Number(!!minMatch);
   function autoApply() {
-    const preferences={...filter, country, excluded, minMatch:minMatch || '70', resumeId:version,
+    const preferences={...selectedFilter, country, excluded, minMatch:minMatch || '70', resumeId:version,
       ...(segment === 'sponsorship' && !filter.sponsorship ? {sponsorship:'available'} : {})};
     // An unsaved resume cannot cross a full-page navigation. Keep this
     // queue in the same document, without serializing the resume.
@@ -947,7 +958,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
   }
   const sourceLabel=filter.destination==='direct'?(compact?'Direct':'Direct to employer')
     :filter.destination==='board'?'Job boards':filter.destination || (compact?'Sources':'All sources');
-  const presets=<SearchPresets value={{filter,country,excluded,minMatch}} defaults={defaults} restore={preset=>{
+  const presets=<SearchPresets value={{filter:selectedFilter,country,excluded,minMatch}} defaults={defaults} restore={preset=>{
           reset();setDefaultSite(false);setIncludeLinks(!preset.filter.destination);
           countrySelected.current=true;setCountry(preset.country);setExcluded(preset.excluded);updateFilter(preset.filter);
           setMinMatch(selectedResume?preset.minMatch:'');setList('feed');
@@ -1042,7 +1053,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     </section>
     <section className="wrap results" id="results">
       <div className="job-rail">
-      {home && list==='feed' && !matching && <FirstSteps home compact={compact} preferences={remembered} resume={preferredResume(versions)}/>}
+      {home && list==='feed' && !matching && <FirstSteps home compact={compact} preferences={remembered} resume={selectedResume ?? preferredResume(versions)}/>}
       {home && list==='feed' && !matching && (!paired && !compact || starter && country!=='canada') && <p className="search-guidance">
         {starter ? <>Choose your country, role and work mode. {country==='canada'?'Fresh openings at followed companies come first when available.':'No Canadian feed is available. Showing worldwide listings.'}</> :
           <>Country, role, work mode, job type and pay filters are remembered on this device. <a href="/profile/#preferences">Edit preferences</a></>}
@@ -1062,7 +1073,7 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
         </div>
         {!compact && presets}
       </div>
-      <div className="job-utilities">
+      <div className="job-utilities" id="resume-for-jobs" tabIndex={-1}>
         {paired && !matching ? <details className="match-resume">
           <summary><FileText size={15}/> Match resume <ChevronDown size={14}/></summary>
           <p>This selection is for matching. <a href="/profile/#resume">Manage the file sent by Apply in Profile</a>.</p>
@@ -1205,8 +1216,6 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
             </div>
             <div className="job-facts">
               <JobMeta job={job} filter={filter}/>
-              {!!filter.includeUnknown && (filter.type && !employmentType(job) || filter.workplace && !job.workplace) &&
-                <p className="muted">Unconfirmed · {[filter.type && !employmentType(job) && 'employment type',filter.workplace && !job.workplace && 'workplace'].filter(Boolean).join(', ')}</p>}
               {publishedPay(job) && <p className="salary">{publishedPay(job)}</p>}
               {!featured && score!=null && <div className="row-evidence"><Evidence rows={evidence} excerpt={job.descriptionTruncated}/></div>}
               {['available', 'conditional'].includes(job.sponsorship.status) && <p className="sponsored-role">Visa sponsorship · {sponsorshipLabels[job.sponsorship.status]}</p>}

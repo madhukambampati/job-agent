@@ -38,14 +38,14 @@ export function FirstSteps({home=false,compact=false,resume=preferredResume(read
   if(paired) return <PairedSteps home={home}/>;
   if(resume && preferences && reviewed && sent) return null;
   const steps=[
-    ['Add resume','/profile/#resume',!!resume],
+    ['Add resume',home && !resume?'#resume-for-jobs':'/profile/#resume',!!resume],
     ['Set preferences','/profile/#preferences',preferences],
     ['Review matching jobs',home?'#openings':'/jobs/#openings',reviewed],
     ['Apply on the employer form',home?'#openings':'/jobs/#openings',sent],
   ] as const;
   return <section className="first-steps" aria-label="Get started">
     {compact && <button type="button" className="steps-toggle" aria-expanded={expanded} aria-controls="getting-started" onClick={()=>expand(!expanded)}>
-      <ShieldCheck size={16}/> Your next steps <small>Profile {percent}%</small><ChevronDown size={16}/>
+      <ShieldCheck size={16}/> Your next steps <small>{!resume?'Add resume':!preferences?'Set preferences':'Profile '+percent+'%'}</small><ChevronDown size={16}/>
     </button>}
     <div className="steps-list" id="getting-started" hidden={compact && !expanded}>
     <div><strong>Your next steps</strong><small><ShieldCheck size={14}/> Profile {percent}% · No account needed</small>

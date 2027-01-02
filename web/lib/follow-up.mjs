@@ -77,3 +77,11 @@ export const lastFollowUp = ({timeline = []}) => timeline.findLast(event => even
 
 // Opens the applicant's own mail app with a draft. They check it and press Send.
 export const mailDraft = (email,title,text) => 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?subject=' + encodeURIComponent('Application for ' + line(title,120)) + '&body=' + encodeURIComponent(text);
+
+// Calendar history is retained. Only explicit reminders on active records
+// belong on the action list. Suggested dates have not been scheduled.
+export function followUpAgenda(calendar,today) {
+  return calendar.filter(({kind,date,item})=>kind==='Follow-up' && date &&
+    !['Rejected','Withdrawn','Closed'].includes(item.status))
+    .map(event=>({...event,when:event.date<today?'Overdue':event.date===today?'Today':'Upcoming'}));
+}

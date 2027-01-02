@@ -1,5 +1,5 @@
 import {skillMentions} from './jobs.mjs';
-import {skillClaims,uncertain} from './scoring.mjs';
+import {attributedElsewhere,skillClaims,uncertain} from './scoring.mjs';
 import {reusable} from './one-tap.mjs';
 
 // Reminders from the applicant's own resume beside an employer's question.
@@ -19,18 +19,29 @@ const contact = /@|https?:|www\.|linkedin|github\.com|\d{3}[-. ]\d{3,4}/i;
 const isList = line => (line.match(/[,;]/g)?.length ?? 0) + 1 >= line.split(/\s+/).length / 3;
 
 // Join a line that a PDF broke in the middle of a sentence.
-export function resumeLines(text) {
+export function evidenceLines(text) {
   const rows = [];
-  for (const raw of (text ?? '').split(/\r?\n/)) {
+  for (const [at,raw] of (text ?? '').split(/\r\n?|\n/).entries()) {
     const line = raw.trim();
-    if (!line) { rows.push(''); continue; }
-    if (rows.at(-1) && !bullet.test(line) && /^\p{Ll}/u.test(line)) rows[rows.length-1] += ' ' + line;
-    else rows.push(line);
+    if (rows.at(-1)?.text && !bullet.test(line) && /^\p{Ll}/u.test(line)) rows.at(-1).text += ' '+line;
+    else rows.push({line:at+1,text:line});
   }
-  // A row with separators is a heading or a job title, not something done.
-  return rows.filter(line => !line.includes(' | ')).map(line => line.replace(bullet,'').replace(/^[\p{L}\d &/,+-]{2,48}:\s+/u,'').replace(/\s+/g,' ').trim())
-    .flatMap(line => line.split(/(?<=[a-z\d)][.!?])\s+(?=\p{Lu})/u))
-    .filter(line => line.length >= 25 && line.length <= 600 && !contact.test(line) && !uncertain.test(line));
+  const evidence=new Map();
+  for (const {line,text} of rows) {
+    if (text.includes(' | ') || attributedElsewhere.test(text)) continue;
+    const body=text.replace(bullet,'').replace(/^[\p{L}\d &/,+-]{2,48}:\s+/u,'').replace(/\s+/g,' ').trim();
+    for (const part of body.split(/(?<=[a-z\d)][.!?])\s+(?=\p{Lu})/u)) {
+      if (part.length < 25 || part.length > 600 || contact.test(part) || uncertain.test(part) ||
+          attributedElsewhere.test(part) || personal.test(part) ||
+          /\b(?:salary|compensation|work permit|right to work|sponsorship|non[- ]?compete|criminal history|citizenship|bilingual|relatives?|driver['’]?s licen[cs]e)\b/i.test(part)) continue;
+      if (!evidence.has(part)) evidence.set(part,line);
+    }
+  }
+  return evidence;
+}
+
+export function resumeLines(text) {
+  return [...evidenceLines(text).keys()];
 }
 
 export function answerHint(question, resume) {

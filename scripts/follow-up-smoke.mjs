@@ -168,6 +168,21 @@ try {
   for(const [,method,cookie] of postingReads.slice(before)){assert.equal(method,'GET');assert.equal(cookie,undefined);}
   assert.ok(await wide(paste.page)<=0);
   if(shots) await paste.page.screenshot({path:shots+'/paste-link.png',fullPage:true});
+  // A typed value can match the import exactly. Clearing the URL should
+  // reset only the imported fields, even if the read completed later.
+  const pastedLink=paste.page.getByLabel('Job link');
+  const typedCompany=paste.page.getByLabel('Company',{exact:true});
+  await typedCompany.fill('Birch');
+  await pastedLink.fill('https://jobs.ashbyhq.com/birch/'+named);
+  await paste.page.getByText('Filled in from the posting.').waitFor();
+  await pastedLink.fill('');
+  await paste.page.waitForFunction(()=>!document.querySelector('.add-job textarea').value);
+  assert.equal(await paste.page.getByLabel('Job title',{exact:true}).inputValue(),'');
+  assert.equal(await typedCompany.inputValue(),'Birch');
+  await pastedLink.fill('https://jobs.lever.co/birch/'+named);
+  await paste.page.getByText(/Lever restricts website imports/).waitFor();
+  assert.equal(postingReads.length,before+3);
+  assert.equal(await typedCompany.inputValue(),'Birch');
   // Two lines of a posting show the terms found, never a percentage.
   await paste.page.getByLabel('Job link').fill('');await paste.page.getByLabel('Job title',{exact:true}).fill('SDET');
   await paste.page.getByRole('textbox',{name:/^Job description/}).fill('Test our app with Playwright.');

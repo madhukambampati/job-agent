@@ -1,5 +1,5 @@
 import { hasTerm, matchesJob, skillMentions } from './jobs.mjs';
-import { describesExistingTests, scoreResume, skillClaims, uncertain } from './scoring.mjs';
+import { attributedElsewhere, describesExistingTests, scoreResume, skillClaims, uncertain } from './scoring.mjs';
 import { cleanResumeLines } from './document-input.mjs';
 
 const bullet = /^(\s*(?:[-–—*]\s+|[•●▪◦‣·➢►\uf0b7\uf0a7]\s*))/u;
@@ -396,7 +396,7 @@ function prioritizeWork(lines, refs, priority, description, title, excluded, rol
     const marker = line.match(bullet)?.[0] ?? '';
     const text = line.slice(marker.length).trim();
     const topic = marker && inWork && text.match(topicLabel)?.[0];
-    const body = topic && !otherOwner.test(topic) ? text.slice(topic.length) : text;
+    const body = topic && !attributedElsewhere.test(text) && !otherOwner.test(topic) ? text.slice(topic.length) : text;
     if (excluded.has(index) || !(action.test(body) || marker && inWork && presentAction.test(body)) ||
         body.length > 400 || !canUse(body) || period ||
         /^(?:I )?\w+\s+by\b|[,:;]$/.test(body) || /\b(?:must have|applicants?|candidates?|desired skills)\b/i.test(body)) return null;
@@ -595,7 +595,7 @@ function summarize(lines, proofs, focus, record, signer, aggressive=false) {
   for (const proof of aggressive ? proofs : proofs.slice(0,1)) {
     if (proof.prior || opening.includes(proof.body)) continue;
     if (aggressive && (!proof.rank || (!proof.inWork && !/^I /i.test(proof.body)) ||
-        qualified.test(proof.body) || otherOwner.test(proof.body) || /[!?]$/.test(proof.body))) continue;
+        qualified.test(proof.body) || attributedElsewhere.test(proof.body) || otherOwner.test(proof.body) || /[!?]$/.test(proof.body))) continue;
     const phrase=highlightPhrase(proof.body,aggressive ? 180 : 115);
     if (!phrase || opening.length > (aggressive ? 900 : 220)) continue;
     highlights.push(phrase);
