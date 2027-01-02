@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {CheckCircle, ArrowUpRight, ShieldCheck, FileText, Send} from 'lucide-react';
 import {affectsReview,browserStop,checkSingle,deliverySupported,labels,manualFallback,manualHandoff,sendSingle,singleTarget,singlePack,suggestions} from './lib/single-delivery.mjs';
+import {leverDirectory} from './lib/lever-route.mjs';
 import {download} from './lib/local.mjs';
 import {activeProfileId} from './lib/resume-choice.mjs';
 import {readSession} from './lib/auto-session';
@@ -92,6 +93,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
   const missing=offer?.fields.filter(key=>!values[key]?.trim())??[];
   const pending=phase==='checking'||phase==='sending';
   const done=phase==='sent'||phase==='unverified';
+  const binding=leverDirectory.forIntake(job.applyUrl);
   const manual=phase==='failed' && manualFallback(message) && !!singleTarget(job);
   function manualStep(event:React.MouseEvent,save:boolean) {
     try {
@@ -162,7 +164,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {phase==='failed' && <p>Nothing sent. Check Tracker for any earlier attempt.</p>}
     {manual && <div className="sd-docs">
       <strong>Complete this application manually</strong>
-      <p>Download the two documents you reviewed. Open the posting, attach them and submit on {job.company}’s site. Record the result in Tracker only after checking the employer’s response.</p>
+      <p>Download the two documents you reviewed. Open the posting, attach your resume and include the letter if the form accepts it. Submit on {job.company}’s site. Record the result in Tracker only after checking the employer’s response.</p>
       <div className="actions">
         <button type="button" onClick={()=>download('Resume.docx',files.resume,files.resume.type)}>Resume DOCX</button>
         <button type="button" onClick={()=>download('Cover-Letter.docx',files.letter,files.letter.type)}>Cover letter DOCX</button>
@@ -203,7 +205,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}
     <div className="actions">
       {!done && !pending && <button type="button" onClick={back}>Back to documents</button>}
-      {manual && <a className="primary" href={job.applyUrl} onClick={event=>manualStep(event,false)} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
+      {manual && <a className="primary" href={binding ? binding.posting+'/apply' : job.applyUrl} onClick={event=>manualStep(event,false)} rel="noopener noreferrer" target="_blank">Open employer posting <ArrowUpRight size={15}/></a>}
       {(phase==='failed'||done) && <a className={manual?'':'primary'} href="/application-tracker/">View in Tracker</a>}
     </div>
   </section>;

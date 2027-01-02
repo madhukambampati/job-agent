@@ -554,7 +554,7 @@ const remoteFailure = new Map([
   ['Remote OK returned too many invalid listings','invalid-rows'],
   ['Remote OK returned an invalid listing collection','format'],
 ]);
-async function collect(source, fetcher, now, previous, pause, deadline, report) {
+async function collect(source, fetcher, now, previous, pause, deadline, report, receivedAt) {
   const rss = source.id === 'wwr';
   const maxPages = source.maxPages ?? 1;
   let requests = 0;
@@ -594,6 +594,13 @@ async function collect(source, fetcher, now, previous, pause, deadline, report) 
   let confirmedClosure = false;
   for (let page = 0; page < maxPages; page++) {
     const data = await read(endpoint);
+    // A response can legitimately be newer than the start of collection,
+    // especially after other feeds have run. Never trust the provider clock
+    // to extend the cut-off. An actual future snapshot still fails closed.
+    if (source.id==='remote-ok') {
+      now=new Date(receivedAt()).toISOString();
+      report.checked=now;
+    }
     const normalized = normalizeListings(data, source, now, previous, report);
     if (!normalized.length || normalized.some(job => !job)) throw new Error(source.name + ' returned an invalid listing or empty response');
     confirmedClosure ||= normalized.some(job => isExpired(job,Date.parse(now)));
@@ -609,7 +616,8 @@ async function collect(source, fetcher, now, previous, pause, deadline, report) 
   return rows;
 }
 
-export async function refresh({ fetcher = fetch, folder = 'public/feed', now = new Date().toISOString(), sourceSet = sources, scheduled = false, pause = wait } = {}) {
+export async function refresh({ fetcher = fetch, folder = 'public/feed', now, receivedAt = now===undefined ? Date.now : ()=>Date.parse(now), sourceSet = sources, scheduled = false, pause = wait } = {}) {
+  now ??= new Date().toISOString();
   const started = Date.now();
   const manifestPath = folder + '/index.json';
   const old = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -619,7 +627,8 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
   }
   const collected = [];
   const sourceChecks = {}, sourceAttempts = {}, retryAfter = {}, failedSources = [], failures = {};
-  const time = Date.parse(now);
+  let time = Date.parse(now);
+  let latestCheck=time;
   const rejected = {};
   // The three datasets use one public Hub quota. Don't make two more
   // requests after throttling, or invent attempts for skipped datasets.
@@ -656,9 +665,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     try {
       // Commit a provider only after all its pages validate.
       const report = {};
-      collected.push(...await collect(source, fetcher, now, previous, pause, started + 260_000, report));
+      collected.push(...await collect(source, fetcher, now, previous, pause, started + 260_000, report, receivedAt));
       if (report.rejected) rejected[name]=report.rejected;
-      sourceChecks[name] = now;
+      sourceChecks[name] = report.checked ?? now;
+      if(report.checked) latestCheck=Math.max(latestCheck,Date.parse(report.checked));
       successes++;
     } catch (error) {
       if (!scheduled) throw error;
@@ -691,6 +701,10 @@ export async function refresh({ fetcher = fetch, folder = 'public/feed', now = n
     }
     return { release:old.release, jobs:[...previous.values()], unchanged:true };
   }
+  // Publish no earlier than the last successful observation. This does not
+  // advance the individual verification time of cached or stale listings.
+  time=latestCheck;
+  now=new Date(time).toISOString();
   // Check the window before deduplication so an aged mirror cannot displace
   // a current listing. This also prunes rows held during a partial outage.
   const jobs = trimToBudget(deduplicate(collected.filter(job=>withinPublicationWindow(job,time)),time).sort(newestFirst)).map(attachAtsUrl);

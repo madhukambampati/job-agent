@@ -1,6 +1,6 @@
 import {localDateKey} from './calendar.mjs';
 import {companyKey, guard, isLocalPreparation, validatePack} from './records.mjs';
-import {isTracked, outstandingReview, validateTimeline} from './track-job.mjs';
+import {appliedBefore,isTracked, outstandingReview, validateTimeline} from './track-job.mjs';
 
 // Extension JSON can authorize the same reviewed fill as a paired transfer.
 // A second click in this sheet may reuse exactly one untouched reservation.
@@ -26,6 +26,8 @@ export function checkHandoff(records,job,settings,baseId,reserved,now=new Date()
   // uses up the day's limit. Its draft is waiting in Tracker.
   if (!reserved && records.some(item=>item.pack && isTracked(job,[item]) && outstandingReview(item) && !isLocalPreparation(item)))
     throw new Error('You already have a draft of this job in Tracker. Open Tracker and continue from there.');
+  if (appliedBefore(job,records))
+    throw new Error('This job is already in Tracker. It may already have been sent. Check its status before continuing.');
   const {reason}=guard(counted,settings,now,job.company);
   if (reason) throw new Error(reason);
   const key=companyKey(job.company);

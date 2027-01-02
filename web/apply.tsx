@@ -41,7 +41,7 @@ import { validateApplication } from '../extension/validation.mjs';
 import { partners, fixture } from '../extension/partners.mjs';
 import { validatePartners, contactProfile } from '../extension/employer-target.mjs';
 import { submissionPartner, submissionPack } from './lib/partner-export.mjs';
-import { applicationUrlLimit, appliedBefore, isTracked, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch } from './lib/track-job.mjs';
+import { applicationUrlLimit, appliedBefore, isTracked, trackJob, recordReview, recordReportedOutcome, canSaveMatch, saveReviewMatch, compareSavedMatch } from './lib/track-job.mjs';
 
 export type Version = { id:string, name:string, text:string, updatedAt?:number };
 export type ApplicationJob = { title:string, company:string, description?:string, descriptionTruncated?:boolean, metadataOnly?:boolean, directEmployer?:boolean, source:string, applyUrl:string };
@@ -225,6 +225,8 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
   }
   const savedVersion = versions.find(v => v.id === version);
   const resumeName = inputName || savedVersion?.name || '';
+  const comparison:{previous:string,update?:()=>boolean}|undefined=!prepared && !locked && draft && inTracker && report?.score!=null
+    ? compareSavedMatch(job,resumeName,baseId,report.score) : undefined;
   const displayedName = savedVersion ? savedResumeLabel(savedVersion,versions) : resumeLabel(resumeName,'Pasted text');
   const sourceUrl = safeHttps(job.applyUrl);
   const [assisted,setAssisted]=useState<ReturnType<typeof validatePack>>();
@@ -665,6 +667,13 @@ export default function Apply({ job:originalJob, versions, setVersions, base, se
           <p>These drafts use your resume and the job title. The posting lacks a description, so there’s no match score yet. Add the full description to tailor both drafts.</p>
           {dirty ? <p>Save any edits before replacing these drafts.</p> : readPosting || readGreenhouse}
         </section> : <MatchSummary report={report} excerpt={!!job.descriptionTruncated && description === job.description}/>}
+        {comparison && <div className="actions">
+          <span>Tracker saved {comparison.previous}% for this job. This review scores {report?.score}%.</span>
+          {comparison.update && <button type="button" disabled={busy} onClick={()=>{
+            setTrackMessage(comparison.update?.() ? 'Updated only the saved match. Documents and status are unchanged.' :
+              'The record changed or could not be saved. Check Tracker.');
+          }}>Update saved match</button>}
+        </div>}
         {!!prior && description===prior.text && <p className="job-imported">Using the description you reviewed for this job in this tab.</p>}
         {!roleOnly && <details className="application-posting">
           <summary>Check the job description</summary>

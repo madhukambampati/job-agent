@@ -1,5 +1,11 @@
 # Job source registry
 
+## 0.6.79 · Snapshot time and approved aliases
+
+Remote OK can generate a snapshot after collection starts. Check it against the local clock after reading that response. Keep the publisher timestamp as the listing's verification time and the request start separately. Reject future, stale, malformed and backwards snapshots. Retain each eligible cached listing's own age on failure. A synthetic test covers a snapshot arriving 30 seconds into a 32-second request and a rejected snapshot one second beyond that boundary. The precise cause of the historical production outage is unconfirmed.
+
+The Lever alias lookup reads an existing licensed employer publication only. It does not query or scrape Lever for arbitrary links. No source permissions, external requests, Hub retry schedules or volume claims have been added.
+
 ## 0.6.78 · Lever pagination under individual board grants
 
 No new board or right is assumed. [Lever's public postings API](https://github.com/lever/postings-api) supports skip and limit. Only an approved release record with an expiry and explicit maxPages of 2 or 3 can read beyond one page of 100. The collector constructs offsets on the existing endpoint, preserves the shared read budget and rejects partial, overlapping, malformed or oversized snapshots. It accepts up to 250 jobs, stops at the first short page and treats a full final budget page as incomplete. Test data only. A valid grant remains necessary for collection, caching and display. Publication does not authorize delivery.

@@ -772,3 +772,19 @@ test('a pilot refuses unbounded, malformed and overlong custom receipt windows a
     assert.equal((await response.json()).receipt,expected===200?receipt:undefined);
   }
 });
+
+test('Bound Lever intake checks the same canonical employer vacancy during review and submission',async()=>{
+  const {handler,calls}=stub({bindPosting:true});
+  assert.equal((await (await handler(request())).json()).posting,posting().hostedUrl);
+  for(const url of ['',posting('eu').hostedUrl,posting().applyUrl]) {
+    const body=packet();
+    if(url) body.set('posting',url);
+    assert.equal((await handler(request(body))).status,400);
+    assert.equal(calls.length,0);
+  }
+  const body=packet();
+  body.set('posting',posting().hostedUrl);
+  assert.equal((await handler(request(body))).status,201);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].init.body.has('posting'),false);
+});

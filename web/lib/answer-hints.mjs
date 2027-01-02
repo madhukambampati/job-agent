@@ -27,7 +27,15 @@ export function evidenceLines(text) {
     else rows.push({line:at+1,text:line});
   }
   const evidence=new Map();
+  let excluded=false;
   for (const {line,text} of rows) {
+    const clean=text.replace(bullet,'').trim();
+    if(/^(?:work experience|professional experience|experience|employment(?: history)?|skills|projects|education|professional summary):?$/i.test(clean)) excluded=false;
+    if(/^(?:(?:team|other|their|future|learning|career|personal|project|my|our) )*(?:goals?|objectives?|requirements?|plans?|training(?: only)?|achievements of others|team achievements|wish list|to learn|skills to learn|responsibilities|hypothetical examples?|no experience|teammates?):?$/i.test(clean)) excluded=true;
+    // Never detach a qualifier or a different owner from an action. Only
+    // known section labels can be removed from an individual bullet.
+    if(excluded || uncertain.test(clean) || (/^[^:\n]{1,80}:/.test(clean) &&
+        !/^(?:test tools|tools|frameworks|technical skills|skills|mentoring|leadership|root cause analysis|migration|automation|test automation|testing|qa|api testing|api automation|data validation|quality assurance|projects?|experience):\s+/i.test(clean))) continue;
     if (text.includes(' | ') || attributedElsewhere.test(text)) continue;
     const body=text.replace(bullet,'').replace(/^[\p{L}\d &/,+-]{2,48}:\s+/u,'').replace(/\s+/g,' ').trim();
     for (const part of body.split(/(?<=[a-z\d)][.!?])\s+(?=\p{Lu})/u)) {

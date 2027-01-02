@@ -112,3 +112,33 @@ test('a leftover draft pairs only with one record of the same job that went furt
   assert.deepEqual(duplicateDrafts([draft,kept,{...kept,id:'c'}]),[]);
   assert.equal(mergeDraft([draft,kept],'a','missing'),null);
 });
+
+import {compareSavedMatch} from '../web/lib/track-job.mjs';
+test('A stale estimate can be replaced by choice only on the same untouched draft',t=>{
+  const storage=new Map();
+  const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),
+  }});
+  t.after(()=>{if(before) Object.defineProperty(globalThis,'localStorage',before);else delete globalThis.localStorage;});
+  const key='careerkit:tracker';
+  assert.equal(trackJob(job,'Ready for review','Synthetic','0'),'added');
+  const [saved]=JSON.parse(storage.get(key));
+  const compare=()=>compareSavedMatch(job,'Synthetic','',78);
+  const initial=compare();
+  assert.equal(initial.previous,'0');
+  assert.equal(compareSavedMatch(job,'Other','',78).update,undefined);
+  for(const next of [{...saved,status:'Applied'},{...saved,status:'Submission unverified'},
+    {...saved,receipt:'TEST-1'},withTrackerEvent(saved,'edited')]) {
+    storage.set(key,JSON.stringify([next]));
+    assert.equal(initial.update(),false);
+    assert.equal(compare().update,undefined);
+  }
+  storage.set(key,JSON.stringify([saved]));
+  assert.equal(compare().update(),true);
+  const [updated]=JSON.parse(storage.get(key));
+  assert.equal(updated.score,'78');
+  assert.equal(updated.timeline.at(-1).kind,'match');
+  assert.equal(updated.status,saved.status);
+  assert.equal(compare(),undefined);
+});

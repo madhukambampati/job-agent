@@ -1,9 +1,10 @@
 import {validatePartners,partnerFor,exactRecord,validReceiptId,contactProfile} from '../../extension/employer-target.mjs';
 import {fixture,partners} from '../../extension/partners.mjs';
+import {leverDirectory} from './lever-route.mjs';
 import {singleGrants} from './single-grants.mjs';
 import {approvedIntakeUrl} from './partner-route.mjs';
 import {validatePack,bankFields} from './records.mjs';
-import {isTracked,stageReview,withTrackerEvent,readTimeline} from './track-job.mjs';
+import {appliedBefore,isTracked,stageReview,withTrackerEvent,readTimeline} from './track-job.mjs';
 import {localDateKey} from './calendar.mjs';
 import {saveLocal,validateLocal} from './local.mjs';
 import {checkHandoff} from './handoff.mjs';
@@ -24,11 +25,17 @@ export function singleHeaders(headers,now=Date.now()) {
   return headers.replace("connect-src 'self';","connect-src 'self' "+allowed.join(' ')+';');
 }
 
+function cutoff(grant,url) {
+  const binding=leverDirectory.forIntake(url);
+  return Math.min(Date.parse(grant.expires),binding ? Date.parse(binding.expires) : Infinity);
+}
 export function singleTarget(job,now=Date.now()) {
   if (!grants.length || !job || typeof job.description!=='string' || !job.description.trim()) return;
   const url=approvedIntakeUrl(job,now);
   const grant=partnerFor(grants,url,job.company,now);
   if (!grant || url!==grant.origin+'/jobs/'+job.sourceId || grant.origin===globalThis.location?.origin) return;
+  const binding=leverDirectory.forIntake(url);
+  if(binding && (binding.approval!==grant.approval || !(now<Date.parse(binding.expires)))) return;
   return grant;
 }
 
@@ -71,8 +78,14 @@ const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.docum
 // No text supplied by an employer becomes a prompt, action or recipient.
 export function parseCheck(info,job,approval) {
   const required=['version','job','company','title','approval','step','fields'];
+  const binding=leverDirectory.forIntake(job.applyUrl);
   const receiptCheck=info?.receiptCheck===true;
   if (info?.step==='ready') {
+    if(binding) {
+      if(info.posting!==binding.posting || info.processing!=='lever-comments-v1' ||
+          binding.approval!==approval || !(Date.now()<Date.parse(binding.expires))) throw new Error(unavailable);
+      required.push('posting');
+    }
     required.push('processing');
     if (receiptCheck) required.push('receiptCheck');
   }
@@ -135,7 +148,7 @@ export async function checkSingle(job,signal) {
     const result=parseCheck(await exchange(job,signal),job,grant.approval);
     if (result.stop) return result;
     if (singleTarget(job)!==grant) throw new Error(unavailable);
-    const review=Object.freeze({fields:result.fields,processing:result.processing,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,Date.parse(grant.expires))});
+    const review=Object.freeze({fields:result.fields,processing:result.processing,receiptCheck:result.receiptCheck,until:Math.min(Date.now()+10*60_000,cutoff(grant,job.applyUrl))});
     requests.set(review,{grant,job});
     return review;
   } catch (cause) {
@@ -185,6 +198,7 @@ export function applicantSnapshot() {
 // An exact, untouched bookmark is not a submission. Do not reopen a prior
 // attempt merely because someone changed its status back to Saved.
 export function canStart(job,rows=tracker()) {
+  if (appliedBefore(job,rows)) return false;
   const matches=rows.filter(row=>isTracked(job,[row]));
   if (!matches.length) return true;
   const [row]=matches;
@@ -286,6 +300,8 @@ export async function sendSingle({review,values,pack,files,score,signal,settings
   body.append('attempt',attempt);
   body.append('approval',grant.approval);
   body.append('processing',review.processing);
+  const binding=leverDirectory.forIntake(job.applyUrl);
+  if(binding) body.append('posting',binding.posting);
   for (const key of review.fields) body.append(key,values[key].trim());
   for (const [key,name] of [['resume','Resume.docx'],['letter','Cover-Letter.docx']]) {
     const file=files[key];
@@ -352,7 +368,8 @@ function rememberLookup(row,grant,attempt,proof,fingerprint) {
   try {
     const entry={url:row.url,approval:grant.approval,attempt,proof,fingerprint,
       intakeAt:intakeEvent(row).at,date:row.date,
-      until:Math.min(Date.now()+lookupLifetime,Date.parse(grant.expires))};
+      posting:leverDirectory.forIntake(row.url)?.posting,
+      until:Math.min(Date.now()+lookupLifetime,cutoff(grant,row.url))};
     const encoded=JSON.stringify(entry);
     sessionStorage.setItem(lookupKey(row.id),encoded);
     if (sessionStorage.getItem(lookupKey(row.id))===encoded) return true;
@@ -373,6 +390,9 @@ function lookupFor(row) {
       if (data) forgetLookup(row.id);
       return;
     }
+    const binding=leverDirectory.forIntake(row.url);
+    if(data.posting!==binding?.posting || (binding && (binding.approval!==grant.approval ||
+        data.until>cutoff(grant,row.url)))) return;
     // Earlier tabs recorded only the frozen application fingerprint. Keep
     // their stricter no-edits rule until the original proof expires.
     if (data.intakeAt===undefined ? readTimeline(row.timeline).at(-1)?.kind!=='intake'

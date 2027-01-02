@@ -300,18 +300,18 @@ async function restore(file:File,roles:Role[],save:(m:Message[])=>void) {
   return true;
 }
 
-export default function ApplicationInbox({store,roles,initialRole,open}:{
-  store:ReturnType<typeof useInbox>, roles:Role[], initialRole:string, open:(id:string)=>void,
+export default function ApplicationInbox({store,roles,initialRole,recruiterReplies=false,open}:{
+  store:ReturnType<typeof useInbox>, roles:Role[], initialRole:string, recruiterReplies?:boolean, open:(id:string)=>void,
 }) {
   const {mail,save}=store;
   const [importing,setImporting]=useState(false);
   const [syncing,setSyncing]=useState(false);
   const [session,connect]=useState<Session>();
   const [selected,setSelected]=useState('');
-  const [category,setCategory]=useState('');
+  const [category,setCategory]=useState(recruiterReplies?'Recruiter':'');
   const [query,setQuery]=useState('');
   const [role,setRole]=useState(initialRole);
-  const [unread,setUnread]=useState(false);
+  const [unread,setUnread]=useState(recruiterReplies);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const detail=useRef<HTMLElement>(null);

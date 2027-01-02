@@ -219,7 +219,7 @@ function BoardCard({item,edit,report,owner,saved}:{item:Application,edit:()=>voi
     {interview ? <span className="tr-date"><CalendarDays size={16}/>{shortDate(item.interview)}</span>
       : item.status==='Applied' && item.date && validTrackerDate(item.date)
         ? <span className="tr-score"><Check size={16}/>Applied {shortDate(item.date)}</span>
-        : item.score && <span className="tr-score" title="Estimated resume match"><Check size={16}/>{item.score}% match</span>}
+        : item.score && <span className="tr-score" title="Match when last saved"><Check size={16}/>Saved · {item.score}% match</span>}
     <Evidence item={item} owner={owner}/>
     {item.nextAction && <span className="tr-meta">Next · {item.nextAction}</span>}
     {review && <span className="tr-meta">Review details</span>}
@@ -229,7 +229,7 @@ function BoardCard({item,edit,report,owner,saved}:{item:Application,edit:()=>voi
 export default function Tracker() {
   const [records,setRecords] = useState(readApplications);
   const inbox=useInbox();
-  const [mailRole,setMailRole]=useState<string|null>(null);
+  const [mailRole,setMailRole]=useState<{id:string,recruiter?:boolean}|null>(null);
   const unread=inbox.mail?.filter(m=>!m.read).length??0;
   const mailCounts=new Map<string,number>();
   const pendingReplies=new Map<string,Set<string>>();
@@ -241,6 +241,7 @@ export default function Tracker() {
       pendingReplies.set(m.applicationId,categories);
     }
   }
+  const recruiterReply=records.find(row=>pendingReplies.get(row.id)?.has('Recruiter'));
   const results=useTapResults(true);
   // Pending, blocked and failed cloud attempts are separate from saved
   // reviews. Never offer a second form for a job the service is handling.
@@ -275,7 +276,7 @@ export default function Tracker() {
   useEffect(()=>{
     function openView() {
       const hash=location.hash;
-      setMailRole(hash==='#inbox'?'':null);
+      setMailRole(hash==='#inbox'?{id:''}:null);
       setView(hash==='#calendar'?'Calendar':['#board','#review'].includes(hash)?'Board':'List');
       setQuery('');
       setStatus(hash==='#review'?'Ready for review':'');
@@ -476,12 +477,16 @@ export default function Tracker() {
     </div>
     <div className="tr-sections" role="group" aria-label="Tracker sections">
       <button aria-pressed={mailRole===null} onClick={()=>setMailRole(null)}><ClipboardList size={17}/> Applications</button>
-      <button aria-label="Inbox" aria-pressed={mailRole!==null} onClick={()=>setMailRole('')}>
+      <button aria-label="Inbox" aria-pressed={mailRole!==null} onClick={()=>setMailRole({id:''})}>
         <Mail size={17}/> Inbox {!!unread&&<span title={unread+' unread'}>{unread}</span>}
       </button>
     </div>
-    {mailRole!==null ? <ApplicationInbox store={inbox} roles={records} initialRole={mailRole}
+    {mailRole!==null ? <ApplicationInbox key={JSON.stringify([mailRole.id,!!mailRole.recruiter])} store={inbox} roles={records} initialRole={mailRole.id} recruiterReplies={mailRole.recruiter}
       open={id=>{const item=records.find(r=>r.id===id); if(item) editor(item);}}/> : <>
+    {recruiterReply&&<div className="actions notice" role="status">
+      <span><strong>Unread in Inbox · Recruiter</strong> · {recruiterReply.title} · {recruiterReply.company}</span>
+      <button onClick={()=>setMailRole({id:recruiterReply.id,recruiter:true})}>Review recruiter messages</button>
+    </div>}
     {duplicates.slice(0,3).map(({draft:copy,kept})=><div className="actions notice" role="status" key={copy.id}>
       <span><strong>Same job twice?</strong> {copy.title} · {copy.company} is here as {copy.status} and as {kept.status}.</span>
       <button onClick={()=>{
@@ -532,7 +537,7 @@ export default function Tracker() {
         (item.status==='Submission unverified' && item.method==='Employer intake'))?'tr-pending':undefined}>
         <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}
           {pendingReplies.has(item.id)&&<small className="tr-meta">Unread · {[...pendingReplies.get(item.id)!].join(', ')}</small>}
-          {mailCounts.has(item.id)&&<button className="tr-mail-link" onClick={()=>setMailRole(item.id)}>
+          {mailCounts.has(item.id)&&<button className="tr-mail-link" onClick={()=>setMailRole({id:item.id})}>
             <Mail size={14}/> {mailCounts.get(item.id)} {mailCounts.get(item.id)===1?'message':'messages'}
           </button>}
         </td><td>{item.company}</td>
@@ -543,7 +548,7 @@ export default function Tracker() {
           <button onClick={() => editor(item)}><Pencil size={14}/> Edit</button>
           {item.status==='Submission unverified' && !ownerFor(item) && <ReceiptCheck item={item} saved={receiptSaved}/>}
           {canContinue(item) && !ownerFor(item) && <ReadyActions item={item} report={report}/>}
-          {canFollowUp(item) && <FollowUp item={item} save={changes=>saveFollowUp(item,changes)}/>}
+          {canFollowUp(item) && <FollowUp item={item} mail={inbox.mail??[]} save={changes=>saveFollowUp(item,changes)}/>}
         </td>
       </tr>)}</tbody></table></div>}
     {view === 'Board' && <div className="tr-board">{statuses.map(value => {

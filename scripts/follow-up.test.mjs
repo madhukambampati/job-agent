@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {followUpDate,followUpMessage,mailDraft,managerTitles,noteLimit,peopleSearches,personName} from '../web/lib/follow-up.mjs';
+import {followUpDate,followUpMessage,mailDraft,managerTitles,noteLimit,peopleSearches,personName,reviewedRecruiterNames} from '../web/lib/follow-up.mjs';
 
+test('only reviewed recruiter display names for this application are suggested locally',()=>{
+  const message={applicationId:'r1',category:'Recruiter',read:true,sender:'"Jamie Sample" <sender@example.test>'};
+  assert.deepEqual(reviewedRecruiterNames([message,message,{...message,sender:'Zoë Marin <second@example.test>'}],'r1'),['Jamie Sample','Zoë Marin']);
+  const skipped=[{read:false},{category:'Interview'},{applicationId:'r2'},{applicationId:''},...[
+    'Recruiting Team <sender@example.test>','Jamie Sample <no-reply@example.test>','Jamie Sample <a@example.test>, Name Other <b@example.test>',
+    'Name\u202e Other <sender@example.test>','sender@example.test','<img src=x>', 'Team Careers','A Name\nB Name <sender@example.test>',
+  ].map(sender=>({sender}))];
+  assert.deepEqual(reviewedRecruiterNames(skipped.map(change=>({...message,...change})),'r1'),[]);
+  assert.deepEqual(reviewedRecruiterNames([{...message,applicationId:''}],'') ,[]);
+});
 test('hiring manager searches use the role and employer and leave no private data in links',()=>{
   assert.deepEqual(managerTitles('Senior SDET'),['QA Manager','Head of Quality','Engineering Manager']);
   assert.equal(managerTitles('Software Developer')[0],'Engineering Manager');assert.equal(managerTitles('Chef')[0],'Hiring Manager');

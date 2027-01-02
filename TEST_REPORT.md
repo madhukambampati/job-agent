@@ -1,5 +1,40 @@
 # AspirantsForYou · Application verification
 
+## 0.6.79 · Local verification
+
+The base was `ce5873d` on `careerkit/migration`. Tests used the existing local dependencies, Node 24.22.3, isolated build directories and Chromium. No live employer, applicant, job-board feed, mailbox, paid service, production credential, push or deployment was used. The website and extension point to an offline test setup in these checks.
+
+### Applicant outcomes
+
+| Check | Observed locally | Boundary |
+| --- | --- | --- |
+| Match and drafts | Apply showed the previous Tracker estimate, including a real saved zero. Recalculating left it alone until explicit confirmation. Conflicting records, concurrent edits and previous deliveries blocked replacements. | A match is an estimate from supplied text. No job-volume claim. |
+| Documents | In an extra synthetic check, 20 QA descriptions scored. Off, Honest and Aggressive produced 60 resume and letter pairs. Honest and Aggressive differed for all 20 intentionally reorderable samples. The evidence and claim checks found no unsupported output or injected employer/tenure claim. | This is a controlled corpus, not 20 live postings. It does not establish correctness for arbitrary resumes or guarantee a change when the original already fits. |
+| Screening | A pasted Playwright question returned an editable answer with the source line. A combined question about Playwright and sponsorship required the user. Unsupported, personal and legal answers were left for review. | A suggestion does not submit or save an answer. |
+| Apply and Tracker | Both a Jobs card and a pasted Lever link reached the simulated employer review. Tests checked consent, documents, processing changes, a lost response, delayed and incorrect receipts, manual fallback, throttling, blocked storage and concurrent records. The public URL and its intake could not produce two Tracker applications or share receipt display. | Only the controlled adapter returned receipts. Unconfirmed outcomes stay unverified. The public release has no employer enabled. |
+| Source timing | A Remote OK timestamp 30 seconds after collection began and two seconds before receipt passed. A timestamp one second after receipt was rejected. | The historical outage cause and current source health remain unverified. |
+| Inbox and follow-up | An unread recruiter message led to the linked job. The sender was hidden from follow-up suggestions until the message was opened. Selecting the name updated a local draft only. Links omitted the applicant and sender names. | A display name can be false. The user must verify it. No live inbox sync or hiring-manager lookup. |
+
+### Verification details
+
+- Typecheck, build and 857 Node tests passed with no failures, skips or cancellations. Static release checks ran separately.
+- All 44 browser workflows passed across the local runs. The complete website suite (29 scripts), extension suite (8) and offline simulation (1) each exited successfully. The six paired and submission workflows passed across the initial run and the corrected final workflow described below.
+- These are cumulative results. The long website run used an earlier local snapshot. The affected Apply, review, Tracker, Inbox, follow-up and employer scenarios were checked separately as changes landed. The final source was typechecked, built and ran all Node tests, the static audit and fresh follow-up, Inbox and Tracker checks. The recruiter shortcut returned to both sample messages when the general Inbox reopened. The complete website run took approximately 17 minutes here while other checks were running. Hosted CI timing was not measured.
+- Chromium checks for the screening draft and manual question recorded zero horizontal overflow at 320 and 1366 pixels in dark mode and 390 and 1280 in light mode. No outbound or non-GET requests were observed in that check. The touch test checked 2,327 targets with no issues. The offline Auto Apply fixture used no outside request or saved data. It is a simulation only.
+
+The controlled form matrix checked 119/119 fields on 11 Greenhouse forms, 108/108 on 11 Ashby forms and 75/75 on 11 Lever forms. The extension suite separately mapped 94/94 supported fields across six synthetic portal layouts. Each layout left five manual fields untouched. These numbers apply to those fixtures only.
+
+Early runs exposed issues during development.
+
+- TypeScript reported `TS18046: 'comparison.update' is of type 'unknown'`. The optional callback now has an explicit type and a guard.
+- The queue test timed out waiting for `/already in Tracker/`. The final guard now explains the hold. The existing check passed unchanged.
+- A concurrent fixture occupied the preview port. The failure was `SyntaxError: Unexpected token '<', "<title>Site</title>" is not valid JSON`. The website run was isolated from that competing server.
+- The first five paired workflows passed. The final workflow timed out waiting for Apply on a synthetic Lever card. Its mirror used an unsupported feed label and expected detail text on a collapsed card. The corrected fixture uses an existing allowed source and visible review behavior. Rerunning `node scripts/partner-export-smoke.mjs` passed the 19 single-submission scenarios, website-only form checks and extracted extension handoff. The paired result combines runs.
+
+### Release boundary
+
+The static audit covered 356 files and a locally paired extension. It found zero published employer intakes, zero website grants, zero matching employers, no configured Outlook integration and no audit failures. No public delivery, inbox alert delivery, identity verification, provider uptime or remote CI is established by these runs. Follow [the pilot requirements](PILOT_READINESS.md) before activating any provider.
+
 ## 0.6.78 · Local verification
 
 Branch `careerkit/migration`, based on local `1ffbdf0` over `f2fc868`. The new code is local only. No people lookup, job submission, live sign-in, mailbox read, email, push, deployment, paid call or background send. Simulated responses cannot establish provider or employer delivery.

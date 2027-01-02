@@ -115,3 +115,24 @@ test('an initial in the resume header becomes the full name from the profile, ne
   const draft = prepareApplication({...input,resume,name:'Taylor Example'});
   assert.ok(draft.changeEvidence.some(row=>row.change.includes('full name') && row.line===1 && row.evidence==='Taylor E'));
 });
+
+test('Aggressive promotes an independent matching PDF summary line with its original evidence',()=>{
+  const intro='Quality engineer specializing in release reliability.';
+  const generic='Supports release planning for distributed teams.';
+  const relevant='Builds Playwright test automation for checkout workflows.';
+  const run=(mode,line)=>prepareApplication({...input,description:'Playwright test automation required for browser releases.',
+    resume:['Example Applicant','Professional Summary',intro,generic,line,'Experience','QA Engineer | Sample | 2022 - Present'].join('\n'),tailoring:mode});
+  const promoted=run('aggressive',relevant);
+  assert.ok(promoted.resumeText.includes([intro,relevant,generic].join('\n')));
+  assert.ok(promoted.changeEvidence.some(row=>row.line===5 && row.evidence===relevant));
+  for (const mode of ['off','honest']) assert.ok(run(mode,relevant).resumeText.includes([intro,generic,relevant].join('\n')));
+  const dependent='These projects use Playwright and test automation.';
+  assert.ok(run('aggressive',dependent).resumeText.includes([intro,generic,dependent].join('\n')));
+});
+
+test('A project reference stays after the sentence that introduced the project',()=>{
+  const resume=['Example Applicant','Professional Summary','Quality engineer specializing in release reliability.',
+    'Built the payment processing service.','Used Playwright for this project.','Experience','QA Engineer | Example | 2022 - Present'].join('\n');
+  const draft=prepareApplication({...input,resume,description:'Playwright test automation required.',tailoring:'aggressive'});
+  assert.ok(draft.resumeText.includes('Built the payment processing service.\nUsed Playwright for this project.'));
+});

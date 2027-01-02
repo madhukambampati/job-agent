@@ -80,6 +80,20 @@ try {
   assert.match(await draft.inputValue(),/backend and mobile applications/);
   assert.doesNotMatch((await draft.inputValue())+(await letter.inputValue()),/ISTQB|10\+ years|WCAG|Rust/);
   assert.match(await letter.inputValue(),/I built 42 Playwright tests/);
+  const examples=dialog.locator('.likely-questions');
+  await examples.locator('summary').click();
+  const prompt=examples.getByPlaceholder('Describe your experience with Playwright.');
+  await prompt.fill('Describe your experience with Playwright.');
+  const example=examples.locator('.likely-answer').first();
+  assert.match(await example.locator('textarea').inputValue(),/I built 42 Playwright tests/);
+  assert.match(await example.innerText(),/Resume · line 10/);
+  await prompt.fill('Describe your Playwright experience and expected salary.');
+  await examples.getByText(/Answer this one yourself/).waitFor();
+  assert.equal(await examples.getByRole('button',{name:'Copy answer'}).count(),0);
+  await examples.getByRole('button',{name:'Clear question and show examples'}).click();
+  assert.equal(await prompt.inputValue(),'');
+  assert.ok(await examples.getByRole('button',{name:'Copy answer'}).count()>0);
+  await examples.locator('summary').click();
   assert.match(await letter.inputValue(),/Sincerely,\nTaylor Rivers/);
   await dialog.getByText('Compare with the original resume',{exact:true}).click();
   const revisedLines=await dialog.locator('.diff pre').last().innerText();
@@ -184,6 +198,13 @@ try {
   assert.equal(records[0].resume,'QA baseline.txt');
   assert.equal(records[0].status,'Ready for review');
   assert.equal(await button('Save match to Tracker').count(),0);
+  // A prior zero is a real score. A re-check must never rewrite it silently.
+  await draft.fill(resume);
+  await button('Recalculate match').click();
+  await dialog.getByText(/Tracker saved 0% for this job/).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].score),'0');
+  await button('Update saved match').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker'))[0].score),String(parseInt(await score.innerText())));
   // A record created before the fix can be repaired explicitly. Preserve its notes and status.
   await page.evaluate(()=>{
     const [record]=JSON.parse(localStorage.getItem('careerkit:tracker'));

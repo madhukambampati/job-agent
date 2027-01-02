@@ -1,5 +1,17 @@
 # Architecture
 
+## 0.6.79 · Identifying an approved vacancy
+
+A release-pinned Lever alias is an identifier. It cannot grant discovery or application rights. The Apply link reader and Jobs detail handler use the same lookup in `web/lib/lever-publication.ts`. Only a known URL selects a lookup. The browser requests the current first-party manifest, its worldwide index and one listed detail segment. The user URL, profile and documents are excluded from these requests. The ordinary unregistered path does not make this lookup.
+
+Require one matching index row and one consistent full row, current publication and intake grants, matching website approval and an unexpired alias. A Jobs mirror must match company and title. Editing imported job details makes the flow manual. The website checks the pinned public vacancy again during both requirement reads. A bound employer adapter requires the same vacancy in the approved upload, verifies it against the configured provider posting and removes the binding field before provider dispatch. Only an employer receipt can establish provider confirmation. A changed, removed or expired binding cannot send a saved lookup proof. The tab-only proof is outside Tracker backups.
+
+URL canonicalization identifies possible duplicates only. An alias cannot inherit a receipt or authorize a request. Apply checks prior Tracker attempts again at handoff, including earlier history on a reserved draft. The score comparison is local and never rewrites an employer attempt. Updated scores require matching identity, an unchanged Tracker snapshot, explicit user action and a qualifying unsent draft.
+
+Tracker reads the existing local Inbox. The recruiter shortcut selects unread messages in the Recruiter category for one linked record. Opening the general Inbox clears this shortcut. After a message has been opened, the follow-up sheet can offer its sender’s display name as an unverified suggestion. The name stays out of search links. It changes a draft only on explicit selection, and only the existing manual save can add it to Tracker. No new mailbox permission or background process is involved.
+
+The publication and transfer gates are described in [Pilot readiness](PILOT_READINESS.md). No real board, website grant or alias was added.
+
 ## 0.6.78 · Development boundaries
 
 The public application has no connection to the three pilot handlers in `integrations/`. [Pilot readiness](PILOT_READINESS.md) describes prerequisites. The profile vault uses the validated existing profile export, PBKDF2-SHA256 with 600,000 iterations, fresh 16-byte salt, 12-byte IV, non-extractable AES-256-GCM key and an authenticated versioned header. No key or passphrase is persisted by the app. Decryption reuses the local restore review. This does not encrypt browser storage or isolate Tracker and Inbox per profile. The optional sync contract depends on a trusted session verifier and an atomic, account-isolated store. No infrastructure is configured.

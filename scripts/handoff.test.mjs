@@ -44,3 +44,37 @@ test('A stale, modified, duplicated or used extension review cannot be handed of
   ]) assert.throws(()=>check(items),/handoff has changed/);
   assert.throws(()=>checkHandoff([row],job,{},baseId,pack,new Date(2026,10,4,12)),/handoff has changed/);
 });
+
+import {canStart} from '../web/lib/single-delivery.mjs';
+import {canonicalJobUrl} from '../web/lib/track-job.mjs';
+
+test('Cross-board sends and uncertain attempts block both approval paths, even after reservation',()=>{
+  for (const status of ['Applied','Submission unverified']) {
+    const sent={title:job.title,company:'Example Inc.',country:'Toronto',url:'https://example.org/123',status};
+    const posting={...job,location:'Toronto, ON'};
+    assert.equal(canStart(posting,[sent]),false);
+    assert.throws(()=>checkHandoff([sent],posting,{},baseId,null,now),/already have been sent/);
+    assert.throws(()=>check([row,sent]),/already have been sent/);
+    assert.equal(canStart({...posting,location:'Ottawa'},[sent]),true);
+  }
+});
+
+test('Campaign parameters cannot hide an attempt on a Lever or Ashby application route',()=>{
+  const id='12345678-9000-4000-8000-000000000000';
+  for(const [origin,suffix] of [['https://jobs.lever.co','/apply?lever-source=feed'],['https://jobs.ashbyhq.com','/application?ashby_jid=sample']]){
+    const url=origin+'/demo/'+id;
+    assert.equal(canonicalJobUrl(url+suffix),url);
+    assert.notEqual(canonicalJobUrl(url.replace('/demo/','/other/')+suffix),url);
+    assert.equal(canStart(job,[{status:'Applied',title:'Different',company:'Unknown',url}]),true);
+    assert.equal(canStart({...job,applyUrl:url+suffix},[{status:'Applied',title:'Different',company:'Unknown',url}]),false);
+  }
+});
+
+test('A reserved review cannot mask a prior uncertain attempt in restored history',()=>{
+  const edited={...row,timeline:[{kind:'edited',status:'Submission unverified',at},...row.timeline]};
+  assert.throws(()=>check([edited]),/already have been sent/);
+  const url='https://jobs.lever.co/demo/a2345678-9000-4000-8000-00000000000a';
+  assert.equal(canonicalJobUrl(url.replace('a234','A234')+'/apply?source_id=5'),url);
+  assert.equal(canonicalJobUrl(job.applyUrl+'?campaign=feed'),canonicalJobUrl(job.applyUrl));
+  assert.notEqual(canonicalJobUrl(job.applyUrl+'?gh_jid=146'),canonicalJobUrl(job.applyUrl));
+});

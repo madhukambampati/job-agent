@@ -1,3 +1,4 @@
+import {leverDirectory} from './lib/lever-route.mjs';
 import {canStart,singleTarget} from './lib/single-delivery.mjs';
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Check,Zap} from 'lucide-react';
@@ -52,7 +53,9 @@ export function JobAction({job,notice,changed,prepare,disabled,detail=false,reco
       Prepare documents <ArrowRight size={15}/></button>
   </div>;
   const assisted=job.directEmployer && link?.kind==='form' && connectedJob(job.applyUrl)?.form===link.url;
-  const manual=link?.portal==='Pinpoint' ? 'Pinpoint · Manual only. Opens a blank form. Attach your files and submit there.'
+  const binding=job.directEmployer && leverDirectory.forPosting(job.applyUrl);
+  const manual=binding && Date.parse(binding.expires)>Date.now() ? 'We’ll check the employer’s posting. Review before sending or apply manually if unavailable.' :
+    link?.portal==='Pinpoint' ? 'Pinpoint · Manual only. Opens a blank form. Attach your files and submit there.'
     : 'Apply manually on '+link?.portal+'.'+(assisted?' Desktop Chrome can help with a connected extension.':'');
   return <div className="decision-action manual-action">
     <button type="button" aria-haspopup="dialog" className={kind} disabled={disabled} onClick={prepare}>

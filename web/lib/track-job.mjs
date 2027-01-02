@@ -1,4 +1,5 @@
-import {companyKey,progressDetails,validatePack,validateProgress} from './records.mjs';
+import {companyKey,progressDetails,validatePack,validateProgress,isLocalPreparation} from './records.mjs';
+import {leverDirectory} from './lever-route.mjs';
 import { directDestination } from '../../extension/direct.mjs';
 import { applyTarget } from '../../cloud/request.mjs';
 import { localDateKey } from './calendar.mjs';
@@ -134,13 +135,19 @@ export const canonicalJobUrl = url => {
   link.hash = '';
   for(const key of [...link.searchParams.keys()]) if (/^(?:utm_|ref$|source$|gh_src$)/i.test(key)) link.searchParams.delete(key);
   link.searchParams.sort();
-  const target=directDestination(value) ?? directDestination(link.href);
+  // Compare known ATS posting paths independently of campaign parameters.
+  // This identity is never authority to open a form or accept a receipt.
+  const clean=directDestination(link.origin+link.pathname);
+  const knownPath=['Lever','Ashby'].includes(clean?.provider) ||
+    clean?.provider==='Greenhouse' && link.searchParams.getAll('gh_jid').every(id=>id===link.pathname.split('/').at(-1));
+  const target=directDestination(value) ?? directDestination(link.href) ?? (knownPath ? clean : null);
   if (target) {
     const posting=new URL(target.link);
+    if(['Lever','Ashby'].includes(target.provider)) posting.pathname=posting.pathname.replace(/\/[a-f0-9-]{36}\/?$/i,id=>id.toLowerCase());
     if (target.provider==='Greenhouse') posting.hostname=posting.hostname.replace(/^job-boards\./,'boards.');
     return posting.href.replace(/\/$/,'');
   }
-  return link.href.replace(/\/$/,'');
+  return leverDirectory.identity(link.href.replace(/\/$/,''));
 };
 const normalize = text => (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const identity = (title, company, country) => [title, company, country].map(normalize).join('|');
@@ -295,6 +302,33 @@ export function recordOneTap(job, state, resumeName = '', updated = Date.now(), 
     ? (target.provider==='greenhouse'?'Greenhouse':'Ashby')+' confirmation observed · '+when.toISOString() : '';
   return saveLocal('tracker',records.map(row => row === item
     ? withTrackerEvent({...clearProgressFields(item),...(receipt && {receipt}),status,date:item.date || localDateKey(when),resume:resumeName || item.resume,method},'cloud') : row));
+}
+
+// The saved score is historical. Replacing it is a separate, explicit
+// choice limited to an unchanged, unsubmitted local draft. Never substitute
+// a new score for the one attached to an attempted delivery.
+/** @returns {{previous:string,update?:()=>boolean}|undefined} */
+export function compareSavedMatch(job,resumeName,baseId,score) {
+  if (!Number.isInteger(score) || score<0 || score>100) return;
+  const rows=readLocal('tracker',[]);
+  const matches=rows.filter(row=>isTracked(job,[row]));
+  const [row]=matches;
+  if(matches.length!==1 || row.url!==safeHttps(job.applyUrl) ||
+      identity(row.title,row.company,row.country)!==identity(job.title,job.company,job.location?.slice(0,400)) ||
+      !row.score || !Number.isFinite(Number(row.score)) || Number(row.score)===score) return;
+  const previous={previous:row.score};
+  if(!row.id || !resumeName || row.resume!==resumeName || row.status!=='Ready for review' ||
+      row.method || row.date || row.interview || row.offer || row.failureReason || row.receipt ||
+      !['created','review','match'].includes(readTimeline(row.timeline).at(-1)?.kind) ||
+      protectedAttempt(row) || appliedBefore(job,rows) || (row.pack &&
+        (!baseId || row.pack.baseId!==baseId || row.pack.sourceUrl!==row.url || !isLocalPreparation(row)))) return previous;
+  return {...previous,update:()=>{
+    const current=readLocal('tracker',[]);
+    if(JSON.stringify(current)!==JSON.stringify(rows)) return false;
+    const selected=current[rows.indexOf(row)];
+    return saveLocal('tracker',current.map(item=>item===selected ?
+      withTrackerEvent({...item,score:String(score)},'match') : item));
+  }};
 }
 
 // Backfill a missing score only for a single, unchanged target. Do not replace

@@ -9,6 +9,7 @@ import {unzipSync} from 'fflate';
 import {partners,fixture} from '../extension/partners.mjs';
 import {employerSites} from '../extension/laptop-target.mjs';
 import {approvedSource,employerSources} from './employer-source.mjs';
+import {leverLinks} from '../web/lib/lever-links.mjs';
 import {singleGrants} from '../web/lib/single-grants.mjs';
 import {employerForms} from '../web/lib/employer-forms.mjs';
 import {callbackPath} from '../web/lib/mail-provider.mjs';
@@ -141,7 +142,7 @@ async function inventory(folder) {
 // This release has zero public delivery grants and no mailbox integration.
 // Even mutually consistent new permissions need a separate audited policy.
 export async function auditArtifact(folder,{release=false,expected}={}) {
-  requireCheck(fixture===false && ![singleGrants,employerForms,partners,employerSources].some(rows=>rows.length),
+  requireCheck(fixture===false && ![leverLinks,singleGrants,employerForms,partners,employerSources].some(rows=>rows.length),
     'A registry changed. Review the default-disabled release policy.');
   const {files,artifactSha256}=await inventory(folder);
   if (expected!==undefined) requireCheck(digest.test(expected) && expected===artifactSha256,'Artifact does not match the reviewed baseline.');

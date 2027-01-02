@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.79 · Local candidate
+
+- Jobs and Apply can now match an exact Lever URL to a separately authorized employer publication. The release list is empty. Ordinary Lever applications still require the applicant to submit on the employer site.
+- Recheck prior sends, including uncertain outcomes and alternate job-board URLs, at the final handoff. Keep receipts attached to the original record.
+- Compare a new estimate with the saved Tracker score. Allow an explicit update for a matching, unsent local draft. Preserve submitted history.
+- Paste a work question into the draft review for an editable answer with source lines. Decline unsupported questions and avoid turning other people's work or learning goals into personal claims.
+- Aggressive tailoring can reorder complete, independent summary lines from a PDF. It keeps the introduction and original evidence.
+- Open unread recruiter messages for the right application from Tracker. Only suggest a sender’s display name after reading that linked message. The applicant decides whether to use it in a draft.
+- Check Remote OK timestamps against receipt time so a valid response generated during collection is not incorrectly treated as future data.
+
 ## 0.6.78 · Local candidate
 
 - Review time limits are visible, uncertain deliveries keep the lookup information needed for receipt recovery, and a company-only Gmail match no longer confirms delivery.

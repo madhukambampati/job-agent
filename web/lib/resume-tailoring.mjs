@@ -551,9 +551,28 @@ function leadSummary(lines, refs, priority) {
   const index = lines.findIndex((line,i)=>i>start && line.trim());
   const line = lines[index];
   if (!line || isHeading(line.trim()) || bullet.test(line) || sectionBoundary(lines[index])) return;
+  const rank = part => [...priority].reduce((sum,[skill,weight])=>sum+(hasTerm(part,skill) ? weight : 0),0);
+  // PDF imports often put each summary sentence on its own line. Keep
+  // the introduction and move only standalone sentences, with their refs.
+  let end=index+1;
+  while(end<lines.length && lines[end].trim() && !sectionBoundary(lines[end])) end++;
+  if(end-index>=3 && end-index<=8) {
+    const block=lines.slice(index,end);
+    const independent=part=>part.length>=25 && /^[\p{Lu}][^.!?;]*[.]$/u.test(part.trim()) &&
+      !bullet.test(part) && !contact.test(part) && !range.test(part) && canUse(part) && !qualified.test(part) &&
+      !leansBack.test(part.trim()) && !/\b(?:this|that|these|those|it|its|their|them|the same|the above|former|latter|such|instead|later)\b/i.test(part);
+    if(!block.every(independent)) return;
+    const rows=block.slice(1).map((text,i)=>({text,refs:refs[index+i+1],rank:rank(text)}));
+    rows.sort((a,b)=>b.rank-a.rank);
+    if(rows.every((row,i)=>row.text===block[i+1])) return;
+    for(const [i,row] of rows.entries()) {
+      lines[index+i+1]=row.text;
+      refs[index+i+1]=row.refs;
+    }
+    return {refs:rows.flatMap(row=>row.refs)};
+  }
   const parts = line.trim().split(/(?<=[.!?])(?<!\b(?:Inc|Ltd|Co|Sr|Jr|Dr|Mr|Ms|St|vs|etc|e\.g|i\.e|U\.S)\.)\s+(?=\p{Lu})/u);
   if (parts.length<3 || parts.some(part=>part.length<25 || !/[.!?]$/.test(part)) || parts.slice(1).some(part=>leansBack.test(part))) return;
-  const rank = part => [...priority].reduce((sum,[skill,weight])=>sum+(hasTerm(part,skill) ? weight : 0),0);
   const rest = parts.slice(1).map(part=>({part,rank:rank(part)})).sort((a,b)=>b.rank-a.rank).map(item=>item.part);
   if (rest.every((part,i)=>part===parts[i+1])) return;
   lines[index] = [parts[0],...rest].join(' ');

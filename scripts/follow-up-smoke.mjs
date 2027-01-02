@@ -41,15 +41,40 @@ try {
   // Text cut off inside the window does not make the page itself wider.
   const clipped=box=>box.evaluate(node=>[node,...node.querySelectorAll('p,h2,h3,li')].filter(item=>item.scrollWidth>item.clientWidth+1).length);
 
-  const {page,calls,context}=await open(devices['Pixel 7'],{tracker:[tracked,{...tracked,id:'a2',title:'SDET',company:'Cedar Example',status:'Saved'}],profile:{name:'Alex Example'}});
+  const linked={id:'a'.repeat(64),sender:'Jamie Sample <sender@example.test>',subject:'Recruiter response',body:'Could we speak this week?',date:'',read:false,category:'Recruiter',applicationId:'a1'};
+  const {page,calls,context}=await open(devices['Pixel 7'],{inbox:[linked,{...linked,id:'e'.repeat(64),subject:'A different role',applicationId:'a2'}],tracker:[tracked,{...tracked,id:'a2',title:'SDET',company:'Cedar Example',status:'Saved'}],profile:{name:'Alex Example'}});
   await page.goto(base+'/application-tracker/');
   const find=page.getByRole('button',{name:'Search for hiring manager'});
   await find.waitFor();assert.equal(await find.count(),1,'a saved job has nobody to follow up with yet');
   await find.click();
   const sheet=page.getByRole('dialog',{name:'Follow up'});
+  assert.equal(await sheet.getByText('From linked recruiter messages').count(),0,'the sender stays hidden until reviewed');
+  await sheet.getByRole('button',{name:'Close'}).click();
+  await page.getByRole('button',{name:'Review recruiter messages'}).click();
+  const messages=page.getByRole('group',{name:'Messages',exact:true});
+  await messages.getByText('Recruiter response',{exact:true}).waitFor();
+  assert.equal(await messages.getByRole('button').count(),1);
+  assert.equal(await page.getByRole('button',{name:'Unread',exact:true}).getAttribute('aria-pressed'),'true');
+  await messages.getByText('Recruiter response',{exact:true}).click();
+  await page.getByText('Could we speak this week?',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Inbox',exact:true}).click();
+  await messages.getByText('A different role',{exact:true}).waitFor();
+  assert.equal(await messages.getByRole('button').count(),2,'Inbox clears the recruiter shortcut filters');
+  await page.getByRole('button',{name:'Applications',exact:true}).click();
+  await find.click();
+  const useSender=sheet.getByRole('button',{name:'Use Jamie Sample in draft'});
+  await useSender.waitFor();
+  assert.equal(await sheet.getByLabel('Their name or profile link').inputValue(),'');
+  await useSender.click();
+  assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi Jamie,/);
+  assert.ok(await useSender.isDisabled());
+  assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('careerkit:tracker')),/Jamie|sender@/);
+  assert.equal(await clipped(sheet),0);
+  if(shots) await page.screenshot({path:shots+'/recruiter.png'});
+  await sheet.getByLabel('Their name or profile link').fill('');
   const links=await sheet.getByRole('link').evaluateAll(items=>items.map(item=>[item.href,item.rel,item.target]));
   assert.equal(links.length,3);
-  for(const [href,rel,target] of links){assert.ok(['www.linkedin.com','www.google.com'].includes(new URL(href).hostname));assert.equal(rel,'noopener noreferrer');assert.equal(target,'_blank');assert.doesNotMatch(href,/Alex/);}
+  for(const [href,rel,target] of links){assert.ok(['www.linkedin.com','www.google.com'].includes(new URL(href).hostname));assert.equal(rel,'noopener noreferrer');assert.equal(target,'_blank');assert.doesNotMatch(href,/Alex|Jamie|sender/);}
   await sheet.getByText('Check a hiring-team export').click();
   await sheet.getByLabel('Official company domain').fill('maple.example');
   const person={basic_profile:{name:'Sam Example'},experience:{employment_details:{current:[

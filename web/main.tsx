@@ -29,6 +29,8 @@ import { isTracked, trackJob } from './lib/track-job.mjs';
 import { indexMatcher, listingMatcher, reviewMatch } from './lib/scoring.mjs';
 import { titleHint } from './lib/title-hint.mjs';
 import { clearCareerKit, download, pruneReceiptChecks, readLocal, saveLocal } from './lib/local.mjs';
+import {leverDirectory} from './lib/lever-route.mjs';
+import {findPublication} from './lib/lever-publication';
 import { feedSignal, validFeed, getFeedFile, getRegion, employerFiles, type Feed, type Region } from './lib/public-feed';
 import './style.css';
 import './discovery.css';
@@ -873,7 +875,21 @@ function Jobs({list,setList,navigation}:{list:string,setList:(key:string)=>void,
     }
     setOpening('');
     if (!apply || !matchMedia('(max-width: 820px)').matches) setSelection(job);
-    if (apply && !isExpired(job)) setApplying(job);
+    if (apply && !isExpired(job)) {
+      if(job.directEmployer && leverDirectory.forPosting(job.applyUrl) && employerPath(job)?.portal==='Lever') {
+        const controller=new AbortController();
+        detailRequest.current=controller;
+        setOpening(job.id);
+        const published=await findPublication(job.applyUrl,controller.signal).catch(()=>undefined);
+        if(controller.signal.aborted) return;
+        setOpening('');
+        if(isExpired(job)) return;
+        // A board mirror can never supply the documents' job description
+        // for an employer send, even when it knows the public Lever URL.
+        if(published && published.title===job.title && published.company===job.company) job=published;
+      }
+      setApplying(job);
+    }
     else requestAnimationFrame(() => {
       const panel = detail.current;
       if (!panel) return;

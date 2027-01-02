@@ -9,13 +9,13 @@ import {chromium} from 'playwright';
 import {unzipSync} from 'fflate';
 import {createLeverPilot} from '../integrations/lever-pilot.mjs';
 
-export async function checkSingleDelivery({assets,base,contact,marker,release,refreshed,detailPath,index,grant,opening}) {
+export async function checkSingleDelivery({assets,base,contact,marker,release,refreshed,detailPath,index,grant,opening:baseOpening}) {
   const browser=await chromium.launch({executablePath:process.env.CAREERKIT_CHROMIUM||undefined,
     args:['--disable-extensions','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
   const policy=(await readFile('public/_headers','utf8')).split('\n')[1].split('Policy: ')[1]
     .replace("connect-src 'self';","connect-src 'self' "+grant.origin+"/jobs/;");
   try {
-    for (const scenario of ['accepted','lever approved','lever processing changed','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','approval expired','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
+    for (const scenario of ['accepted','lever approved','lever from jobs','lever linked','lever processing changed','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','approval expired','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
       const context=await browser.newContext({viewport:{width:scenario==='accepted'?390:1280,height:850},serviceWorkers:'block'});
       context.setDefaultTimeout(18000);
       const errors=[],calls=[];
@@ -24,9 +24,16 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
       const inline=scenario==='lever inline recovery';
       const lost=inline || scenario==='lever lost response';
       const lever=scenario.startsWith('lever ');
-      let accepted=scenario==='accepted'||scenario==='lever approved';
+      let accepted=['accepted','lever approved','lever from jobs','lever linked'].includes(scenario);
       const reference=lever?'LEV-123':'TEST-123';
       const postingId='11111111-2222-4333-8444-555555555555';
+      const fromJobs=scenario==='lever from jobs';
+      const linked=fromJobs || scenario==='lever linked' || scenario==='lever lost response';
+      const opening=linked ? {...baseOpening,sourceId:'linked',applyUrl:grant.origin+'/jobs/linked'} : baseOpening;
+      const mirror={...opening,id:'e'.repeat(24),source:'Open-Apply Jobs',sourceId:'lever:workshop:'+postingId,
+        metadataOnly:true,description:'',sourceSnapshot:refreshed,expiresAt:new Date(Date.parse(refreshed)+172800000).toISOString(),
+        applyUrl:'https://jobs.lever.co/workshop/'+postingId};
+      const listings=fromJobs?[opening,mirror]:[opening];
       const events=[];
       const directory=lever && await mkdtemp(join(tmpdir(),'test-employer-'));
       const ledger=lever && {path:join(directory,'applications.sqlite'),identityKey:crypto.getRandomValues(new Uint8Array(32))};
@@ -40,7 +47,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
       // The employer adapter runs here, outside the website. Only its provider
       // transport, permission records and custody of the test key are stubbed.
       const intake=lever && createLeverPilot({
-        grant,website:base,job:opening.sourceId,title:opening.title,site:'workshop',postingId,region:'global',fixture:true,
+        grant,website:base,job:opening.sourceId,title:opening.title,site:'workshop',postingId,region:'global',fixture:true,bindPosting:linked,
         lookup:async()=>({postingId,title:opening.title,step:'ready',fields:['name','email','tel']}),
         allow:async({operation})=>operation==='receipt'||!store.paused(),getKey:async()=>crypto.randomUUID(),
         scan:async({resume,letter})=>{
@@ -128,6 +135,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
               if (req.method()==='POST') {
                 const form=await new Response(req.postDataBuffer(),{headers:sent}).formData();
                 assert.equal(form.get('processing'),'lever-comments-v1');
+                assert.equal(form.get('posting'),linked?'https://jobs.lever.co/workshop/'+postingId:null);
                 uploadedResume=Buffer.from(await form.get('resume').arrayBuffer());
               }
               const result=await intake(new Request(url,{method:req.method(),headers:sent,body:req.postDataBuffer()}));
@@ -181,8 +189,8 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
           assert.ok(!req.postData() && !JSON.stringify(req.headers()).includes(marker));
           const path=url.pathname.endsWith('/')?'/index.html':url.pathname;
           if(path==='/feed/index.json') return route.fulfill({json:{release,refreshed,segments:{worldwide:[detailPath]},indexes:{worldwide:index}}});
-          if(path==='/feed/'+detailPath) return route.fulfill({json:[opening]});
-          if(path==='/feed/'+index) return route.fulfill({json:[{...opening,description:undefined,detailPath}]});
+          if(path==='/feed/'+detailPath) return route.fulfill({json:listings});
+          if(path==='/feed/'+index) return route.fulfill({json:listings.map(row=>({...row,description:undefined,detailPath}))});
           if(path==='/favicon.svg') return route.fulfill({contentType:'image/svg+xml',body:await readFile('public'+path)});
           assert.ok(assets.has(path),path);
           const type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript';
@@ -197,11 +205,27 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
         localStorage.setItem('careerkit:resumes',JSON.stringify([{id:'example',name:'QA master',text:'Casey Example\nExperience\nBuilt tests in SQL and Python.',updatedAt:Date.now()}]));
         localStorage.setItem('careerkit:defaultResumeId','example');
       },{contact,marker});
+      const showDirect=async()=>{
+        const direct=page.getByRole('button',{name:'Employer links only',exact:true});
+        if(await direct.getAttribute('aria-pressed')!=='true') await direct.click();
+      };
       const dialog=page.getByRole('dialog'),button=name=>dialog.getByRole('button',{name,exact:true});
       const tracker=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('careerkit:tracker')||'[]'));
       try {
-        await page.goto(base+'/jobs/');
-        await page.locator('article.job').getByRole('button',{name:'Apply',exact:true}).first().click();
+        if (linked && !fromJobs) {
+          await page.goto(base+'/apply/');
+          const field=page.getByLabel('Job link');
+          await field.fill('https://jobs.lever.co/workshop/'+postingId+(lost?'/apply':''));
+          await page.getByText(/Matched the employer’s published job/).waitFor();
+          assert.equal(await page.getByRole('textbox',{name:/^Job description/}).inputValue(),opening.description);
+          await page.getByRole('button',{name:'Start application',exact:true}).click();
+        } else {
+          await page.goto(base+'/jobs/');
+          if(fromJobs) await showDirect();
+          const jobs=page.locator('article.job');
+          const chosen=fromJobs?jobs.filter({hasText:'We’ll check the employer'}):jobs;
+          await chosen.getByRole('button',{name:'Apply',exact:true}).first().click();
+        }
         const accurate=dialog.getByRole('checkbox',{name:/reviewed both documents/i});
         await accurate.waitFor();
         assert.deepEqual(calls,[]);
@@ -483,7 +507,14 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             }
             await page.goto(base+'/jobs/');
             await page.locator('article.job').first().waitFor();
-            const card=page.locator('article.job').first();
+            if(fromJobs) {
+              await showDirect();
+              const alias=page.locator('article.job').filter({hasText:'Check application history'});
+              await alias.getByRole('link',{name:'Check application'}).waitFor();
+              assert.doesNotMatch(await alias.innerText(),/LEV-123/);
+              assert.equal((await tracker()).length,1);
+            }
+            const card=fromJobs ? page.locator('article.job').filter({hasText:'Employer receipt'}) : page.locator('article.job').first();
             await card.getByRole('link',{name:'Check application'}).waitFor();
             assert.equal(await card.getByRole('button',{name:'Apply',exact:true}).count(),0);
             assert.match(await card.innerText(),accepted?new RegExp('Employer receipt · '+reference):/Submission unverified/);

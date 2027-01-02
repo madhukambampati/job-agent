@@ -1,4 +1,4 @@
-import {evidenceLines} from './answer-hints.mjs';
+import {answerHint,evidenceLines} from './answer-hints.mjs';
 import {scoreResume,skillClaims} from './scoring.mjs';
 import {doneBefore,doneNow,isLead} from './resume-tailoring.mjs';
 
@@ -54,4 +54,23 @@ export function draftAnswers({resume,title = '',description = '',employment = ''
   add('Describe a problem you found and how you handled it.',problem ? [problem] : []);
   add('Tell us about a time you led or supported others.',free(work.filter(text => led.test(text) || isLead(text))).slice(0,1));
   return rows;
+}
+
+// An employer question can select an example. Its wording is never a source
+// of facts. Decline closed questions, compound declarations and unsupported
+// skills instead of inventing an answer or quoting an unrelated tool list.
+export function draftForQuestion(question,resume,employment='') {
+  if(typeof question!=='string' || !question.trim() || question.length>1000) return null;
+  const ask=question.normalize('NFKC').trim();
+  if(!/^(?:describe|explain|give (?:us )?an example|tell (?:us|me) about|what (?:is|was|experience|tools)|how (?:have|did|do) you)\b/i.test(ask) ||
+     /[\p{Cc}\p{Cf}]|\?.+|\b(?:why|years?|months?|how long|how many|pay|salary|rate|notice|compensation|permit|sponsor\w*|legal\w*|personal|visa|authori[sz]\w*|willing|polic(?:y|ies)|agree\w*|attest\w*|certif\w*|declar\w*|status|references?|birth|address|nationality|identity|employed by|employees?|employers?|eligib\w*|identify|relationship|relatives?|responsible for hiring)\b/iu.test(ask)) return null;
+  const source=evidenceLines(resume),profile=evidenceLines(employment);
+  const work=[...new Set([...source.keys(),...profile.keys()])].filter(text=>firstPerson(text) && !/[?]$/.test(text));
+  const hint=answerHint(ask,work.join('\n'));
+  if(!hint?.draft || hint.counted || hint.missing.length) return null;
+  const picked=hint.draft.split('\n');
+  if(!picked.every(text=>work.includes(text))) return null;
+  return {question:ask,answer:picked.map(firstPerson).join(' '),sources:picked.map(text=>({
+    line:source.get(text) ?? profile.get(text),text,origin:source.has(text)?'Resume':'Profile employment'
+  }))};
 }

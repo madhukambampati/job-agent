@@ -2,14 +2,14 @@ import {TeamReview} from './team-review';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,Copy,UserSearch,X} from 'lucide-react';
-import {followUpDate,followUpMessage,lastFollowUp,mailDraft,noteLimit,peopleSearches,personName} from './lib/follow-up.mjs';
+import {followUpDate,followUpMessage,lastFollowUp,mailDraft,noteLimit,peopleSearches,personName,reviewedRecruiterNames} from './lib/follow-up.mjs';
 import {contactEndpoint} from './lib/posting-contact.mjs';
 import {activeProfile,readProfiles} from './lib/profiles.mjs';
 import {scoreResume} from './lib/scoring.mjs';
 import {localDateKey} from './lib/calendar.mjs';
 import './follow-up.css';
 
-type Item={title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string,timeline?:{kind:string,at:string}[]};
+type Item={id?:string,title:string,company:string,url?:string,date?:string,recruiter?:string,followup?:string,timeline?:{kind:string,at:string}[]};
 const myName=()=>{try{return activeProfile(readProfiles()).bank.name??'';}catch{return '';}};
 
 // Skills that both the posting and the applicant's saved resume mention. Worked out here, on this device.
@@ -48,13 +48,15 @@ function usePostingContact(url='') {
 }
 
 // The applicant checks and contacts the person. This page never sends a message.
-export function FollowUp({item,save}:{item:Item,save?:(changes:{recruiter:string,followup:string,sent?:boolean})=>boolean}) {
+type FollowUpProps={item:Item,mail?:{applicationId:string,category:string,read:boolean,sender:string}[],save?:(changes:{recruiter:string,followup:string,sent?:boolean})=>boolean};
+export function FollowUp({item,save,mail}:FollowUpProps) {
   const [open,setOpen]=useState(false);
   return <><button onClick={()=>setOpen(true)}><UserSearch size={15}/> Search for hiring manager</button>
-    {open&&createPortal(<Sheet item={item} save={save} close={()=>setOpen(false)}/>,document.body)}</>;
+    {open&&createPortal(<Sheet item={item} mail={mail} save={save} close={()=>setOpen(false)}/>,document.body)}</>;
 }
 
-function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,followup:string,sent?:boolean})=>boolean,close:()=>void}) {
+function Sheet({item,save,mail,close}:FollowUpProps&{close:()=>void}) {
+  const names=React.useMemo(()=>reviewedRecruiterNames(mail,item.id),[mail,item.id]);
   const ref=useRef<HTMLDialogElement>(null);
   const today=localDateKey();
   const [contact,setContact]=useState(item.recruiter??'');
@@ -84,6 +86,12 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
       <small>The job posting says: “{person.quote}”</small>
       <div className="actions">{person.name&&<button onClick={()=>{setContact([person.name,person.title].filter(Boolean).join(', '));setEdited(null);}}>Use this name</button>}
         {person.email&&<a href={mailDraft(person.email,item.title,followUpMessage({...item,person:person.name||personName(contact),name:myName(),skills},'email'))}>Open an email draft</a>}</div></div>)}
+    {!!names.length&&<div className="fu-person">
+      <strong>From linked recruiter messages</strong>
+      <small>Check the original sender. A display name alone cannot confirm identity or who manages the team.</small>
+      {names.map(name=><button key={name} disabled={!!contact.trim()||edited!==null} onClick={()=>setContact(name)}>Use {name} in draft</button>)}
+      {edited!==null?<small>Your edited message is preserved.</small>:!!contact.trim()&&<small>Clear the name below to choose another contact.</small>}
+    </div>}
     {searches.length ? <><div className="fu-links">{searches.map(search=><a key={search.label} href={search.url} target="_blank" rel="noopener noreferrer">{search.label} <ArrowUpRight size={15} aria-hidden/></a>)}</div>
       <p className="muted">These open a search, so the results are not confirmed. Check that the person works there now and leads this team.</p></>
       : <p>Add the company name to this application first.</p>}

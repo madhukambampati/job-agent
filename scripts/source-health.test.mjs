@@ -227,3 +227,20 @@ test('one Hub 429 pauses the other datasets without claiming they were requested
   assert.equal(manifest.sourceHealth[hubs[1].name].lastAttempt,null);
   assert.equal(manifest.retryAfter[hubs[1].name],manifest.retryAfter[hubs[0].name]);
 });
+
+test('Remote OK snapshot received after a long collection starts uses the response clock, never a future timestamp',async t=>{
+  const {folder,read}=await setup(t);
+  const run=(hour,seconds)=>refresh({folder,now:iso(hour),receivedAt:()=>ts(hour)+32000,scheduled:true,
+    sourceSet:[remotive,remote],fetcher:url=>url===remote.endpoint ? Response.json([
+      {legal:'link back and mention Remote OK as a source',last_updated:ts(hour)/1000+seconds},posting,
+    ]) : success(url)});
+  const result=await run(1,30);
+  const verified=new Date(ts(1)+30000).toISOString();
+  assert.equal(result.jobs.find(job=>job.source===remote.name).verified,verified);
+  const initial=await read();
+  assert.equal(initial.sourceChecks[remote.name],new Date(ts(1)+32000).toISOString());
+  assert.equal(initial.refreshed,initial.sourceChecks[remote.name]);
+  const late=await run(3,33);
+  assert.equal((await read()).sourceHealth[remote.name].detail,'snapshot-time');
+  assert.equal(late.jobs.find(job=>job.source===remote.name).verified,verified);
+});

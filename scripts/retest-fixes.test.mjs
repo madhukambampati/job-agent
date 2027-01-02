@@ -152,3 +152,27 @@ test('a line or two of a posting gets no percentage in review', () => {
   assert.equal(thin.score,null); assert.match(thin.reasons[0],/too short/); assert.ok(thin.breakdown.length);
   assert.ok(reviewMatch('QA Engineer. Built Playwright tests.','Required: Playwright, SQL, Docker, Jenkins, Python.').score>0);
 });
+
+import {draftForQuestion} from '../web/lib/answer-drafts.mjs';
+test('An actual screening prompt selects only source-backed actions and leaves missing or sensitive facts manual',()=>{
+  const work='Example\nWork Experience\n- Built 42 Playwright tests for browser releases.';
+  const answer=draftForQuestion('Describe your experience with Playwright.',work);
+  assert.equal(answer.answer,'I built 42 Playwright tests for browser releases.');
+  assert.deepEqual(answer.sources,[{line:3,text:'Built 42 Playwright tests for browser releases.',origin:'Resume'}]);
+  assert.equal(draftForQuestion('Describe your experience with Playwright.','',work).sources[0].origin,'Profile employment');
+  for(const ask of ['Are you an expert in Playwright?', 'Describe your Selenium and Playwright experience.',
+    'Tell us about Playwright and your work permit.', 'Explain your Playwright background and your salary expectations.',
+    'How many years of Playwright experience?', 'Describe Playwright projects and any non-compete agreement.',
+    'Describe Playwright tests. Are you related to an employee?', 'Describe Playwright work and sponsorship requirements.'])
+    assert.equal(draftForQuestion(ask,work),null,ask);
+  assert.equal(draftForQuestion('Describe your Playwright experience.','Skills: Playwright, TypeScript, Git'),null);
+});
+
+test('Screening drafts never detach a qualifier or another owner from an action',()=>{
+  const action='Built 42 Playwright tests for browser releases.';
+  for(const head of ['Training only: ','No experience: ','Teammate: ','Future goals: ','Other team: ','Future goals\n','Requirements\n']) {
+    const text=head+action;
+    assert.equal(draftForQuestion('Describe your Playwright experience.',text),null,head);
+  }
+  assert.equal(draftForQuestion('Explain your Playwright work and whether you are an employee.',action),null);
+});

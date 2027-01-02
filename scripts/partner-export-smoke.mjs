@@ -30,6 +30,9 @@ const plugins = ()=>[{
   name:'synthetic-employer',enforce:'pre',
   load(path) {
     if (path.endsWith('/extension/partners.mjs')) return 'export const partners='+JSON.stringify([partner,webPartner])+'; export const fixture=true;';
+    if (path.endsWith('/web/lib/lever-links.mjs')) return 'export const leverLinks='+JSON.stringify([{
+      posting:'https://jobs.lever.co/workshop/11111111-2222-4333-8444-555555555555',
+      intake:partner.origin+'/jobs/linked',approval:single.approval,expires:single.expires}]);
     if (path.endsWith('/web/lib/single-grants.mjs')) return 'export const singleGrants='+JSON.stringify([single]);
     if (path.endsWith('/web/lib/employer-forms.mjs')) return 'export const employerForms='+JSON.stringify([webForm]);
     if (path.endsWith('/scripts/partner-boards.mjs')) return 'export const partnerBoards='+JSON.stringify([board,publicationOnly,webBoard]);

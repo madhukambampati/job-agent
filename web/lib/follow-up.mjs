@@ -57,6 +57,25 @@ export function personName(contact) {
   return /^[\p{L}\p{M}'’. -]{2,60}$/u.test(text) ? text : '';
 }
 
+// Only offer display names the applicant has already read in linked mail.
+// Header text is unverified. Never derive names from addresses or bodies.
+export function reviewedRecruiterNames(messages,id) {
+  if(!id || !Array.isArray(messages)) return [];
+  const names = new Set();
+  for(const message of messages) {
+    if(message?.applicationId!==id || message.category!=='Recruiter' || message.read!==true) continue;
+    const sender=message.sender;
+    if(typeof sender!=='string' || sender.length>512 || /[\p{C}\p{Zl}\p{Zp}]|no[._ -]?reply|do[._ -]?not[._ -]?reply|mailer[._-]?daemon/iu.test(sender)) continue;
+    const match=/^(?:"([^"<>]+)"|([^"<>]+)) <[^<>\s@,]+@[^<>\s@,]+>$/u.exec(sender);
+    const name=(match?.[1]||match?.[2]||'').trim();
+    if(!/^\p{L}[\p{L}\p{M}’'-]+(?: \p{L}[\p{L}\p{M}’'-]+){1,3}$/u.test(name) || name.length>60 ||
+       /\b(?:team|careers?|recruitment|recruiting|jobs?|hiring|recruiters?|talent|support|notifications?|staffing|resources|updates?|automated|alerts?|mailbox|system)\b/i.test(name)) continue;
+    names.add(name);
+    if(names.size===3) break;
+  }
+  return [...names];
+}
+
 // Five weekdays after the application, or after today when no date is saved.
 export function followUpDate(applied,today) {
   const day = new Date((/^\d{4}-\d{2}-\d{2}$/.test(applied) ? applied : today) + 'T12:00:00Z');

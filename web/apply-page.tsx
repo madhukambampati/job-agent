@@ -17,6 +17,9 @@ import { activeProfile,readProfiles,saveActiveResumes } from './lib/profiles.mjs
 import {oneTapKey,pruneProfileSetup,watchDevice} from './lib/one-tap.mjs';
 import {JobAction} from './one-tap-button';
 import { applicationUrlLimit, isTracked } from './lib/track-job.mjs';
+import {findPublication} from './lib/lever-publication';
+import {leverDirectory} from './lib/lever-route.mjs';
+import {singleTarget} from './lib/single-delivery.mjs';
 import {contactEndpoint} from './lib/posting-contact.mjs';
 import './apply-page.css';
 import { readSession } from './lib/auto-session';
@@ -153,7 +156,8 @@ function readLink(postingLink:string,done:(result:Posting)=>void) {
   return stop;
 }
 
-function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
+function AddJob({ start }:{ start:(job:ApplicationJob,manual:boolean) => void }) {
+  const [publication,setPublication]=useState<ApplicationJob>();
   const [title, setTitle] = useState('');
   const [company, setCompany] = useState('');
   const [description, setDescription] = useState('');
@@ -161,18 +165,38 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
   const [error, setError] = useState('');
   const [reading,setReading]=useState(false);
   const [note,setNote]=useState('');
-  const link=contactEndpoint(url.trim()) ? url.trim() : '';
+  const lever=leverDirectory.forPosting(url.trim());
+  const link=lever || contactEndpoint(url.trim()) ? url.trim() : '';
   // Track ownership independently of the value. A user can type the same
   // company as the posting before or during the read, or edit an import.
   const manual=useRef({title:false,company:false,description:false});
   useEffect(()=>{
     const keep=manual.current;
     const typed=keep.title && keep.company && keep.description;
+    setPublication(undefined);
     setNote('');setReading(!!link && !typed);
     if(!keep.title) setTitle('');
     if(!keep.company) setCompany('');
     if(!keep.description) setDescription('');
     if(!link || typed) return;
+    if(lever) {
+      const controller=new AbortController();
+      const timer=window.setTimeout(async()=>{
+        const job=await findPublication(link,controller.signal).catch(()=>undefined);
+        if(controller.signal.aborted) return;
+        setReading(false);
+        if(!job) {
+          setNote('No current authorized posting found. Paste the details below to prepare a manual application.');
+          return;
+        }
+        setPublication(job);
+        if(!keep.title) setTitle(job.title);
+        if(!keep.company) setCompany(job.company);
+        if(!keep.description) setDescription(job.description);
+        setError('');
+      },400);
+      return ()=>{window.clearTimeout(timer);controller.abort();};
+    }
     let stop=()=>{};
     const wait=window.setTimeout(()=>{stop=readLink(link,result=>{
       setReading(false);
@@ -184,7 +208,10 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
       setError('');setNote('Filled in from the posting. Check the company name before you start.');
     });},400);
     return ()=>{window.clearTimeout(wait);stop();};
-  },[link]);
+  },[link,lever]);
+  const current=publication && lever && publication.applyUrl===lever.intake && singleTarget(publication) &&
+    !Object.values(manual.current).some(Boolean) && publication.title===title && publication.company===company &&
+    publication.description===description ? publication : undefined;
   function submit(event:React.FormEvent) {
     event.preventDefault();
     if (!title.trim() || !company.trim() || !description.trim()) {
@@ -195,8 +222,9 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
       setError('Use a public HTTPS posting link up to 2,048 characters without sign-in details or a custom port, or leave it blank.'); return;
     }
     setError('');
+    if(current && singleTarget(current)) { start(current,false); return; }
     start({ title:title.trim(), company:company.trim(), description:description.trim(),
-      applyUrl, source:applyUrl ? new URL(applyUrl).hostname : '' });
+      applyUrl, source:applyUrl ? new URL(applyUrl).hostname : '' },true);
   }
   return <form className="panel add-job" onSubmit={submit} autoComplete="off">
     <h2><BriefcaseBusiness size={20}/> Add a job</h2>
@@ -205,6 +233,9 @@ function AddJob({ start }:{ start:(job:ApplicationJob) => void }) {
     {url.trim() && !link && <p role="status" className="muted">{/^https:\/\/jobs(?:\.eu)?\.lever\.co\//i.test(url.trim())
       ? 'Lever restricts website imports. Copy the title, company and description from the posting.'
       : 'This link cannot fill job details here. Enter the title, company and description below.'}</p>}
+    {publication && <p role="status" className="muted">{current ?
+      'Matched the employer’s published job. Review your documents and approve before sending. Editing job details switches to manual application.' :
+      'Your edits are preserved. Complete this application manually on the employer site.'}</p>}
     {(reading || note) && <p role="status" className="muted">{reading ? 'Reading the posting…' : note}</p>}
     <div className="columns">
       <label>Job title<input required maxLength={240} placeholder="QA Engineer" value={title} onChange={e => { manual.current.title=!!e.target.value.trim(); setTitle(e.target.value); }}/></label>
@@ -288,7 +319,7 @@ export default function ApplyPage({pilot=false}:{pilot?:boolean}) {
     <div className="pilot-summary">{modes}</div>
     <ProfilePreferences/>
     <div className="apply-grid">
-      <AddJob start={next=>openJob(next,true)}/>
+      <AddJob start={openJob}/>
       <div>
         <MyResume versions={versions} setVersions={setVersions} base={base} setBase={next=>{setKeepQueue(false);setBase(next);}}/>
         <Shortlist start={next=>openJob(next,false)}/>

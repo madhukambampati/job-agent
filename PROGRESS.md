@@ -1,5 +1,13 @@
 # Progress
 
+## 0.6.79 · Local reviewed application and follow-up changes · January 2, 2027 UTC
+
+Based on ce5873d on careerkit/migration. The Lever pilot connects Jobs and pasted posting links to an employer-authorized intake, with separate publication, transfer and delivery checks. A registered employer has to confirm the same posting on its side. The public list is empty. Any prior send or uncertain outcome stays protected across alternate job URLs. No change to private owner access or unattended sending.
+
+Apply shows the saved estimate separately and asks before updating an eligible local draft. The screening editor quotes evidence for a pasted work question, with no automatic answers to sensitive questions. Summary reordering handles independent PDF lines. Remote OK timestamps now use the time of receipt. Tracker links to imported recruiter messages and the applicant can choose a reviewed sender name for follow-up. No mailbox or people provider was connected.
+
+Typecheck, build, 857 Node tests and the static audit passed. All 44 browser workflows passed across runs, including a corrected final paired workflow. The full website suite used an earlier snapshot with affected paths checked again. The audit reported zero active website grants and zero matching employers. See [verification](TEST_REPORT.md) for test results and [pilot requirements](PILOT_READINESS.md) for the next external decisions. This work is local only. No push, deployment, live submission, mailbox, outreach or paid calls.
+
 ## 0.6.78 · Local pilots and applicant safeguards · January 2, 2027 UTC
 
 Continued from 1ffbdf0 on careerkit/migration. No hosted update. [Pilot readiness](PILOT_READINESS.md) describes six development areas and the outstanding release decisions. Company-only email no longer counts as proof of delivery. Receipt fields survive normal follow-up edits. Job seekers can review candidate team contacts from an authorized export. The provider, optional sync and Gmail API adapters operate only under test stubs. Public submission has zero matching employers, Outlook is off and Auto Apply practice is offline.

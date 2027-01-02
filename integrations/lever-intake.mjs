@@ -96,18 +96,19 @@ async function comments(letter) {
   invalid();
 }
 
-async function readApplication(request,fields,approval,receiptCheck,signal,scan,permitted) {
+async function readApplication(request,fields,approval,receiptCheck,signal,scan,permitted,posting) {
   const type=request.headers.get('content-type');
   const boundary=type?.match(/^multipart\/form-data;\s*boundary=([a-zA-Z0-9_-]{1,80})$/i)?.[1];
   if (!boundary ||
       Number(request.headers.get('content-length'))>2_020_000) invalid();
   const bytes=await bounded(request.body,2_020_000,signal);
   const expected=['approval','attempt','processing','resume','letter',...fields,...(receiptCheck?['proof']:[])];
+  if(posting) expected.push('posting');
   // Bound the part count before constructing File objects.
   if (new TextDecoder('latin1').decode(bytes).split('--'+boundary,expected.length+3).length!==expected.length+2) invalid();
   const form=await new Response(bytes,{headers:{'Content-Type':type}}).formData();
   if ([...form.keys()].length!==expected.length || expected.some(k=>form.getAll(k).length!==1) ||
-      form.get('approval')!==approval || form.get('processing')!==processing || typeof form.get('attempt')!=='string' ||
+      (posting && form.get('posting')!==posting) || form.get('approval')!==approval || form.get('processing')!==processing || typeof form.get('attempt')!=='string' ||
       !attemptId.test(form.get('attempt'))) invalid();
   const attempt=form.get('attempt'), proof=form.get('proof');
   if (receiptCheck && (typeof proof!=='string' || !attemptId.test(proof) || proof===attempt)) invalid();
@@ -201,7 +202,7 @@ async function verifyPosting(send,endpoint,manual,postingId,title,signal,fixture
     listing.applyUrl===manual && !signal.aborted;
 }
 
-export function createLeverIntake({grant,website,job,title,site,postingId,region,fixture=false,
+export function createLeverIntake({grant,website,job,title,site,postingId,region,fixture=false,bindPosting=false,
   lookup,allow,reserve,record,getKey,getReceipt,transport,scan,beforeDispatch,claimDispatch,onPostingThrottle}) {
   const [partner]=validatePartners([grant],fixture);
   const web=new URL(website);
@@ -220,6 +221,8 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
   const destination=partner.origin+'/jobs/'+job+'/careerkit/single';
   const receiptCheck=typeof getReceipt==='function';
   const manual=hosting[region]+'/'+site+'/'+postingId+'/apply';
+  if(typeof bindPosting!=='boolean') throw new Error('Invalid posting binding.');
+  const posting=bindPosting ? manual.slice(0,-'/apply'.length) : undefined;
   const endpoint=api[region]+'/v0/postings/'+site+'/'+postingId;
   const expires=Date.parse(partner.expires);
   const timeoutMs=10_000;
@@ -284,10 +287,10 @@ export function createLeverIntake({grant,website,job,title,site,postingId,region
       if (method==='GET') {
         if (!await permitted('release')) return reply(403);
         return reply(200,{version:2,job,title,company,approval,step,fields,
-          ...(ready?{processing}:{}),...(ready && receiptCheck?{receiptCheck:true}:{})});
+          ...(ready?{processing,posting}:{}),...(ready && receiptCheck?{receiptCheck:true}:{})});
       }
       if (!ready) return reply(409);
-      const application=await readApplication(request,fields,approval,receiptCheck,signal,scan,permitted).catch(()=>null);
+      const application=await readApplication(request,fields,approval,receiptCheck,signal,scan,permitted,posting).catch(()=>null);
       if (application===false) return reply(403);
       if (!application) return reply(400);
       const {attempt,email,body,proof}=application;
