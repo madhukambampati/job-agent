@@ -301,3 +301,30 @@ test('a handoff on a direct form blocks the posting even across a role rename', 
     }
   }
 });
+
+test('48 hour review queue and company holds leave other employers available',async t=>{
+  const {guard}=await import('../web/lib/records.mjs');
+  const listing=listings(t), jobs=[listing(1),listing(2,{posted:new Date(now-47*3600000).toISOString()}),
+    listing(3,{posted:new Date(now-49*3600000).toISOString()})];
+  for(const status of ['Interview scheduled','Interview completed','Offer received']){
+    const {heldCompanies,reason,used}=guard([{company:'TEAM 1',status}],{pauseCompanies:true,pauseInterviews:false},new Date(now),'Team 1');
+    assert.match(reason,/Company paused/);
+    assert.equal(used,0);
+    const ranked=rankJobs(jobs,{...options,days:'2',heldCompanies});
+    assert.deepEqual(ranked.matches.map(row=>row.job.company),['Team 2']);
+  }
+  assert.match(guard([{company:'Team 1',status:'Interview scheduled'}],{},new Date(now),'Team 2').reason,/Interview scheduled/);
+});
+
+test('spare pages rotate while waiting applications remain pinned',async()=>{
+  const {queuePages}=await import('../web/lib/queue-pages.mjs');
+  const pages=['a','b','b','c','d','e','f','g','h','i','j','k'];
+  const pin=new Set(['j']);
+  const first=queuePages(pages,pin);
+  const second=queuePages(pages,pin,first.next);
+  const third=queuePages(pages,pin,second.next);
+  assert.deepEqual(first.pages,['j','a','b','c','d']);
+  assert.deepEqual(second.pages,['j','e','f','g','h']);
+  assert.deepEqual(third.pages,['j','i','k','a','b']);
+  assert.deepEqual(queuePages([],pin,4),{pages:[],next:0});
+});

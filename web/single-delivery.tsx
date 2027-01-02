@@ -74,6 +74,21 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
     title.current?.focus({preventScroll:true});
     title.current?.closest('dialog')?.scrollTo(0,0);
   },[phase]);
+  const [expired,setExpired]=useState(false);
+  useEffect(()=>{
+    setExpired(false);
+    if (!offer || phase!=='review') return;
+    const check=()=>setExpired(Date.now()>=offer.until);
+    check();
+    const timer=window.setTimeout(check,Math.max(0,offer.until-Date.now())+1);
+    window.addEventListener('focus',check);
+    document.addEventListener('visibilitychange',check);
+    return ()=>{
+      clearTimeout(timer);
+      window.removeEventListener('focus',check);
+      document.removeEventListener('visibilitychange',check);
+    };
+  },[offer,phase]);
   const missing=offer?.fields.filter(key=>!values[key]?.trim())??[];
   const pending=phase==='checking'||phase==='sending';
   const done=phase==='sent'||phase==='unverified';
@@ -97,6 +112,7 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
       setInvalid('Choose Send application yourself in the active browser tab.');
       return;
     }
+    if (Date.now()>=offer.until) {setExpired(true); busy.current=false; return;}
     try {singlePack(pack,offer.fields,values);}
     catch (error) {setInvalid(cleanError(error));return;}
     busy.current=true;
@@ -176,10 +192,12 @@ export default function SingleDelivery({draft,back}:{draft:SingleDraft,back:()=>
         ? 'The employer sends your contact details and resume file to Lever. Your cover letter goes to Lever as plain text in the comments field. Lever does not receive the letter file or its formatting.'
         : 'The employer receives your answers and both DOCX files through its application service.'}</p>
       {offer.receiptCheck && <p>Tracker can check for a delayed receipt in this tab for up to 24 hours. It won’t resend your files.</p>}
+      {expired ? <p role="alert">This review expired. Go back to documents and reopen the review. Nothing was sent.</p>
+        : <p>Review valid until {new Date(offer.until).toLocaleTimeString()} on this device.</p>}
       <p id="sd-disclosure">Send these answers and both files to <strong>{job.company}</strong> for {job.title} once? You can’t undo this.</p>
       {invalid && <p role="alert">{invalid}</p>}
       <div className="sd-approval">
-        <button className="primary" aria-describedby="sd-disclosure sd-processing" type="button" disabled={!!missing.length} onClick={send}><Send size={16}/> Send application</button>
+        <button className="primary" aria-describedby="sd-disclosure sd-processing" type="button" disabled={expired || !!missing.length} onClick={send}><Send size={16}/> Send application</button>
       </div>
     </>}
     {pending && <p>Keep this tab open. If interrupted, check Tracker and the employer’s receipt before taking any other action.</p>}

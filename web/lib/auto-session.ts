@@ -8,10 +8,11 @@ import {reviewDestination} from './partner-route.mjs';
 import {withinPublicationWindow,publicationCutoff} from './publication-window.mjs';
 import type { prepareApplication } from './application.mjs';
 
+import {queuePages} from './queue-pages.mjs';
 import { discoveryDefaults } from './discovery.mjs';
 export const initial = {
   ...discoveryDefaults, included:'', mustInclude:'', mustExclude:'', dailyCap:'5',company:'',skills:'',
-  hourly:false, backgroundChecks:false, from:'08:00', until:'20:00', timeZone:'local', pauseInterviews:true, notifications:false,
+  hourly:false, backgroundChecks:false, from:'08:00', until:'20:00', timeZone:'local', pauseInterviews:true, pauseCompanies:false, notifications:false,
   companyCap:'2', dryRun:false,
   country:'worldwide', role:'', query:'', days:'', minMatch:'70', limit:'3', excluded:'', type:'', level:'', sponsorship:'',
   since:'', industry:'', workplace:'', location:'', minSalary:'', currency:'', relocation:false, resumeId:'',
@@ -216,6 +217,7 @@ export function incomingFilters():Filters|null {
   } catch { return null; }
 }
 
+let cursor={index:'',direct:0,board:0};
 export async function buildBatch(filters:Filters, resume:string, state:Session, signal:AbortSignal):Promise<Batch> {
   const response = await fetch('/feed/index.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:feedSignal(signal)});
   if (!response.ok) throw new Error();
@@ -226,10 +228,10 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
   const now = Date.now();
   // Only the fields needed to reject duplicates belong in the matcher.
   const tracker=readLocal('tracker',[]);
-  const {used,cap,perCompany}=guard(tracker,filters);
+  const {used,cap,perCompany,heldCompanies}=guard(tracker,filters);
   const records = tracker.map(({title,company,country,url,status,date,interview,offer,pack})=>
     ({title,company,country,url,status,date:!!date,interview:!!interview,offer:!!offer,pack:pack?{sourceUrl:pack.sourceUrl}:false}));
-  const options = {...filters, now, resume, records, perCompany, waiting:state.waiting,
+  const options = {...filters, now, resume, records, perCompany, heldCompanies, waiting:state.waiting,
     skipped:[...state.skipped,...state.opened,...state.removed,...state.picks.map(pick=>pick.id)],
     limit:Math.min(cap-used,Number(filters.limit)-state.opened.length-state.skipped.length)};
   const profile = readLocal('profile',{}) as Record<string,string>;
@@ -266,7 +268,10 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
     const choices:[string,string,string,string,string,string,string][] = matches;
     const waiting = new Set(state.waiting);
     choices.sort(([a],[b]) => Number(waiting.has(b))-Number(waiting.has(a)));
-    const paths = [...new Set(choices.map(row=>row[1]))].slice(0,5);
+    const indexKey=filters.country+'|'+feed.refreshed;
+    const previous=cursor.index===indexKey ? cursor : {direct:0,board:0};
+    const pinned=new Set(choices.filter(row=>waiting.has(row[0])).map(row=>row[1]));
+    const {pages:paths,next:direct}=queuePages(choices.map(row=>row[1]),pinned,previous.direct);
     const selected = new Map(choices.map(([id,path,url,company,title,source,sourceId]) => [id,{path,url,company,title,source,sourceId}]));
     const jobs:any[] = [];
     for (const path of paths) {
@@ -274,7 +279,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
       const rows = await getFeedFile(path,signal);
       for (const row of rows) {
         const expected = selected.get(row.id);
-        if (expected?.path === path && expected.url===row.applyUrl && expected.title===row.title &&
+        if (expected && expected.path === path && expected.url===row.applyUrl && expected.title===row.title &&
             expected.company===row.company && expected.source===row.source && expected.sourceId===row.sourceId && currentAts(row))
           jobs.push(row);
       }
@@ -283,7 +288,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
     // Board listings have their own small page budget. Match every loaded
     // row to its index entry, as for direct postings above.
     const wanted:any[] = boardOffsets.map((offset:number)=>index[offset]);
-    const boardPaths = [...new Set(wanted.map(row=>row.detailPath))].slice(0,5);
+    const {pages:boardPaths,next:board}=queuePages(wanted.map(row=>row.detailPath),new Set(),previous.board);
     const boardJobs:any[] = [];
     for (const path of boardPaths) {
       if (!published.has(path)) throw new Error();
@@ -294,6 +299,7 @@ export async function buildBatch(filters:Filters, resume:string, state:Session, 
       }
     }
     const boards = {...await compute('boards',boardJobs),checked:boardJobs.length};
+    if(!signal.aborted) cursor={index:indexKey,direct,board};
     return {...result, boards, pending:links, minimum:Number(filters.minMatch), refreshed:feed.refreshed, scanned:index.length, scannedAt:now, checked:jobs.length, candidates:choices.length,
       external:reasons.external, needsText:reasons.needsText, hidden:reasons.tracked + reasons.duplicate, capped:reasons.capped+result.capped,
       delayed:!!feed.failedSources?.length || now-postedTime(feed.refreshed)>14_400_000};

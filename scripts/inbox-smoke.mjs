@@ -61,6 +61,10 @@ try {
   await click('Save message');
   await page.getByText('1 unread',{exact:false}).waitFor();
   assert.equal((await stored('inbox'))[0].applicationId,id);
+  await click('Applications');
+  await page.getByText('Unread · Interview',{exact:true}).waitFor();
+  assert.deepEqual(await stored('tracker'),before);
+  await click('Inbox');
   await click('Import email');
   await upload(message);
   await page.getByText('That message is already in your inbox.').waitFor();
@@ -93,6 +97,7 @@ try {
   await labels('Search inbox').fill('Synthetic analyst');
   assert.equal(await page.locator('.mail-item').count(),1);
   await click('Applications');
+  assert.equal(await page.getByText('Unread · Interview',{exact:true}).count(),0);
   await click('1 message');
   assert.equal(await field('Filter by application').inputValue(),id);
   await click('Import email');

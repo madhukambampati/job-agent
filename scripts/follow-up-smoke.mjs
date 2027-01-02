@@ -50,6 +50,17 @@ try {
   const links=await sheet.getByRole('link').evaluateAll(items=>items.map(item=>[item.href,item.rel,item.target]));
   assert.equal(links.length,3);
   for(const [href,rel,target] of links){assert.ok(['www.linkedin.com','www.google.com'].includes(new URL(href).hostname));assert.equal(rel,'noopener noreferrer');assert.equal(target,'_blank');assert.doesNotMatch(href,/Alex/);}
+  await sheet.getByText('Check a hiring-team export').click();
+  await sheet.getByLabel('Official company domain').fill('maple.example');
+  const person={basic_profile:{name:'Sam Example'},experience:{employment_details:{current:[
+    {name:'Maple Example',company_website:'maple.example',title:'QA Manager'}]}}};
+  await sheet.getByLabel('Review contacts locally').setInputFiles({name:'team.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({profiles:[person]}))});
+  await sheet.getByText(/Possible contacts only/).waitFor();
+  assert.equal(await clipped(sheet),0);
+  await sheet.getByRole('button',{name:'Use Sam Example in draft'}).click();
+  assert.equal(await sheet.getByLabel('Their name or profile link').inputValue(),'Sam Example, QA Manager');
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/Sam Example/);
+  await sheet.getByText('Check a hiring-team export').click();
   await sheet.getByLabel('Their name or profile link').fill('Sam Lee, QA Manager');
   assert.match(await sheet.getByLabel('Message',{exact:true}).inputValue(),/^Hi Sam, I applied for the QA Engineer role at Maple Example\./);
   assert.equal(await clipped(sheet),0);assert.equal(await sheet.evaluate(node=>getComputedStyle(node).whiteSpace),'normal');

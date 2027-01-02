@@ -1,5 +1,13 @@
 # Progress
 
+## 0.6.78 · Local pilots and applicant safeguards · January 2, 2027 UTC
+
+Continued from 1ffbdf0 on careerkit/migration. No hosted update. [Pilot readiness](PILOT_READINESS.md) describes six development areas and the outstanding release decisions. Company-only email no longer counts as proof of delivery. Receipt fields survive normal follow-up edits. Job seekers can review candidate team contacts from an authorized export. The provider, optional sync and Gmail API adapters operate only under test stubs. Public submission has zero matching employers, Outlook is off and Auto Apply practice is offline.
+
+Local verification passed type checking, 844 Node tests, build and 44 Chromium workflows (29 website, 8 extension, 6 paired including submission and 1 simulation). Four screen sizes were checked in an isolated fixture. The static audit verified the exact install assets and loopback extension. See [test details](TEST_REPORT.md). No provider files, mailbox, real employer or applicant data were used.
+
+Next, independently obtain a participating employer's written rights and sandbox test job. For Monid confirm service and retention rights plus an enforceable budget before enabling any real query. Keep the public grants empty pending an approved pilot. Review changes and fetch the latest branch again before any separately approved push.
+
 ## 0.6.77 · Local applicant QA and fixes · January 2, 2027 UTC
 
 Starting point f2fc868 on careerkit/migration. Reviewed live 0.6.76 without an owner session. Isolated changes cover collection cooldown and snapshot transparency, direct discovery, pasted links, match evidence, screening examples, extension safety, the first resume step and scheduled follow-ups. Typecheck, build, 831 Node tests and all 44 browser workflows passed locally after retries. See TEST_REPORT.md for failure details and coverage limits. There was no publication or change to delivery permissions.

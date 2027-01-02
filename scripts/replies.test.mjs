@@ -126,7 +126,7 @@ test('the script asks for reading and alerts only, and company names cannot chan
   const script=gmail([],{companies},()=>{});script.run('checkReplies');assert.equal(script.sent.length,0);
 });
 
-test('a receipt email confirms one uncertain application and a code is reported without its digits',async()=>{
+test('a receipt email flags one uncertain application for manual checking and a code is reported without its digits',async()=>{
   const {call,data,queue}=service();queue.authorized=async()=>true;
   const {key}=await call('POST','replies/key',{body:{}}),at=Date.now()-2*3600_000;
   const job=(id,company,state,more={})=>data.set('job:'+id,{id,key:'greenhouse:'+id+':1',url:'https://job-boards.greenhouse.io/x/jobs/1',title:'QA',company,state,at,updated:at,...more});

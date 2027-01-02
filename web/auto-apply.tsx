@@ -69,7 +69,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
       <label>Country<select aria-label="Country" {...field('country')}>{[...countries].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       <label>Keywords<input {...field('query')} maxLength={300} placeholder="Title or skill"/></label>
       <label>Date posted<select aria-label="Date posted" value={f.since ? 'custom' : f.days} onChange={e=>datePosted(e.target.value)}><option value="">Any time</option>
-        <option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+        <option value="1">Last 24 hours</option><option value="2">Last 48 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
         <option value="custom">Custom date</option>
       </select></label>
       <label>Minimum match (%)<input type="number" min="0" max="100" required {...field('minMatch')}/></label>
@@ -83,6 +83,7 @@ function Targets({filters:f, update}:{filters:Filters, update:(next:Filters)=>vo
         <label>Daily limit<input type="number" min="1" max="50" required {...field('dailyCap')}/></label>
         <label>Per company per day<input type="number" min="1" max="10" required {...field('companyCap')}/></label>
       </div>
+      <label className="check"><input type="checkbox" checked={f.pauseCompanies} onChange={e=>update({...f,pauseCompanies:e.target.checked})}/>Skip companies with an interview or offer in Tracker</label>
       <label className="check"><input type="checkbox" checked={f.pauseInterviews} onChange={e=>update({...f,pauseInterviews:e.target.checked})}/>Pause when an interview is scheduled</label>
       <label className="check"><input type="checkbox" checked={f.hourly} onChange={e=>update({...f,hourly:e.target.checked,backgroundChecks:e.target.checked && f.backgroundChecks})}/>Check hourly while this tab is visible</label>
       {f.hourly && <>
@@ -803,6 +804,9 @@ export default function AutoApply({heading,modes,base,setBase,versions,setVersio
             <option value="review">Review first</option><option value="dry">Dry run · Preview only</option>
           </select></label>
           <p className="muted">{filters.dryRun?'Try matching and drafting without opening a form, sharing or updating Tracker.':'You approve the documents before handoff. Starting this queue never sends an application.'}</p>
+          <p><strong>Queue plan</strong> · {filters.minMatch}% minimum match · up to {filters.limit} drafts per batch · {filters.dailyCap} daily limit · {filters.companyCap} per company
+            {filters.hourly?' · Hourly, '+filters.from+'–'+filters.until+' ('+filters.timeZone+')':' · On demand'}
+            {filters.pauseCompanies?' · Interview and offer companies skipped':''}</p>
           <p className="muted"><LockKeyhole size={14}/> This queue prepares drafts only. Review a job to continue to its form. Saving in Tracker does not submit. Leaving this page stops checks.</p>
           <div className="actions">
             <button className="primary" disabled={reading||working}><Zap size={16}/>{session?.checkedAt?'Continue queue':'Start review queue'}</button>
@@ -878,6 +882,7 @@ export default function AutoApply({heading,modes,base,setBase,versions,setVersio
       {complete && <div className="panel"><CheckCircle2 size={18}/> Review finished. Record employer confirmations or uncertain submissions in <a href="/application-tracker/">Tracker <ArrowRight size={14}/></a>.</div>}
       {batch && !complete && <>
         <p className="auto-count">
+          {batch.candidates>batch.checked && <span>Each refresh checks another set of available pages, keeping waiting jobs first. </span>}
           <strong>Your filters</strong> · {batch.checked} of {batch.candidates} candidates checked in detail · {batch.total} eligible at last check · {batch.pending.length} awaiting descriptions
           <span className="muted"><strong>Whole feed</strong> · {batch.scanned} listings scanned · {batch.external} without a direct ATS link · {batch.needsText} need a description</span>
           {!!(batch.hidden||batch.capped) && <span className="muted">Excluded from ranking · {batch.hidden} duplicates or active applications · {batch.capped} over company limit</span>}

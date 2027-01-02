@@ -87,7 +87,7 @@ const withLetter=job=>!!reviewed(job)?.cover;
 // The last 30 days for each application system. The service keeps a record that long.
 function Results({jobs}) {
   return <details className="ot-details"><summary>Results by application system</summary>
-    <p>Confirmed means the employer’s page showed a receipt or a receipt email arrived. Not confirmed means Submit was pressed without either.</p>
+    <p>Confirmed means the employer’s page showed a receipt. A possible Gmail match still needs verification.</p>
     <div className="ot-table"><table><thead><tr>{['System','Started','Confirmed','Not confirmed','Needs you','Failed','In progress'].map(name=><th key={name} scope="col">{name}</th>)}</tr></thead>
       <tbody>{applySummary(jobs).map(row=><tr key={row.system}><th scope="row">{row.system}</th>{[row.total,row.confirmed,row.unconfirmed,row.needs,row.failed,row.open].map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody></table></div></details>;
 }

@@ -80,3 +80,21 @@ test('follow-ups are suggested after five weekdays, once, and never sent',()=>{
   assert.match(draft,/QA Engineer role at Maple on January 5/);assert.doesNotMatch(draft,/undefined|\[/);
   assert.equal(followUpDate('2026-11-02','2027-01-05'),'2027-01-12');
 });
+
+test('a company-only email never promotes an application, including stale saved email hints',async()=>{
+  const {groupOf}=await import('../web/lib/one-tap.mjs');
+  const {applySummary}=await import('../web/lib/apply-summary.mjs');
+  const receipt={id:id(16),company:'Maple',kind:'Applied',at:now};
+  const attempt={key:'greenhouse:example:1',company:'Maple',state:'unconfirmed',at:now-day};
+  for(const state of ['manual','login','captcha','opened','code','submitted','questions']) {
+    const other={...attempt,state};
+    assert.equal(receiptFor([other],receipt,companyNames),null);
+    assert.equal(receiptFor([attempt,other],receipt,companyNames),null);
+  }
+  const saved={...attempt,mailed:now,mailHintId:receipt.id};
+  assert.equal(receiptFor([saved,{...attempt,company:'Cedar'}],{...receipt,company:'Cedar'},companyNames),null);
+  assert.equal(groupOf(saved),'needs');
+  const [summary]=applySummary([saved]);
+  assert.equal(summary.confirmed,0);
+  assert.equal(summary.unconfirmed,1);
+});

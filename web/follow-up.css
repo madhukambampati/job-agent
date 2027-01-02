@@ -15,3 +15,6 @@
 .fu-stated{display:grid;gap:2px;padding:12px 14px;border-radius:var(--round);background:var(--tint)}
 .fu-stated strong{font-size:1.1rem}
 .fu-person{display:grid;gap:4px;margin:14px 0 18px;overflow-wrap:anywhere}
+.fu-review{margin:12px 0;overflow-wrap:anywhere}
+.fu-review summary{font-weight:650;cursor:pointer;padding-block:8px}
+.fu-review input,.fu-review textarea{box-sizing:border-box;min-width:0;max-width:100%}

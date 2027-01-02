@@ -16,6 +16,7 @@ import { discoveryOptions } from './lib/discovery.mjs';
 import { employmentLabel,employmentOptions } from './lib/employment.mjs';
 import { bankFields } from './lib/records.mjs';
 import { contactSuggestions } from './lib/contact-suggestions.mjs';
+import {Vault} from './profile-vault';
 import { download, readLocal } from './lib/local.mjs';
 import { activeProfile, backupLimit, deleteProfile, detailFields, editProfile, exportProfiles, importProfiles,
   maxProfiles, newProfile, profileKeys, readProfiles, saveProfiles } from './lib/profiles.mjs';
@@ -25,7 +26,7 @@ type Candidate = {
   id:string, label:string, details:Record<string,string>, bank:Record<string,string>,
   resumes:Version[], defaultResumeId:string
 };
-type Directory = {version:number, activeId:string, items:Candidate[]};
+export type Directory = {version:number, activeId:string, items:Candidate[]};
 const labels:Record<string,string> = {...bankFields, ...detailFields, authorization:'Work authorization',
   years:'Years per skill',screening:'Screening answers'};
 const active = (directory:Directory):Candidate => activeProfile(directory);
@@ -338,7 +339,8 @@ function Editor({initial,invite}:{initial:Directory,invite:string}) {
       {!creating && <button className="pf-danger pf-remove" onClick={()=>remove()}><Trash2 size={16}/>Delete profile</button>}
       <details className="panel pf-tools">
         <summary>Backup and privacy</summary>
-        <p>{fileHelp}</p>
+        {globalThis.crypto?.subtle && <Vault key={directory.activeId} directory={directory} preview={setBackup}/>}
+        <p>{fileHelp} JSON export is unencrypted.</p>
         <button onClick={exportAll}><Download size={16}/> Export profiles</button>
         <label className="pf-import"><Upload size={16}/> Import profiles
           <input type="file" disabled={loading} accept=".json,application/json" onChange={event=>{

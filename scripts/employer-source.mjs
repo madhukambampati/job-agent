@@ -31,20 +31,25 @@ export function employerSource(grant) {
     || typeof expires !== 'string' || expires.length !== 24 || !(Date.parse(expires) > Date.parse(reviewed))
     || new Date(expires).toISOString() !== expires))
     throw new Error('Missing or invalid employer publication approval');
+  const maxPages=grant.maxPages===undefined?1:grant.maxPages;
+  if ((maxPages!==1 && !(platform==='lever' && [2,3].includes(maxPages) && expires)) ||
+      (expires!==undefined && (typeof expires!=='string' || expires.length!==24 ||
+       !(Date.parse(expires)>Date.parse(reviewed)) || new Date(expires).toISOString()!==expires)))
+    throw new Error('Missing or invalid employer publication approval');
   const [label,host,endpoint] = dedicatedFeed
     ? ['AspirantsForYou',new URL(origin).hostname,()=>origin+'/jobs/careerkit.json']
     : platforms[platform];
   const row = Object.freeze({
     id:platform+'-'+board, platform, board, company, rights, reviewed, minMinutes,
-    ...(dedicatedFeed ? {origin,expires} : {}),
-    name:company+' via '+label+' ('+board+')', host, endpoint:endpoint(board), maxPages:1, siteOnly:true,
+    ...(dedicatedFeed ? {origin} : {}), ...(expires ? {expires}:{}),
+    name:company+' via '+label+' ('+board+')', host, endpoint:endpoint(board), maxPages, siteOnly:true,
   });
   approved.add(row);
   return row;
 }
 
 export const approvedSource = (source, now = Date.now()) => approved.has(source) &&
-  (source.platform !== 'careerkit' || (Date.parse(source.reviewed) <= now && now < Date.parse(source.expires)));
+  (!source.expires || (Date.parse(source.reviewed) <= now && now < Date.parse(source.expires)));
 
 export function validEmployerPosting(source, id, url) {
   if (!approvedSource(source) || typeof url !== 'string') return false;

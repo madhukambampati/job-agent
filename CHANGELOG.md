@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.78 · Local candidate
+
+- Review time limits are visible, uncertain deliveries keep the lookup information needed for receipt recovery, and a company-only Gmail match no longer confirms delivery.
+- Tracker highlights relevant unread messages and offers local review of a licensed hiring-team export. A proposed Monid search contains the company domain and role filters only.
+- Profile supports encrypted file transfer with review before restore. Optional account, Gmail read and Monid adapters remain isolated from the public build.
+- Added a 48-hour queue window, company holds, a plan summary and rotating page selection. Time-limited authorized Lever boards can opt into bounded pagination.
+- Static verification now checks the notification worker, both icons and install manifest against their exact public sources.
+
 ## 0.6.77 · Local candidate
 
 - Keep eligible cached jobs, show source snapshot age when supplied and distinguish validation failures from a shared provider cooldown. A 429 on a file request also suspends scheduled reads on the same provider.

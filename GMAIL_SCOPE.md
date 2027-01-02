@@ -1,6 +1,8 @@
 # Gmail · separate feasibility decision
 
-**Deferred.** This assessment uses the existing local import design and Google's public developer documentation as reference points. No Google client, account, scope or API call was created or tested. Recheck policy and any verification or assessment costs before deciding. Outlook approval would not authorize Google access.
+**Live integration remains off.** Version 0.6.78 has a local, stub-tested [read adapter](integrations/gmail-read.mjs). It requires explicit short-lived read-only approval for an expected account. Its time window is 1, 3 or 7 days, limited to ten inbox headers, followed by a one-time selection of matching MIME originals. It performs no automatic polling, user sign-in, refresh or write. The optional existing Apps Script has separate behavior and permissions. See [pilot gates](PILOT_READINESS.md).
+
+**Initial assessment.** This assessment uses the existing local import design and Google's public developer documentation as reference points. No Google client, account, scope or API call was created or tested. Recheck policy and any verification or assessment costs before deciding. Outlook approval would not authorize Google access.
 
 ## What an applicant can do now
 

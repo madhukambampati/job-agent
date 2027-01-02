@@ -1,5 +1,5 @@
 import {documentBinding,rememberReview,pruneReviews,clearReviews,newestAnswers} from './reviewed-send.mjs';
-import {confirmedCloud,hasApplicationHistory,mailedReceipt} from './send-status.mjs';
+import {confirmedCloud,hasApplicationHistory} from './send-status.mjs';
 import {isFollowedOpening} from './followed-openings.mjs';
 import {readLocal,saveLocal,validateLocal} from './local.mjs';
 import {activeProfile,readProfiles} from './profiles.mjs';
@@ -343,7 +343,7 @@ async function sharePast() {
 }
 
 // What the owner has to do next, for the lists and the counts.
-export const groupOf = job => active(job.state) ? 'progress' : mailedReceipt(job) ? 'applied' : job.state === 'submitted' ? (job.laptop || confirmedCloud(job) ? 'applied':'needs')
+export const groupOf = job => active(job.state) ? 'progress' : job.state === 'submitted' ? (job.laptop || confirmedCloud(job) ? 'applied':'needs')
   : ['attachment','closed','unavailable','refused','expired'].includes(job.state) || (!job.laptop && ['changed','invalid'].includes(job.state)) ? 'failed' : 'needs';
 
 // Copy each final result into Tracker once, even when the site was closed.

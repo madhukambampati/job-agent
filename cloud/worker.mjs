@@ -290,7 +290,7 @@ export class ApplyQueue {
     const jobs = await this.list();
     for (const row of all.filter(isReceipt)) {
       const job = receiptFor(jobs,row,companyNames);
-      if (job) { job.mailed = row.at; next['job:' + job.id] = job; }
+      if (job) { job.mailed = row.at; job.mailHintId = row.id; next['job:' + job.id] = job; }
     }
     const known = await this.storage.get('replies') ?? [];
     if (rows.length) next.replies = mergeReplies(known,rows);
@@ -409,8 +409,7 @@ export class ApplyQueue {
   // What Auto-apply did in the last 7 days, from the actual records.
   async autoWeek() {
     const rows = (await this.list()).filter(job => job.auto && job.at > Date.now() - week), count = (...names) => rows.filter(job => names.includes(job.state)).length;
-    const mailed = rows.filter(job => job.mailed && job.state !== 'submitted').length;
-    return {started:rows.length,confirmed:count('submitted') + mailed,unconfirmed:rows.filter(job => !job.mailed && ['unconfirmed','submitting'].includes(job.state)).length,waiting:count('review','questions','queued','running')};
+    return {started:rows.length,confirmed:count('submitted'),unconfirmed:rows.filter(job => ['unconfirmed','submitting'].includes(job.state)).length,waiting:count('review','questions','queued','running')};
   }
   // Companies with a recent interview, assessment or offer, from reply alerts or the Tracker.
   async talking({hold = []}) {

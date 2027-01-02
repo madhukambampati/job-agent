@@ -1,5 +1,13 @@
 # AspirantsForYou · Discovery and high-volume cost review
 
+## January 2, 2027 · Hiring-team pilot planning
+
+The [Monid catalog](https://monid.ai/tools/crustdata) lists $0.009 per returned person as the starting price. Filtering on experience adds $0.03 per row and returning experience adds $0.03 per row. At those rates three results would cost about **$0.207** before other charges. This is a planning estimate, with no live quote or invoice. The proposed lookup does not enrich email addresses or phone numbers. The test budget is zero. Check the live provider schema and costs separately before any billable trial.
+
+The [person search reference](https://docs.crustdata.com/person-docs/search/reference.md) distinguishes the domain filter from the returned website. Verify both title and employer on a single current employment record. Neither an employer match nor a job title proves responsibility for a particular vacancy. The [Monid guide](https://monid.ai/solutions/ai-job-search) also uses Apollo. Masked names and [integration rights](https://www.apollo.io/terms/api) need separate evaluation. Never guess a masked identity.
+
+[Terms](https://monid.ai/legal/terms) and [privacy](https://monid.ai/legal/privacy) require review of permitted use, third-party data rights and retention before real operation. Never use a lookup for candidate eligibility decisions, automated outreach or resale. The public experience uses only local files the user has a right to process. No Monid account, execution, charge or person search was used to validate this work.
+
 December 30, 2026 · Planning only · USD before tax
 
 **Keep the free applicant experience and leave billing off.** Crustdata can find opportunities and people. The 13 tools Monid lists for it include no application delivery, employer account creation, mailbox access or submission receipts. No provider credentials were created, no billable tools were called, no application or email was sent and no limits were changed during this review.

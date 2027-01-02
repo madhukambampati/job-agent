@@ -1,5 +1,9 @@
 # Job source registry
 
+## 0.6.78 · Lever pagination under individual board grants
+
+No new board or right is assumed. [Lever's public postings API](https://github.com/lever/postings-api) supports skip and limit. Only an approved release record with an expiry and explicit maxPages of 2 or 3 can read beyond one page of 100. The collector constructs offsets on the existing endpoint, preserves the shared read budget and rejects partial, overlapping, malformed or oversized snapshots. It accepts up to 250 jobs, stops at the first short page and treats a full final budget page as incomplete. Test data only. A valid grant remains necessary for collection, caching and display. Publication does not authorize delivery.
+
 ## 0.6.77 · Source diagnosis and link import · January 2, 2027 UTC
 
 The public index observed on January 2 reported a January 1, 23:59 UTC release. Remote OK failed validation and the previous report did not distinguish bad dates, a rollback, changed attribution terms, invalid rows or invalid response shape. Do not attribute this incident to a specific upstream change. Retain validation and show only known failure categories on the next scheduled run. The provider timestamp, when present, can be older than our last successful fetch.

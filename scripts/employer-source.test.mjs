@@ -90,3 +90,32 @@ test('a complete empty board retires removed positions without requesting an app
   assert.equal(jobs.length,1);
   assert.equal(jobs[0].source,ashby.name);
 });
+
+test('explicit, time-limited Lever pagination stays bounded and fails closed on overlaps or interruptions',async()=>{
+  const permit={...grant,platform:'lever',expires:'2099-01-01T00:00:00.000Z',maxPages:3};
+  const src=employerSource(permit);
+  for(const changes of [{maxPages:4},{maxPages:2,platform:'greenhouse'},{expires:undefined},{expires:null}])
+    assert.throws(()=>employerSource({...permit,...changes}),/approval/);
+  const rows=Array.from({length:251},(_,i)=>{
+    const id=uuid.slice(0,-4)+String(i).padStart(4,'0');
+    return {...lv,id,applyUrl:lv.applyUrl.replace(uuid,id)};
+  });
+  const load=async(pages,source=src)=>{
+    const calls=[];
+    const jobs=await collectEmployer({source,now,normalize:normalizeRemotive,read:async url=>{
+      calls.push(url);
+      if(!pages.length)throw Error('interrupted');
+      return pages.shift();
+    }});
+    return {calls,jobs};
+  };
+  const first=rows.slice(0,100),second=rows.slice(100,200);
+  const {calls,jobs}=await load([first,second,rows.slice(200,250)]);
+  assert.equal(jobs.length,250);
+  assert.deepEqual(calls,[src.endpoint,src.endpoint+'&skip=100',src.endpoint+'&skip=200']);
+  await assert.rejects(load([first]),/interrupted/);
+  await assert.rejects(load([first,second],employerSource({...permit,maxPages:2})),/incomplete/);
+  await assert.rejects(load([first,second,rows.slice(200)]),/incomplete/);
+  await assert.rejects(load([first,[first[0]]]),/incomplete/);
+  await assert.rejects(load([first],employerSource({...permit,expires:'2026-12-14T00:00:00.000Z'})),/Unapproved/);
+});

@@ -75,6 +75,8 @@ async function sample(t,{production=false,mutate=()=>{}}={}) {
   const checksum=extensionChecksum(zip);
   await write(name,zip);
   await write(name+'.sha256',checksum+'  '+name+'\n');
+  for (const file of ['alerts.js','app-icon-192.png','app-icon-512.png','app.webmanifest'])
+    await write(file,await readFile('public/'+file));
   await mkdir(join(folder,'assets'));
   const reader='greenhouse-worker-sample.js';
   await write('_headers',headers.replace('greenhouse-worker-*.js',reader));
@@ -120,6 +122,8 @@ test('static review blocks stale extension metadata, page references and mixed w
     await assert.rejects(auditArtifact(folder),pattern);
     await write(path,before);
   };
+  await change('alerts.js',s=>s+'/* modified */',/notification or install asset/);
+  await change('app.webmanifest',s=>s+' ',/notification or install asset/);
   await change('assets/index-sample.js',s=>s+'document.getElementById("offline-auto-apply-v1")',/simulation/);
   await change('apply/index.html',s=>s+'<main id="offline-auto-apply-v1"></main>',/simulation/);
   await change('_headers',s=>s.replace('greenhouse-worker-sample','greenhouse-worker-wrong'),/public reader/);

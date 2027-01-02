@@ -84,9 +84,27 @@ export async function collectEmployer({ source, now, previous, read, normalize }
   const publication = source.platform === 'careerkit';
   if (publication) check(exactRecord(payload,['version','company','complete','jobs'])
     && payload.version === 1 && payload.company === source.company && payload.complete === true);
-  const rows = source.platform==='lever' ? payload : payload?.jobs;
+  // Pagination requires explicit release-time permission and a fixed budget.
+  // A partial or unstable listing cannot replace a known complete snapshot.
+  let rows=payload?.jobs;
+  if(source.platform==='lever') {
+    rows=[];
+    const ids=new Set();
+    let page=payload;
+    for(let i=1;;i++){
+      check(Array.isArray(page) && page.length<=100 && rows.length+page.length<=250);
+      for(const row of page){
+        check(typeof row?.id==='string' && !ids.has(row.id));
+        ids.add(row.id);
+        rows.push(row);
+      }
+      if(page.length<100) break;
+      check(i<source.maxPages && approvedSource(source));
+      page=await read(source.endpoint+'&skip='+rows.length);
+      check(approvedSource(source));
+    }
+  }
   check(Array.isArray(rows) && rows.length<=250);
-  if (source.platform==='lever') check(rows.length<100);
   if (source.platform==='greenhouse') check(payload.meta?.total===rows.length);
   if (source.platform==='ashby') check(!payload.moreDataAvailable && !payload.nextCursor);
   const jobs = new Map();

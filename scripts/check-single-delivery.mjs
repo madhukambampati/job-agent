@@ -15,7 +15,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
   const policy=(await readFile('public/_headers','utf8')).split('\n')[1].split('Policy: ')[1]
     .replace("connect-src 'self';","connect-src 'self' "+grant.origin+"/jobs/;");
   try {
-    for (const scenario of ['accepted','lever approved','lever processing changed','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
+    for (const scenario of ['accepted','lever approved','lever processing changed','lever ambiguous','lever lost response','lever inline recovery','unsupported browser','approval expired','wrong receipt','disconnected','login','changed','profile reset','closed','throttled','storage denied','proof denied','concurrent record']) {
       const context=await browser.newContext({viewport:{width:scenario==='accepted'?390:1280,height:850},serviceWorkers:'block'});
       context.setDefaultTimeout(18000);
       const errors=[],calls=[];
@@ -254,6 +254,7 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
         } else {
           const send=button('Send application');
           await send.waitFor();
+          await dialog.getByText(/Review valid until/).waitFor();
           assert.equal(await send.isDisabled(),!lever);
           assert.equal(await dialog.getByLabel('Full name',{exact:true}).inputValue(),contact.name);
           if(lever) {
@@ -268,6 +269,19 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
             await dialog.getByLabel('Notice period',{exact:true}).fill('Two weeks');
           }
           assert.ok(await send.isEnabled());
+          if (scenario==='approval expired') {
+            await page.evaluate(()=>{
+              const late=Date.now()+11*60*1000;
+              Date.now=()=>late;
+              window.dispatchEvent(new Event('focus'));
+            });
+            await dialog.getByText(/This review expired/).waitFor();
+            assert.ok(await send.isDisabled());
+            assert.deepEqual(calls,['GET']);
+            assert.deepEqual(await tracker(),[]);
+            assert.deepEqual(errors,[]);
+            continue;
+          }
           if (scenario==='accepted') {
             await dialog.evaluate(el=>el.scrollTop=0);
             const box=await send.boundingBox();
@@ -369,11 +383,17 @@ export async function checkSingleDelivery({assets,base,contact,marker,release,re
                 if(lost){
                   await page.getByRole('button',{name:'Edit',exact:true}).click();
                   await dialog.getByText('More details',{exact:true}).click();
+                  for (const label of ['Next action','Submission method','Application date','Receipt reference']) {
+                    assert.equal(await dialog.getByLabel(label,{exact:true}).getAttribute('readonly'),'',label);
+                  }
+                  await dialog.getByLabel('Follow-up date',{exact:true}).fill('2028-05-02');
                   await dialog.getByLabel('Notes',{exact:true}).fill('Keep this note when the receipt arrives');
                   await button('Save application').click();
                   await dialog.waitFor({state:'hidden'});
                   [record]=await tracker();
                   assert.match(record.notes,/Keep this note/);
+                  assert.equal(record.followup,'2028-05-02');
+                  assert.match(record.nextAction,/Attempt ID /);
                 }
                 await page.reload();
                 await check.waitFor();

@@ -387,7 +387,7 @@ export function matchesJob(job, filter, now = Date.now()) {
     const posted = postedTime(job.posted);
     if (!(posted <= now)) return false;
     if (filter.since && !(posted >= localMidnight(filter.since))) return false;
-    if (filter.days && (!['1', '3', '7', '30'].includes(filter.days) || now - posted > Number(filter.days) * 86_400_000)) return false;
+    if (filter.days && (!['1', '2', '3', '7', '30'].includes(filter.days) || now - posted > Number(filter.days) * 86_400_000)) return false;
   }
   return matchesQuery(job, filter.query, title, filter.role)
     && matchesDiscovery(job,filter,now)

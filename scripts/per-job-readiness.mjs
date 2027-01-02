@@ -22,6 +22,7 @@ const zipName='aspirantsforyou-extension.zip';
 const localOrigin='http://127.0.0.1:4173';
 const digest=/^[0-9a-f]{64}$/;
 const current=(row,now)=>Date.parse(row.expires)>now;
+const publishedAssets=new Set(['alerts.js','app-icon-192.png','app-icon-512.png','app.webmanifest']);
 const allowedFiles=[
   /^(?:[a-z0-9-]+\/)*index\.html$/,
   /^(?:404\.html|_headers|_redirects|robots\.txt|sitemap\.xml)$/,
@@ -107,18 +108,23 @@ async function inventory(folder) {
     requireCheck(!entry.isSymbolicLink() && !path.startsWith(callbackPath.slice(1,-1)),
       'Unexpected link or mailbox callback. Check the disabled release.');
     if (entry.isDirectory()) continue;
-    requireCheck(entry.isFile() && allowedFiles.some(rule=>rule.test(path)),
+    requireCheck(entry.isFile() && (publishedAssets.has(path) || allowedFiles.some(rule=>rule.test(path))),
       'Unexpected file in the static artifact.');
     files.push(path);
   }
   const sha=createHash('sha256');
   requireCheck(files.length<=20000,'Too many files in the static artifact.');
   const inventory=new Set(files);
+  for(const filename of publishedAssets)
+    requireCheck(inventory.has(filename),'Missing notification or install asset.');
   for (const path of files.sort()) {
     const file=join(folder,path);
     const info=await lstat(file);
     requireCheck(info.isFile() && info.size>0 && info.size<=25*1024*1024,'Missing, empty or oversized static asset.');
     const bytes=await readFile(file);
+    if(publishedAssets.has(path))
+      requireCheck(bytes.equals(await readFile(new URL('../public/'+path,import.meta.url))),
+        'Unexpected notification or install asset content.');
     sha.update(path+'\0'+hash(bytes)+'\n');
     if (/^assets\/.+\.m?js$/.test(path) || path.endsWith('.html')) {
       requireCheck(!bytes.includes('offline-auto-apply-v1'),'Offline Auto Apply simulation must stay outside release assets.');

@@ -1,3 +1,4 @@
+import {TeamReview} from './team-review';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowUpRight,Copy,UserSearch,X} from 'lucide-react';
@@ -86,6 +87,7 @@ function Sheet({item,save,close}:{item:Item,save?:(changes:{recruiter:string,fol
     {searches.length ? <><div className="fu-links">{searches.map(search=><a key={search.label} href={search.url} target="_blank" rel="noopener noreferrer">{search.label} <ArrowUpRight size={15} aria-hidden/></a>)}</div>
       <p className="muted">These open a search, so the results are not confirmed. Check that the person works there now and leads this team.</p></>
       : <p>Add the company name to this application first.</p>}
+    {item.company && <TeamReview company={item.company} title={item.title} choose={value=>{setContact(value);setEdited(null);}}/>}
     <label>Their name or profile link<input value={contact} maxLength={400} onChange={e=>{setContact(e.target.value);setEdited(null);}} placeholder="Name, title or LinkedIn link"/></label>
     <h3>2. Send a short message</h3>
     <div className="fu-kinds" role="group" aria-label="Message type">

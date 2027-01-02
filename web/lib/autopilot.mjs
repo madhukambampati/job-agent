@@ -111,7 +111,7 @@ function select(jobs, options, indexOnly, board = false) {
     const id = key(job);
     if (skipIds.has(job.id) || skippedJobs.has(id)) return 'skipped';
     if (tracked.has(id)) return 'tracked';
-    if ((perCompany.get(companyKey(job.company))??0)>=Number(options.companyCap)) return 'capped';
+    if (options.heldCompanies?.has(companyKey(job.company)) || (perCompany.get(companyKey(job.company))??0)>=Number(options.companyCap)) return 'capped';
     if (seenIds.has(job.id) || seen.has(id)) return 'duplicate';
     seenIds.add(job.id);
     seen.add(id);

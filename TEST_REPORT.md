@@ -1,5 +1,28 @@
 # AspirantsForYou · Application verification
 
+## 0.6.78 · Local verification
+
+Branch `careerkit/migration`, based on local `1ffbdf0` over `f2fc868`. The new code is local only. No people lookup, job submission, live sign-in, mailbox read, email, push, deployment, paid call or background send. Simulated responses cannot establish provider or employer delivery.
+
+### What passed
+
+- Node 24.22.3 with the existing npm lock and dependency tree. Type check, production-mode static build for loopback extension pairing and extension ZIP verification passed.
+- 844 Node tests passed with no failures, cancellations or skips. Includes authorization, idempotency, rate-limit handling, employer pagination, exact company and role matching, one-time consent, inbox import and protected exports.
+- 44 browser workflows passed in the local runner. All 29 website scripts, eight extension scripts, six paired and submission scripts, and one isolated offline simulation completed successfully. The simulation covered saved search, review, pause, 7-day and 48-hour windows, answers and human checks.
+- Extension checks passed in Chromium on synthetic forms. All 94 supported fields in the portal matrix were mapped correctly. The separate paired suite passed including the controlled form matrix (Greenhouse 119/119, Ashby 108/108, Lever 75/75), ZIP approval, expiry, held attempts, mock receipt recovery and duplicate prevention. These counts cover specific test forms only.
+- Eight isolated screenshots outside Git cover Tracker follow-up and encrypted Profile backups at 320 and 1366 pixels in dark mode and 390 and 1280 pixels in light mode. No horizontal overflow or requests outside the offline fixture.
+- The static audit inspected 356 files and reported zero public website submission grants, zero matching employers and Outlook off. The extension in this build is paired with loopback. Local tree SHA-256 `db45112dc1fdf2a757ca810f3c83539ddd95e3123bb609f7d38b1061265788d2`.
+
+### Issues found during verification
+
+The first TypeScript check flagged a possibly undefined index entry. The code now explicitly checks it before reading other fields. A new ranking test caught alphabetical tie-breaking and the ranking now preserves source order within a group. The static auditor rejected previously shipped notification and install assets. It now requires those four exact files and verifies their contents against the checked-in originals. Tests reject substituted assets.
+
+An intermediate test run hit `spawnSync git EPERM` while enumerating tracked files for the safety check. The existing compatible runner passed all four safety checks and the final full suite with the safety test intact.
+
+### Release gates
+
+Real validation still requires approved employer and mail sandboxes. The server-side profile and hiring-team pilots lack live identity, storage and provider bindings. Protected exports are portable, while ordinary local storage and JSON exports remain unencrypted. Monid use requires a commercial-use and retention check, a hard budget enforced before execution and explicit per-request consent. The public review queue cannot send unattended applications. See PILOT_READINESS.md for all activation gates.
+
 ## 0.6.77 · Applicant QA · January 2, 2027 UTC
 
 Local candidate based on f2fc868. No deployment, employer interaction, owner session or real messages. Browser and submission checks used disposable profiles and controlled forms. Screenshots and applicant fixtures are excluded from the repository.

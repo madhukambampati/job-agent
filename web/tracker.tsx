@@ -232,7 +232,15 @@ export default function Tracker() {
   const [mailRole,setMailRole]=useState<string|null>(null);
   const unread=inbox.mail?.filter(m=>!m.read).length??0;
   const mailCounts=new Map<string,number>();
-  for (const m of inbox.mail??[]) if(m.applicationId) mailCounts.set(m.applicationId,(mailCounts.get(m.applicationId)??0)+1);
+  const pendingReplies=new Map<string,Set<string>>();
+  for (const m of inbox.mail??[]) if(m.applicationId) {
+    mailCounts.set(m.applicationId,(mailCounts.get(m.applicationId)??0)+1);
+    if(!m.read && ['Recruiter','Interview','Assessment','Offer','Rejection','Verification'].includes(m.category)){
+      const categories=pendingReplies.get(m.applicationId)??new Set<string>();
+      categories.add(m.category);
+      pendingReplies.set(m.applicationId,categories);
+    }
+  }
   const results=useTapResults(true);
   // Pending, blocked and failed cloud attempts are separate from saved
   // reviews. Never offer a second form for a job the service is handling.
@@ -431,6 +439,7 @@ export default function Tracker() {
     }
   }
   const editing = draft.id ? records.find(record => record.id === draft.id) : null;
+  const awaitingReceipt = editing?.method==='Employer intake' && editing.status==='Submission unverified' && !!editing.pack;
   const needsAction=['Human verification required','Failed','Submission unverified'].includes(draft.status);
   function field(name:Field) {
     const date = dateFields.includes(name);
@@ -439,7 +448,7 @@ export default function Tracker() {
       {name === 'status' ? <select value={draft.status} onChange={e => update(e.target.value)}>{statuses.map(value => <option key={value}>{value}</option>)}</select>
       : name === 'notes' ? <textarea rows={3} maxLength={4000} value={draft.notes} onChange={e => update(e.target.value)}/>
       : <input type={date ? 'date' : name === 'url' ? 'url' : name === 'score' ? 'number' : 'text'}
-        readOnly={!!draft.pack && packFields.includes(name)}
+        readOnly={(!!draft.pack && packFields.includes(name)) || (awaitingReceipt && ['nextAction','method','date','receipt'].includes(name))}
         min={date ? firstTrackerDate : name === 'score' ? 0 : undefined}
         max={date ? lastTrackerDate : name === 'score' ? 100 : undefined}
         step={name === 'score' ? 'any' : undefined} required={name === 'title' || name === 'company'}
@@ -522,6 +531,7 @@ export default function Tracker() {
       <tbody>{visible.map(item => <tr key={item.id} className={!ownerFor(item) && (canContinue(item) ||
         (item.status==='Submission unverified' && item.method==='Employer intake'))?'tr-pending':undefined}>
         <td><strong>{item.title}</strong>{item.source && <small className="tr-meta">{item.source}</small>}
+          {pendingReplies.has(item.id)&&<small className="tr-meta">Unread · {[...pendingReplies.get(item.id)!].join(', ')}</small>}
           {mailCounts.has(item.id)&&<button className="tr-mail-link" onClick={()=>setMailRole(item.id)}>
             <Mail size={14}/> {mailCounts.get(item.id)} {mailCounts.get(item.id)===1?'message':'messages'}
           </button>}
@@ -621,7 +631,7 @@ export default function Tracker() {
       <div className="tr-head"><h2 id="tr-title">{draft.id ? 'Edit application' : 'Add application'}</h2>
         <button aria-label="Close editor" onClick={() => dialog.current?.close()}><X size={18}/></button></div>
       <form onSubmit={save} autoComplete="off" spellCheck={false}>
-        <div className="tr-fields">{essential.map(field)}</div>
+        <div className="tr-fields">{awaitingReceipt && <p>Receipt lookup needs the original attempt details. Use Notes and Follow-up date for your plans.</p>}{essential.map(field)}</div>
         {needsAction && <div className="tr-recovery">
           <p>Check the employer’s portal before retrying. A missing confirmation can still mean an application went through.</p>
           <div className="tr-fields">{recovery.map(field)}</div>

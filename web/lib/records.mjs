@@ -142,7 +142,12 @@ export function guard(records,settings={},now=new Date(),company='') {
     const key=companyKey(row.company);
     if (key) perCompany.set(key,(perCompany.get(key)??0)+1);
   }
-  return {used,cap,perCompany,companyCap,reason:paused ? 'Interview scheduled. Update its status in Tracker or change the interview pause preference.' :
+  // Holds apply across days. Keep actual usage counts separate from a hold.
+  const heldCompanies=new Set(settings.pauseCompanies===true ? records.filter(item=>
+    ['Interview scheduled','Interview completed','Offer received'].includes(item.status)
+  ).map(item=>companyKey(item.company)).filter(Boolean):[]);
+  return {used,cap,perCompany,companyCap,heldCompanies,reason:paused ? 'Interview scheduled. Update its status in Tracker or change the interview pause preference.' :
     used>=cap ? 'Daily limit reached. Review existing applications in Tracker and return tomorrow.' :
+    heldCompanies.has(companyKey(company)) ? 'Company paused for an interview or offer in Tracker.' :
     (perCompany.get(companyKey(company))??0)>=companyCap ? 'Company limit reached for today. Choose another employer or return tomorrow.' : ''};
 }

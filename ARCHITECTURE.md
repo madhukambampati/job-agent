@@ -1,5 +1,13 @@
 # Architecture
 
+## 0.6.78 · Development boundaries
+
+The public application has no connection to the three pilot handlers in `integrations/`. [Pilot readiness](PILOT_READINESS.md) describes prerequisites. The profile vault uses the validated existing profile export, PBKDF2-SHA256 with 600,000 iterations, fresh 16-byte salt, 12-byte IV, non-extractable AES-256-GCM key and an authenticated versioned header. No key or passphrase is persisted by the app. Decryption reuses the local restore review. This does not encrypt browser storage or isolate Tracker and Inbox per profile. The optional sync contract depends on a trusted session verifier and an atomic, account-isolated store. No infrastructure is configured.
+
+The isolated Gmail adapter reuses bounded reads and MIME verification. It never creates a Gmail grant. The hiring-team request planner limits disclosure to employer domain and preset roles. The independent broker stub uses per-query approval, expiry and budget controls. No public API secrets, provider endpoints, callbacks, cookies, or CSP exceptions were added to the website.
+
+Do not edit lookup-bound fields of an unresolved employer intake in Tracker. An attempt remains uncertain until a bound receipt verifies it. Company-only Gmail data can only suggest a manual check. Existing owner access and public partner grants remain separate.
+
 ## 0.6.43 · Authorization boundaries
 
 - The website binds a fixed [processing label](EMPLOYER_PROTOCOL.md#processing-disclosure-from-0643) to both requirements reads and the reviewed multipart upload. The employer checks it before scanning. The [Lever ledger](LEVER_INTAKE.md) separates an invalidated slot from a dispatch claim. Its pilot wrapper verifies the receipt window again after the host finishes authorizing the read.

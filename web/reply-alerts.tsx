@@ -44,7 +44,7 @@ export default function ReplySetup() {
   };
   return <section className="reply-alerts" id="reply-alerts"><h2><BellRing size={18}/>Reply alerts from Gmail</h2>
     <p>Get an email when an employer you applied to replies, asks for an interview or sends an offer. It checks about every 15 minutes, even when your phone is off.</p>
-    <p>A receipt email also updates an application whose result was unknown. Codes stay in Gmail. Only “a code is waiting” is reported.</p>
+    <p>{connected&&link?'Possible receipt emails prompt a check in Gmail. They cannot confirm a specific application.':'Alerts stay in Gmail and do not update Tracker.'} Codes stay in Gmail. Only “a code is waiting” is reported.</p>
     <p>It is a small script in your own Google account. It can read Gmail and send you the alert. It cannot delete or change mail. {connected&&link?'Your private service receives only the company, the type and the time.':'Nothing is sent to this site.'}</p>
     <details><summary>Set it up (about 5 minutes, on a computer)</summary>
       <ol>

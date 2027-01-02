@@ -70,8 +70,8 @@ function readGrant(fragment,state) {
   return fields.get('code');
 }
 
-async function request(url,options,remaining,mime=false) {
-  const limit=mime ? MAX_MESSAGE_BYTES : 32768;
+async function request(url,options,remaining,mime=false,encodedMail=false) {
+  const limit=mime ? MAX_MESSAGE_BYTES : encodedMail ? 4*Math.ceil(MAX_MESSAGE_BYTES/3)+4096 : 32768;
   // AbortSignal.timeout counts active time only. If a tab or worker was
   // suspended, never accept a late response just because its timer paused.
   const started=Date.now(),budget=Math.min(12000,remaining);
@@ -157,6 +157,16 @@ function remainingReadMs(startedAt,grant) {
   if (!Number.isSafeInteger(startedAt) || now<startedAt || now-startedAt>=mailReadMs) stop('timeout');
   if (grant && now>=grant.expires) stop('expired');
   return mailReadMs-(now-startedAt);
+}
+
+// Only the isolated, opt-in Gmail adapter can use this transport. One GET,
+// fixed host, original deadline, no redirects, refresh, cookies or body logs.
+export async function gmailRead(path,grant,startedAt,encodedMail=false) {
+  if (!/^profile$|^messages(?:\/[a-f0-9]{1,64})?\?[A-Za-z0-9%&=+_-]+$/.test(path)) stop();
+  const url='https://gmail.googleapis.com/gmail/v1/users/me/'+path;
+  const result=await request(url,{headers:grant.headers},remainingReadMs(startedAt,grant),false,encodedMail);
+  remainingReadMs(startedAt,grant);
+  return result;
 }
 
 async function graph(url,grant,startedAt,mime=false) {

@@ -1,5 +1,9 @@
 # Auto Apply · What the rehearsal can establish
 
+## 0.6.78 · Review queue
+
+The interactive draft queue now summarizes the selected limits, supports a 48-hour lookback and can skip companies with a scheduled or completed interview or an offer. The global interview pause remains on by default. Company holds do not consume daily slots. Repeated successful refreshes of one release on the same tab rotate unused detail page slots and prioritize waiting jobs. A waiting list that fills the page budget can still postpone new jobs. The cursor is in memory. Reloading starts a new scan. Coverage depends on the authorized feed, job descriptions and timestamps. These checks do not authorize unattended sending.
+
 The [offline practice file](AUTO_APPLY_SIMULATION.md) has no route to a real employer or mailbox. At the reviewed baseline `c58a4db`, public employer delivery and Outlook are disabled. No live delivery or Microsoft authorization has been verified.
 
 ## Four distinct paths
